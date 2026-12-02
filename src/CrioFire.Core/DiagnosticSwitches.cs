@@ -7,12 +7,14 @@ namespace CrioFire.Core;
 ///   no-subscription  ask Windows for connections every round instead of having them delivered
 ///   no-usage         do not count the data each program uses
 ///   no-names         do not follow name lookups (domain rules stop working)
+///   block-local      block rules also stop connections that stay on this PC (as before December 2026)
 /// </summary>
 public static class DiagnosticSwitches
 {
     public const string NoSubscription = "no-subscription";
     public const string NoUsage = "no-usage";
     public const string NoNames = "no-names";
+    public const string BlockLocal = "block-local";
 
     public static string DefaultPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "criofire", "diagnostics.txt");
 

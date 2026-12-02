@@ -460,6 +460,9 @@ internal static unsafe partial class Fwpuclnt
     public static partial uint FwpmFilterAdd0(IntPtr engineHandle, FWPM_FILTER0* filter, void* securityDescriptor, ulong* id);
 
     [LibraryImport(Dll)]
+    public static partial uint FwpmFilterGetById0(IntPtr engineHandle, ulong id, FWPM_FILTER0** filter);
+
+    [LibraryImport(Dll)]
     public static partial uint FwpmFilterDeleteById0(IntPtr engineHandle, ulong id);
 
     [LibraryImport(Dll)]

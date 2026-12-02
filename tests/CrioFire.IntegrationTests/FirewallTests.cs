@@ -83,6 +83,70 @@ public sealed class FirewallTests : IDisposable
         Assert.True(after.ExitCode == 0, $"Connection should work again after unblocking: {after.Output}");
     }
 
+    [Theory]
+    [MemberData(nameof(Loopbacks))]
+    public async Task ABlockRuleSparesConnectionsInsideThisPc(string loopback)
+    {
+        // As the product runs: blocking a program from the network must not cut it off from the
+        // programs it works with on the same PC.
+        var engine = Engine;
+        var address = IPAddress.Parse(loopback);
+        SkipIfNoIPv6(address);
+        using var listener = new LocalListener(address);
+        engine.BlockLocal = false;
+        try
+        {
+            engine.SetAppRule(Peer.ExePath, RuleAction.Block, TrafficDirection.Both);
+            var local = await Peer.ConnectAsync(address, listener.Port);
+            Assert.True(local.ExitCode == 0, $"A blocked program should still reach this PC itself: {local.Output}");
+            Assert.Equal(4, engine.ListFilters().Count(f => f.Rule is { Action: RuleAction.Block } rule && string.Equals(rule.AppPath, Peer.ExePath, StringComparison.OrdinalIgnoreCase)));
+        }
+        finally
+        {
+            engine.BlockLocal = true;
+            engine.RemoveAppRules(Peer.ExePath);
+        }
+    }
+
+    [Fact]
+    public async Task BlockRulesFromAnEarlierVersionAreGivenTheSameException()
+    {
+        var engine = Engine;
+        using var listener = new LocalListener(IPAddress.Loopback);
+        var internet = (await Dns.GetHostAddressesAsync("github.com", TestContext.Current.CancellationToken))
+            .FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+        var online = internet is not null && (await Peer.ConnectAsync(internet, 443)).ExitCode == 0;
+
+        engine.SetAppRule(Peer.ExePath, RuleAction.Block, TrafficDirection.Outbound);   // the old kind: stops local connections too
+        var before = await Peer.ConnectAsync(IPAddress.Loopback, listener.Port);
+        Assert.True(before.ExitCode != 0, $"The old kind of block should stop a local connection: {before.Output}");
+
+        engine.BlockLocal = false;
+        try
+        {
+            Assert.Equal(2, engine.SpareLocalInExistingBlocks());
+            Assert.Equal(0, engine.SpareLocalInExistingBlocks());   // nothing left to do the second time
+
+            var local = await Peer.ConnectAsync(IPAddress.Loopback, listener.Port);
+            Assert.True(local.ExitCode == 0, $"After the change a blocked program should reach this PC itself: {local.Output}");
+
+            // Still the same rule, and still a block for everything that leaves the PC.
+            var rules = engine.ListFilters().Where(f => f.Rule is { Action: RuleAction.Block } rule && string.Equals(rule.AppPath, Peer.ExePath, StringComparison.OrdinalIgnoreCase)).ToList();
+            Assert.Equal(2, rules.Count);
+            if (online)
+            {
+                var away = await Peer.ConnectAsync(internet!, 443);
+                Assert.True(away.ExitCode != 0, $"The internet connection should still be blocked but got: {away.Output}");
+            }
+        }
+        finally
+        {
+            engine.BlockLocal = true;
+        }
+
+        Assert.Equal(2, engine.RemoveAppRules(Peer.ExePath));
+    }
+
     [Fact]
     public async Task OutboundBlockStopsInternetTraffic()
     {

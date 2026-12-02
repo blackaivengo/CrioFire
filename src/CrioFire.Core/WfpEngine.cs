@@ -58,6 +58,22 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
 
     private WfpEngine(IntPtr handle) => _handle = handle;
 
+    /// <summary>
+    /// What a new session's <see cref="BlockLocal"/> starts as. False, except where someone asks
+    /// for the old behaviour (the service, from diagnostics.txt; the tests, which connect to
+    /// their own PC).
+    /// </summary>
+    public static bool BlockLocalByDefault { get; set; }
+
+    /// <summary>
+    /// Whether block rules also stop connections that stay on this PC (localhost, or the PC's own
+    /// address). Off by default: blocking a program from the network must not cut it off from the
+    /// programs it works with on the same PC (a local server, a development tool, an assistant
+    /// talking to an editor). A rule that names a local address itself (block 127.0.0.1) always
+    /// applies.
+    /// </summary>
+    public bool BlockLocal { get; set; } = BlockLocalByDefault;
+
     /// <summary>Opens a session with the local filtering engine.</summary>
     public static WfpEngine Open()
     {
@@ -1252,6 +1268,163 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
     }
 
     private ulong AddFilterExactly(FilterLayer layer, string name, string description, uint action, FWP_VALUE0 weight, FWPM_FILTER_CONDITION0* conditions, uint conditionCount)
+    {
+        if (action == FwpActionType.FWP_ACTION_BLOCK && !BlockLocal && !SettlesLocal(conditions, conditionCount))
+        {
+            // Every block spares connections that stay on this PC (see BlockLocal).
+            var withLocal = (FWPM_FILTER_CONDITION0*)NativeMemory.AllocZeroed(conditionCount + 1, (nuint)sizeof(FWPM_FILTER_CONDITION0));
+            try
+            {
+                for (var i = 0; i < conditionCount; i++)
+                {
+                    withLocal[i] = conditions[i];
+                }
+
+                withLocal[conditionCount] = NotLocal();
+                return AddFilterAsGiven(layer, name, description, action, weight, withLocal, conditionCount + 1);
+            }
+            finally
+            {
+                NativeMemory.Free(withLocal);
+            }
+        }
+
+        return AddFilterAsGiven(layer, name, description, action, weight, conditions, conditionCount);
+    }
+
+    /// <summary>Matches connections that leave this PC: the "loopback" flag is not set.</summary>
+    private static FWPM_FILTER_CONDITION0 NotLocal() => new()
+    {
+        fieldKey = WfpIds.ConditionFlags,
+        matchType = FWP_MATCH_TYPE.FWP_MATCH_FLAGS_NONE_SET,
+        conditionValue = new FWP_VALUE0
+        {
+            type = FWP_DATA_TYPE.FWP_UINT32,
+            value = new FWP_VALUE_UNION { uint32 = FwpConditionFlags.FWP_CONDITION_FLAG_IS_LOOPBACK },
+        },
+    };
+
+    /// <summary>
+    /// Whether a filter's conditions already decide about local connections: they test the flags
+    /// themselves, or name a loopback address (127.x.x.x or ::1), alone or inside a range.
+    /// </summary>
+    private static bool SettlesLocal(FWPM_FILTER_CONDITION0* conditions, uint count)
+    {
+        const uint LoopbackLow = 0x7F000000, LoopbackHigh = 0x7FFFFFFF;   // 127.0.0.0/8, host order
+        ReadOnlySpan<byte> v6 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+        for (var i = 0; i < count; i++)
+        {
+            var c = conditions[i];
+            if (c.fieldKey == WfpIds.ConditionFlags)
+            {
+                return true;
+            }
+
+            if (c.fieldKey != WfpIds.ConditionIpRemoteAddress)
+            {
+                continue;
+            }
+
+            var value = c.conditionValue;
+            if (value.type == FWP_DATA_TYPE.FWP_UINT32 && value.value.uint32 is >= LoopbackLow and <= LoopbackHigh)
+            {
+                return true;
+            }
+
+            if (value.type == FWP_DATA_TYPE.FWP_BYTE_ARRAY16_TYPE && value.value.byteArray16 != null && new ReadOnlySpan<byte>(value.value.byteArray16, 16).SequenceEqual(v6))
+            {
+                return true;
+            }
+
+            if (value.type == FWP_DATA_TYPE.FWP_RANGE_TYPE && value.value.rangeValue != null)
+            {
+                var (low, high) = (value.value.rangeValue->valueLow, value.value.rangeValue->valueHigh);
+                if (low.type == FWP_DATA_TYPE.FWP_UINT32 && low.value.uint32 <= LoopbackHigh && high.value.uint32 >= LoopbackLow)
+                {
+                    return true;
+                }
+
+                if (low.type == FWP_DATA_TYPE.FWP_BYTE_ARRAY16_TYPE && low.value.byteArray16 != null && high.value.byteArray16 != null
+                    && new ReadOnlySpan<byte>(low.value.byteArray16, 16).SequenceCompareTo(v6) <= 0
+                    && new ReadOnlySpan<byte>(high.value.byteArray16, 16).SequenceCompareTo(v6) >= 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Gives the block rules made by an earlier version the same exception for connections that
+    /// stay on this PC: each such filter is replaced by one with the extra condition, everything
+    /// else as it was. Does nothing with <see cref="BlockLocal"/> on. Returns how many it replaced.
+    /// </summary>
+    public int SpareLocalInExistingBlocks()
+    {
+        ThrowIfDisposed();
+        if (BlockLocal)
+        {
+            return 0;
+        }
+
+        var replaced = 0;
+        using var tx = BeginTransaction();
+        foreach (var id in ListFilters().Select(f => f.FilterId))
+        {
+            FWPM_FILTER0* old = null;
+            if (Fwpuclnt.FwpmFilterGetById0(_handle, id, &old) != FwpErrors.ERROR_SUCCESS || old == null)
+            {
+                continue;
+            }
+
+            try
+            {
+                if (old->action.type != FwpActionType.FWP_ACTION_BLOCK || SettlesLocal(old->filterCondition, old->numFilterConditions))
+                {
+                    continue;
+                }
+
+                var count = old->numFilterConditions;
+                var conditions = (FWPM_FILTER_CONDITION0*)NativeMemory.AllocZeroed(count + 1, (nuint)sizeof(FWPM_FILTER_CONDITION0));
+                try
+                {
+                    for (var i = 0; i < count; i++)
+                    {
+                        conditions[i] = old->filterCondition[i];
+                    }
+
+                    conditions[count] = NotLocal();
+                    var copy = *old;                 // name, description, layer, sublayer, weight and flags as they were
+                    copy.filterKey = Guid.Empty;     // Windows gives the new filter a key and an id of its own
+                    copy.filterId = 0;
+                    copy.flags &= FwpmFlags.FWPM_FILTER_FLAG_PERSISTENT | FwpmFlags.FWPM_FILTER_FLAG_CLEAR_ACTION_RIGHT;   // not the ones Windows sets itself
+                    copy.reserved = null;
+                    copy.effectiveWeight = default;
+                    copy.numFilterConditions = count + 1;
+                    copy.filterCondition = conditions;
+                    ulong added;
+                    Check("FwpmFilterAdd0", Fwpuclnt.FwpmFilterAdd0(_handle, &copy, null, &added));
+                    DeleteFilter(id, ignoreMissing: true);
+                    replaced++;
+                }
+                finally
+                {
+                    NativeMemory.Free(conditions);
+                }
+            }
+            finally
+            {
+                Fwpuclnt.FwpmFreeMemory0((void**)&old);
+            }
+        }
+
+        tx.Commit();
+        return replaced;
+    }
+
+    private ulong AddFilterAsGiven(FilterLayer layer, string name, string description, uint action, FWP_VALUE0 weight, FWPM_FILTER_CONDITION0* conditions, uint conditionCount)
     {
         var providerKey = WfpIds.ProviderKey;
         fixed (char* pName = name)

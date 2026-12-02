@@ -42,6 +42,13 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                 engine.EnableNetEventCollection();
             }
 
+            // Block rules made by an earlier version also stopped connections inside this PC.
+            var spared = engine.SpareLocalInExistingBlocks();
+            if (spared > 0)
+            {
+                LogSparedLocal(logger, spared);
+            }
+
             var filterCount = engine.ListFilters().Count;
             LogStarted(logger, filterCount);
         }
@@ -419,6 +426,9 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "This Windows version cannot report allowed connections; only blocked ones will be shown.")]
     private static partial void LogAllowedUnavailable(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Count} block filters from an earlier version now let connections inside this PC through.")]
+    private static partial void LogSparedLocal(ILogger logger, int count);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Left out because diagnostics.txt says '{Word}'.")]
     private static partial void LogSwitchedOff(ILogger logger, string word);

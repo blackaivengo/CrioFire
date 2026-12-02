@@ -6,6 +6,7 @@ using CrioFire.Service;
 // DomainService keeps domain rules' address filters in step with name lookups;
 // UsageService counts data used per program; UpdateService looks for a newer CrioFire once a day;
 // ProtectionService guards the service itself: its files, its permissions and unexpected stops.
+WfpEngine.BlockLocalByDefault = DiagnosticSwitches.Has(DiagnosticSwitches.BlockLocal);   // normally off: block rules spare connections inside this PC
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(options => options.ServiceName = "criofire");
 builder.Services.AddSingleton(new SelfProtection(

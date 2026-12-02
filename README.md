@@ -327,6 +327,12 @@ default, Windows services hosted in `svchost.exe` (DNS, DHCP, Windows Update) an
 Both can be switched off, a third one (the local network, on home and work networks) can be switched
 on, and everything they allow is listed under Activity → Allowed.
 Inbound traffic stays under Windows Firewall plus any per-app inbound rules you add.
+
+Block rules, too, apply only to traffic that leaves the PC: a blocked program can still talk to
+other programs on the same PC (a local server, a development tool, an editor's helper), so blocking
+it from the network does not break what it does locally. A rule that names a local address itself
+(block `127.0.0.1`) does apply. To have every block rule stop local connections as well, put
+`block-local` in `%ProgramData%\criofire\diagnostics.txt` and restart the service.
 `--allow-running` first gives every program running now an allow rule, a quick way to start.
 
 Safety by design: switching to `ask` or `allowlist` asks you to confirm within 60 seconds that
