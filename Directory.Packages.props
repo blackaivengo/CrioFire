@@ -4,7 +4,7 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.15" />
     <!-- xunit 4 runs tests on Microsoft Testing Platform v2 (global.json makes dotnet test use it);
          no VSTest packages (Microsoft.NET.Test.Sdk, xunit.runner.visualstudio) are needed. -->
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <!-- Stay on 6.2.x: it is the MIT-licensed line. From 6.5.0 PDFsharp is AGPL or a paid
          commercial license, and code must select a license at startup. AGPL does not fit a
          closed-source product. -->
