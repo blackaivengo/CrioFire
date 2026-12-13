@@ -1027,6 +1027,47 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
         return added;
     }
 
+    /// <summary>
+    /// Who made a filter, for any filter in Windows' filtering engine (CrioFire's or another
+    /// program's): its name, and the name of its provider (null when it has none, as with many of
+    /// Windows' own). Null when there is no such filter any more.
+    /// </summary>
+    public FilterOwner? DescribeFilter(ulong filterId)
+    {
+        ThrowIfDisposed();
+        FWPM_FILTER0* filter = null;
+        if (Fwpuclnt.FwpmFilterGetById0(_handle, filterId, &filter) != FwpErrors.ERROR_SUCCESS || filter == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var name = filter->displayData.name == null ? null : new string(filter->displayData.name);
+            string? provider = null;
+            if (filter->providerKey != null)
+            {
+                FWPM_PROVIDER0* owner = null;
+                var key = *filter->providerKey;
+                if (Fwpuclnt.FwpmProviderGetByKey0(_handle, &key, &owner) == FwpErrors.ERROR_SUCCESS && owner != null)
+                {
+                    provider = owner->displayData.name == null ? key.ToString() : new string(owner->displayData.name);
+                    Fwpuclnt.FwpmFreeMemory0((void**)&owner);
+                }
+                else
+                {
+                    provider = key.ToString();
+                }
+            }
+
+            return new FilterOwner(name, provider, filter->providerKey != null && *filter->providerKey == WfpIds.ProviderKey);
+        }
+        finally
+        {
+            Fwpuclnt.FwpmFreeMemory0((void**)&filter);
+        }
+    }
+
     /// <summary>The panic switch's current state.</summary>
     public PanicState GetPanic()
     {
@@ -1085,7 +1126,7 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
                         var panic = kind == FilterKind.Panic ? FilterDescriptions.PanicOf(description) : null;
                         var domain = kind == FilterKind.DomainAddress && DomainAddress.TryParse(description, out var parsedDomain) ? parsedDomain : null;
                         result.Add(new CrioFireFilter(f->filterId, name, FilterLayers.Find(f->layerKey), rule, kind, mode, net, builtIn, service, panic,
-                            Managed: f->subLayerKey == WfpIds.ManagedSubLayerKey, Domain: domain));
+                            Managed: f->subLayerKey == WfpIds.ManagedSubLayerKey, Domain: domain, Blocks: f->action.type == FwpActionType.FWP_ACTION_BLOCK));
                     }
                 }
                 finally

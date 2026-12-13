@@ -355,6 +355,13 @@ The first two add one filter per layer above every rule and change nothing else,
 stays on across restarts until you resume; the app shows a banner and the tray icon a red dot meanwhile.
 You can inspect them with `netsh wfp show filters`.
 
+"Allow everything" pauses your own rules. It does not lift rules set by your organization (CrioFire
+Server), and it cannot allow what another firewall blocks: Windows Firewall, a VPN client or a
+security suite keep their own filters, and in Windows a block from any of them beats an allow from
+CrioFire. When something is still blocked, `criofire events --all` names the filter that dropped
+each connection and who made it, and `criofire diagnostics` lists every CrioFire filter that can
+still block (in Learning mode all of them do; only the catch-all block of Ask and Allow-list goes).
+
 ## How it works
 
 **What the service sees of your browsing.** For domain rules, the service reads Windows' name lookups

@@ -96,6 +96,9 @@ public sealed record MemoryInfo(
     /// <summary>How the service learns of connections: delivered by Windows, or asked for every round.</summary>
     public string? Events { get; init; }
 
+    /// <summary>The mode, panic, and the CrioFire filters that block (those that act in Learning mode too).</summary>
+    public string? Blocks { get; init; }
+
     /// <summary>Reads the numbers of this process; <paramref name="collect"/> runs a full, compacting collection first.</summary>
     public static MemoryInfo OfThisProcess(bool collect)
     {
@@ -131,7 +134,8 @@ public sealed record MemoryInfo(
         return $"up {UptimeSeconds / 60} min; private {Mb(PrivateBytes)} MB; working set {Mb(WorkingSetBytes)} MB; .NET objects {Mb(ManagedBytes)} MB; "
             + $".NET holds {Mb(CommittedBytes)} MB ({Mb(FragmentedBytes)} MB of it free); outside .NET {Mb(Math.Max(0, PrivateBytes - CommittedBytes))} MB; "
             + $"handles {Handles}; threads {Threads}; collections {Gen0Collections}/{Gen1Collections}/{Gen2Collections}" + (Collected ? " (after a full collection)" : string.Empty)
-            + (Events is null ? string.Empty : $"; connection events {Events}");
+            + (Events is null ? string.Empty : $"; connection events {Events}")
+            + (Blocks is null ? string.Empty : $"\n{Blocks}");
     }
 }
 
@@ -420,6 +424,9 @@ public sealed record RuleInfo(
 /// <param name="Kind">The kind of CrioFire filter that blocked it (e.g. DefaultBlock in Ask mode), or null for other firewalls.</param>
 public sealed record EventInfo(DateTime TimeUtc, string? App, string Protocol, string? Local, string? Remote, string? Direction, bool CrioFire, ulong FilterId, string? Kind = null)
 {
+    /// <summary>With "all" asked for: the filter that dropped it, and who made it ("name (provider)").</summary>
+    public string? DroppedBy { get; init; }
+
     public static EventInfo From(BlockedConnection e) => new(
         e.TimeUtc,
         e.AppPath,

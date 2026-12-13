@@ -683,6 +683,10 @@ static int Run(Backend api, Command command)
             foreach (var e in events)
             {
                 Console.WriteLine($"{e.TimeUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} {(e.CrioFire ? "CrioFire" : "other"),-9} {e.Direction ?? "?",-4} {e.Protocol,-6} {e.Remote ?? "?",-40} {e.App ?? "?"}");
+                if (e.DroppedBy is { } by)
+                {
+                    Console.WriteLine($"{string.Empty,20} dropped by {by}");
+                }
             }
 
             return 0;

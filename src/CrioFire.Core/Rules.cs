@@ -422,4 +422,18 @@ public sealed record CrioFireFilter(
     ServiceRule? Service = null,
     PanicState? Panic = null,
     bool Managed = false,
-    DomainAddress? Domain = null);
+    DomainAddress? Domain = null,
+    bool Blocks = false);
+
+/// <summary>Who made a filter: its name and its provider's name (see <see cref="WfpEngine.DescribeFilter"/>).</summary>
+public sealed record FilterOwner(string? Filter, string? Provider, bool CrioFire)
+{
+    /// <summary>"name (provider)", or what there is of it.</summary>
+    public override string ToString() => (Filter, Provider) switch
+    {
+        ({ } f, { } p) => $"{f} ({p})",
+        ({ } f, null) => $"{f} (no provider: usually Windows Firewall)",
+        (null, { } p) => $"an unnamed filter ({p})",
+        _ => "an unnamed filter",
+    };
+}

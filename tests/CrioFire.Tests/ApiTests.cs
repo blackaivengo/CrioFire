@@ -49,6 +49,29 @@ public class ApiProtocolTests
         Assert.Null(RuleInfo.From(catchAll).App);
     }
 
+    [Fact]
+    public void DiagnosticsListWhatCanStillBlock()
+    {
+        // What blocks in Learning mode and under "allow everything": every block filter, by kind,
+        // the organization's and the ones this version does not recognise included.
+        var filters = new[]
+        {
+            new CrioFireFilter(1, "a", FilterLayers.ConnectV4, new RuleDescription(RuleAction.Block, TrafficDirection.Outbound, @"C:\a.exe"), Blocks: true),
+            new CrioFireFilter(2, "a", FilterLayers.ConnectV6, new RuleDescription(RuleAction.Block, TrafficDirection.Outbound, @"C:\a.exe"), Blocks: true),
+            new CrioFireFilter(3, "b", FilterLayers.ConnectV4, new RuleDescription(RuleAction.Allow, TrafficDirection.Outbound, @"C:\b.exe")),
+            new CrioFireFilter(4, "old", FilterLayers.ConnectV4, null, FilterKind.Unknown, Blocks: true),
+            new CrioFireFilter(5, "org", FilterLayers.ConnectV4, null, FilterKind.NetRule, Managed: true, Blocks: true),
+            new CrioFireFilter(6, "p", FilterLayers.ConnectV4, null, FilterKind.Panic, Panic: PanicState.AllowAll),
+        };
+
+        var text = ApiHandler.BlockSummary(filters);
+        Assert.Contains("2 program rule", text);
+        Assert.Contains("1 filter this version does not recognise", text);
+        Assert.Contains("1 organization port or address rule", text);
+        Assert.StartsWith("mode learning; panic allow", text);
+        Assert.Contains("none", ApiHandler.BlockSummary([filters[2]]));
+    }
+
     [Theory]
     [InlineData(ApiOps.SetRule)]
     [InlineData(ApiOps.RemoveRules)]

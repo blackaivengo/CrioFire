@@ -194,6 +194,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                         : !Feed.Active ? "asked for every round (the old way, which leaks)"
                         : Feed.AllowedReceived > 0 ? $"delivered by Windows ({Feed.Received} so far, {Feed.AllowedReceived} of them allowed)"
                         : $"delivered by Windows ({Feed.Received} so far, none of them allowed - allowed ones are still asked for every round, which leaks)"),
+                    Blocks = BlockSummary(engine.ListFilters()),
                 },
             };
         }
@@ -369,6 +370,30 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         return new ApiResponse { Ok = true, Update = updates.State(UpdateCheck.CurrentVersion) };
     }
 
+    /// <summary>
+    /// What in CrioFire can block right now. Learning mode and "allow everything" leave these in
+    /// place: in Learning mode every one of them still blocks; under panic "allow everything" only
+    /// the organization's do (they sit above the user's sublayer).
+    /// </summary>
+    internal static string BlockSummary(IReadOnlyList<CrioFireFilter> filters)
+    {
+        var panic = filters.FirstOrDefault(f => f.Kind == FilterKind.Panic)?.Panic ?? PanicState.Off;
+        var mode = filters.FirstOrDefault(f => f.Kind == FilterKind.DefaultBlock)?.Mode ?? FirewallMode.Learning;
+        var blocks = filters.Where(f => f.Blocks && f.Kind != FilterKind.Panic).ToList();
+        string Kind(CrioFireFilter f) => (f.Managed ? "organization " : string.Empty) + f.Kind switch
+        {
+            FilterKind.AppRule => "program rule",
+            FilterKind.NetRule => "port or address rule",
+            FilterKind.ServiceRule => "service rule",
+            FilterKind.DomainAddress => "domain rule address",
+            FilterKind.DefaultBlock => "catch-all block (Ask or Allow-list mode)",
+            _ => "filter this version does not recognise",
+        };
+        var counts = blocks.GroupBy(Kind).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Count()} {g.Key}");
+        return $"mode {FilterDescriptions.ModeText(mode)}; panic {FilterDescriptions.PanicText(panic)}; CrioFire block filters: "
+            + (blocks.Count == 0 ? "none" : string.Join(", ", counts));
+    }
+
     private ApiResponse Events(ApiRequest request)
     {
         var minutes = request.Minutes is > 0 and <= 10080 ? request.Minutes.Value : 10;
@@ -388,7 +413,23 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             events = engine.ReadBlockedConnections(from, crioFireOnly: request.All != true);
         }
 
-        return new ApiResponse { Ok = true, Events = events.Select(EventInfo.From).ToList() };
+        var infos = events.Select(EventInfo.From).ToList();
+        if (request.All == true)
+        {
+            // Say who dropped each one: CrioFire, Windows Firewall or another program's filter.
+            var owners = new Dictionary<ulong, string>();
+            infos = infos.Select(e =>
+            {
+                if (!owners.TryGetValue(e.FilterId, out var owner))
+                {
+                    owner = owners[e.FilterId] = engine.DescribeFilter(e.FilterId)?.ToString() ?? $"filter {e.FilterId}, removed since";
+                }
+
+                return e with { DroppedBy = owner };
+            }).ToList();
+        }
+
+        return new ApiResponse { Ok = true, Events = infos };
     }
 
     private ApiResponse SetRule(ApiRequest request)
