@@ -194,7 +194,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                         : !Feed.Active ? "asked for every round (the old way, which leaks)"
                         : Feed.AllowedReceived > 0 ? $"delivered by Windows ({Feed.Received} so far, {Feed.AllowedReceived} of them allowed)"
                         : $"delivered by Windows ({Feed.Received} so far, none of them allowed - allowed ones are still asked for every round, which leaks)"),
-                    Blocks = BlockSummary(engine.ListFilters()),
+                    Blocks = TryBlockSummary(),
                 },
             };
         }
@@ -375,6 +375,24 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     /// place: in Learning mode every one of them still blocks; under panic "allow everything" only
     /// the organization's do (they sit above the user's sublayer).
     /// </summary>
+    /// <summary>The block summary, or what stopped it: the numbers above must come back even when the filters cannot be read.</summary>
+    private string? TryBlockSummary()
+    {
+        if (engine is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return BlockSummary(engine.ListFilters());
+        }
+        catch (Exception ex) when (ex is WfpException or ObjectDisposedException or InvalidOperationException)
+        {
+            return $"CrioFire block filters: could not be read ({ex.Message})";
+        }
+    }
+
     internal static string BlockSummary(IReadOnlyList<CrioFireFilter> filters)
     {
         var panic = filters.FirstOrDefault(f => f.Kind == FilterKind.Panic)?.Panic ?? PanicState.Off;
