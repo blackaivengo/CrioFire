@@ -19,6 +19,9 @@
   <ItemGroup>
     <!-- Give memory back to Windows instead of keeping it for later (0 = never compacts for this, 9 = most eager). -->
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+    <!-- 4 MB for new objects. By default .NET takes half the processor's cache, and keeps it: 90 MB and
+         more on some machines, for 2 MB of data. Measured: not slower, also with 400,000 records. -->
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="4194304" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CrioFire.Core\CrioFire.Core.csproj" />
