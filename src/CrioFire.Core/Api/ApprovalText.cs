@@ -51,6 +51,9 @@ public static class ApprovalText
             ApiOps.ClearLogs => "Delete the connection history.",
             ApiOps.ResetUsage => "Clear the data counts.",
             ApiOps.SetUpdateCheck => request.Enabled == true ? "Turn the daily update check on." : "Turn the daily update check off.",
+            ApiOps.SetUpdateMode => string.Equals(request.Mode, "automatic", StringComparison.OrdinalIgnoreCase)
+                ? "Install new CrioFire versions automatically." : "Install new CrioFire versions only when an administrator says so.",
+            ApiOps.InstallUpdate => "Download the newest CrioFire, check that CrioSoft LLC signed it, and install it.",
             ApiOps.StopService => "Stop the CrioFire service.",
             ApiOps.Unlock => $"Let the CrioFire app change rules WITHOUT asking for {Math.Clamp(request.ExpiresMinutes ?? ApiHandler.DefaultUnlockMinutes, 1, ApiHandler.MaxUnlockMinutes)} minutes. During that time a program that steers the app could change them too.",
             _ => $"Carry out '{Clip(request.Op)}'.",

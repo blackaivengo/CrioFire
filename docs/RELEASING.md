@@ -16,6 +16,9 @@ maintainer's approval in GitHub, and only that approved job can get an Azure tok
    the published release within a day: they read GitHub's "latest release", which skips drafts and
    releases marked **pre-release**. Mark a preview tag (`v0.2.0-beta.1`) as a pre-release before
    publishing it, so only people who look for it get it.
+   Copies set to install updates automatically install it without asking, so publishing is the
+   moment a release reaches users. They need `criofire-<version>-<arch>.msi` and `SHA256SUMS.txt`
+   on the release, unchanged: do not replace a file without updating the sums.
 
 ## One-time setup
 

@@ -808,21 +808,85 @@ public partial class MainWindow : Window
     /// <summary>A newer CrioFire: a banner (until "Not now"), and one notification per version.</summary>
     private void ShowUpdate(StatusInfo? status)
     {
+        if (status?.UpdateStage == UpdateInstaller.Installing)
+        {
+            CloseForUpdate();
+            return;
+        }
+
+        var busy = status?.UpdateStage is not null;
+        if (_updateBusy && !busy && status is not null)
+        {
+            _ = SayUpdateResultAsync();   // it ended without replacing CrioFire: say why
+        }
+
+        _updateBusy = status is null ? _updateBusy : busy;
         var version = status?.NewVersion;
-        var show = version is not null && !string.Equals(version, Prefs.Current.DismissedUpdate, StringComparison.OrdinalIgnoreCase);
+        var show = busy || version is not null && !string.Equals(version, Prefs.Current.DismissedUpdate, StringComparison.OrdinalIgnoreCase);
         UpdateBanner.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (!show)
         {
             return;
         }
 
-        UpdateBannerText.Text = L.T($"CrioFire {version} is available. Download it from the release page; installing it keeps your rules and settings.");
+        var canInstall = status!.CanInstallUpdate;
+        UpdateInstallButton.Visibility = canInstall && !busy ? Visibility.Visible : Visibility.Collapsed;
+        UpdateOpenButton.Visibility = UpdateLaterButton.Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
+        if (busy)
+        {
+            UpdateBannerText.Text = L.T("Downloading and checking the new CrioFire. The app closes for a moment while it is installed; your rules stay in force.");
+            return;
+        }
+
+        UpdateBannerText.Text = canInstall
+            ? L.T($"CrioFire {version} is available. Installing it keeps your rules and settings.")
+            : L.T($"CrioFire {version} is available. Download it from the release page; installing it keeps your rules and settings.");
         if (!string.Equals(version, Prefs.Current.AnnouncedUpdate, StringComparison.OrdinalIgnoreCase))
         {
             ScreenReader.Say(this, UpdateBannerText.Text);
             Prefs.Current.AnnouncedUpdate = version;
             Prefs.Save();
             _tray?.ShowHint(L.T("A new CrioFire is available"), L.T($"Version {version}. Open CrioFire to see what's new."));
+        }
+    }
+
+    private bool _updateBusy;
+
+    /// <summary>Windows Installer is about to replace the app's files. The service opens the app again afterwards.</summary>
+    private void CloseForUpdate()
+    {
+        if (_exiting)
+        {
+            return;
+        }
+
+        Prefs.Current.ReopenWindow = IsVisible;
+        Prefs.Save();
+        ExitApp();
+    }
+
+    /// <summary>Says how the last update went.</summary>
+    internal async Task SayUpdateResultAsync()
+    {
+        var last = (await Task.Run(AppModel.UpdateState))?.LastInstall;
+        if (last?.FinishedUtc is not null)
+        {
+            ShowMessage(last.Error is null
+                ? L.T($"CrioFire was updated to {last.Version}.")
+                : L.T($"The update could not be installed: {last.Error}"));
+        }
+    }
+
+    private async void OnUpdateInstall(object sender, RoutedEventArgs e)
+    {
+        UpdateInstallButton.IsEnabled = false;
+        try
+        {
+            await _model.InstallUpdateAsync();
+        }
+        finally
+        {
+            UpdateInstallButton.IsEnabled = true;
         }
     }
 

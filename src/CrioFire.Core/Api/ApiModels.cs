@@ -46,6 +46,12 @@ public static class ApiOps
     public const string CheckUpdate = "checkUpdate";
     public const string SetUpdateCheck = "setUpdateCheck";
 
+    /// <summary>How a newer version is installed: mode manual (an administrator starts it) or automatic (the service does).</summary>
+    public const string SetUpdateMode = "setUpdateMode";
+
+    /// <summary>Downloads the newest version, checks it and installs it. Answers at once; the status says how far it is.</summary>
+    public const string InstallUpdate = "installUpdate";
+
     /// <summary>Are CrioFire's own files the installed ones (all: true checks again now).</summary>
     public const string Integrity = "integrity";
 
@@ -74,7 +80,7 @@ public static class ApiOps
     /// <summary>Operations that change the firewall and need an authorized client.</summary>
     public static bool IsWrite(string op) =>
         op is SetRule or RemoveRules or RemoveFilter or SetMode or Panic or AddNetRule or SetServiceRule or RemoveServiceRules or SetAutoRule or Trust or ImportRules or RestoreBackup or SetProtection or SetLicense
-            or SetDomainRule or RemoveDomainRule or SetLogs or ClearLogs or SetUpdateCheck or Unlock;
+            or SetDomainRule or RemoveDomainRule or SetLogs or ClearLogs or SetUpdateCheck or SetUpdateMode or InstallUpdate or Unlock;
 
     /// <summary>The error code when a change needs administrator approval (tamper protection, or the setting itself).</summary>
     public const string ApprovalRequired = "approval-required";
@@ -312,7 +318,7 @@ public sealed record ApiResponse
     /// <summary>domains: the domain rules, with how many addresses each has a filter for now.</summary>
     public List<DomainRuleInfo>? Domains { get; init; }
 
-    /// <summary>update, checkUpdate, setUpdateCheck: the update check's setting and what it found.</summary>
+    /// <summary>update, checkUpdate, setUpdateCheck, setUpdateMode, installUpdate: the update check's setting and what it found.</summary>
     public UpdateState? Update { get; init; }
 
     /// <summary>diagnostics: the service's memory.</summary>
@@ -344,11 +350,14 @@ public sealed record ApiResponse
 /// <param name="RequireAdmin">Tamper protection: changes need administrator approval.</param>
 /// <param name="NewVersion">A newer CrioFire release the daily check found; null when there is none (or the check is off).</param>
 /// <param name="NewVersionUrl">Its release page.</param>
+/// <param name="UpdateStage">An update is being downloaded or installed (<see cref="UpdateInstaller.Stage"/>); at "installing" the app closes.</param>
+/// <param name="CanInstallUpdate">The service can install the newer version itself.</param>
 /// <param name="IntegrityProblems">CrioFire's own files that are not the installed ones (see the integrity operation).</param>
 /// <param name="UnlockedUntilUtc">Until when the app may change rules without asking, for the session that asks; null when every change needs approval (or tamper protection is off).</param>
 /// <param name="UnexpectedStopUtc">When the service last ran before it ended without a clean stop; null if it stopped cleanly.</param>
 public sealed record StatusInfo(bool Installed, string Mode, int FilterCount, string Version, string Panic = "off", int ChangedPrograms = 0, bool RequireAdmin = false,
-    string? NewVersion = null, string? NewVersionUrl = null, int IntegrityProblems = 0, DateTime? UnexpectedStopUtc = null, DateTime? UnlockedUntilUtc = null);
+    string? NewVersion = null, string? NewVersionUrl = null, int IntegrityProblems = 0, DateTime? UnexpectedStopUtc = null, DateTime? UnlockedUntilUtc = null,
+    string? UpdateStage = null, bool CanInstallUpdate = false);
 
 /// <param name="Kind">changed, missing, unexpected or signature (<see cref="IntegrityKinds"/>).</param>
 /// <param name="Path">The file, relative to CrioFire's folder.</param>

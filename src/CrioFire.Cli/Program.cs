@@ -268,6 +268,25 @@ static int Run(Backend api, Command command)
         case CommandKind.Version:
         case CommandKind.Updates:
         {
+            if (command.UpdateAction == "install")
+            {
+                return InstallUpdate(api);
+            }
+
+            if (command.UpdateAction is { } mode)
+            {
+                var set = api.Call(new ApiRequest { Op = ApiOps.SetUpdateMode, Mode = mode }).Update;
+                Console.WriteLine(mode == "automatic"
+                    ? "New CrioFire versions are installed automatically, after their signature is checked."
+                    : "New CrioFire versions are installed only when an administrator says so (criofire updates install).");
+                if (set is { Enabled: false } or { TurnedOffByPolicy: true })
+                {
+                    Console.WriteLine("Note: the daily check is off, so nothing will be found. Turn it on with: criofire updates on");
+                }
+
+                return 0;
+            }
+
             var state = command.Kind == CommandKind.Updates
                 ? api.Call(new ApiRequest { Op = ApiOps.SetUpdateCheck, Enabled = command.Enabled }).Update
                 : api.CallPreferService(new ApiRequest { Op = ApiOps.CheckUpdate }).Update;
@@ -291,6 +310,17 @@ static int Run(Backend api, Command command)
                 Console.WriteLine(state.Newer && state.Last?.Latest is { } latest
                     ? $"CrioFire {latest.Version} is available: {latest.Url}"
                     : state.Last?.Latest is null ? "No CrioFire release is published yet." : "This is the latest version.");
+                if (state.Newer)
+                {
+                    Console.WriteLine(state.Automatic ? "It will be installed automatically." : "Install it with: criofire updates install");
+                }
+            }
+
+            if (state.LastInstall is { FinishedUtc: { } finished } installed)
+            {
+                Console.WriteLine(installed.Error is null
+                    ? $"Updated from {installed.From} to {installed.Version} on {finished.ToLocalTime():g}."
+                    : $"The update to {installed.Version} failed on {finished.ToLocalTime():g}: {installed.Error}");
             }
 
             if (state.TurnedOffByPolicy)
@@ -523,8 +553,8 @@ static int Run(Backend api, Command command)
                     ? ApiResponse.Failure("Nothing to approve.")
                     : !ApprovalPrompt.Confirm(ApprovalText.Describe(request))
                         ? ApiResponse.Failure("The change was not made: it was not approved.")
-                        : request.Op == ApiOps.Unlock
-                            ? ThroughService(api, request)   // the service is what remembers it
+                        : request.Op is ApiOps.Unlock or ApiOps.InstallUpdate
+                            ? ThroughService(api, request)   // the service is what remembers it, or does it
                             : api.Handle(request);
             }
             catch (Exception ex) when (ex is FormatException or System.Text.Json.JsonException)
@@ -816,6 +846,27 @@ static int Unenroll()
 
     Console.WriteLine("This PC no longer reports to the CrioFire Server. Your own rules stay as they are.");
     return 0;
+}
+
+/// Starts the update in the service and waits until Windows Installer takes over (which ends the service) or it fails.
+static int InstallUpdate(Backend api)
+{
+    var state = api.CallPreferService(new ApiRequest { Op = ApiOps.InstallUpdate }).Update;
+    Console.WriteLine("Downloading and checking the newest CrioFire...");
+    while (state?.Stage is not null)
+    {
+        if (state.Stage == UpdateInstaller.Installing)
+        {
+            Console.WriteLine("Checked: signed by CrioSoft LLC. Windows Installer is replacing CrioFire now; the rules stay in force.");
+            return 0;   // criofire.exe is one of the files being replaced
+        }
+
+        Thread.Sleep(500);
+        state = api.CallPreferService(new ApiRequest { Op = ApiOps.Update }).Update;
+    }
+
+    Console.Error.WriteLine(state?.LastInstall?.Error ?? "The update did not start.");
+    return 1;
 }
 
 static ApiResponse ThroughService(Backend api, ApiRequest request)

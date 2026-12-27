@@ -25,6 +25,9 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     /// <summary>The connections Windows delivers to the service as they happen; null outside the service.</summary>
     public NetEventFeed? Feed { get; init; }
 
+    /// <summary>Installs newer versions; null outside the service.</summary>
+    public UpdateInstaller? Installer { get; init; }
+
     private static readonly string Version =
         typeof(ApiHandler).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
@@ -225,11 +228,17 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             return ApiResponse.Failure("Not allowed: clearing the data counts needs the CrioFire app or an administrator prompt.");
         }
 
-        if (request.Op is ApiOps.Update or ApiOps.CheckUpdate or ApiOps.SetUpdateCheck)
+        if (request.Op is ApiOps.Update or ApiOps.CheckUpdate or ApiOps.SetUpdateCheck or ApiOps.SetUpdateMode or ApiOps.InstallUpdate)
         {
             if (request.Op == ApiOps.CheckUpdate && rights == ClientRights.ReadOnly)
             {
                 return ApiResponse.Failure("Not allowed: checking for updates needs the CrioFire app or an administrator prompt.");
+            }
+
+            if (request.Op is ApiOps.SetUpdateMode or ApiOps.InstallUpdate && rights != ClientRights.Administrator)
+            {
+                // Which software gets installed on the PC is the administrator's decision, with tamper protection off too.
+                return ApiResponse.Failure("Installing updates needs administrator approval.", ApiOps.ApprovalRequired);
             }
 
             try
@@ -238,7 +247,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                     ? ApiResponse.Failure("The update check needs the criofire service.")
                     : Update(request, updates);
             }
-            catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
             {
                 return ApiResponse.Failure(ex.Message);
             }
@@ -339,7 +348,9 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                 url,
                 selfProtection?.Latest?.Findings.Count ?? 0,
                 selfProtection?.UnexpectedStopUtc,
-                protection?.RequireAdmin == true ? UnlockedUntil(_session, DateTime.UtcNow) : null),
+                protection?.RequireAdmin == true ? UnlockedUntil(_session, DateTime.UtcNow) : null,
+                Installer?.Stage,
+                Installer?.CanInstall == true),
         };
     }
 
@@ -359,8 +370,9 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     /// <summary>
     /// update: the setting and the last result. checkUpdate: ask GitHub now (works with the check
     /// turned off too: the user asked). setUpdateCheck: turn the daily check on or off.
+    /// setUpdateMode: install newer versions automatically or by hand. installUpdate: do it now.
     /// </summary>
-    private static ApiResponse Update(ApiRequest request, UpdateStore updates)
+    private ApiResponse Update(ApiRequest request, UpdateStore updates)
     {
         if (request.Op == ApiOps.SetUpdateCheck)
         {
@@ -370,8 +382,31 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         {
             updates.Save(UpdateCheck.Fetch(DateTime.UtcNow));
         }
+        else if (request.Op == ApiOps.SetUpdateMode)
+        {
+            var automatic = request.Mode?.ToLowerInvariant() switch
+            {
+                "automatic" => true,
+                "manual" => false,
+                _ => throw new ArgumentException("mode must be manual or automatic."),
+            };
+            if (updates.ModePolicy is not null)
+            {
+                throw new InvalidOperationException("Group policy decides how updates are installed on this PC.");
+            }
 
-        return new ApiResponse { Ok = true, Update = updates.State(UpdateCheck.CurrentVersion) };
+            updates.SetAutomatic(automatic);
+        }
+        else if (request.Op == ApiOps.InstallUpdate)
+        {
+            _ = (Installer ?? throw new InvalidOperationException("Installing an update needs the criofire service.")).TryStart();
+        }
+
+        return new ApiResponse
+        {
+            Ok = true,
+            Update = updates.State(UpdateCheck.CurrentVersion) with { CanInstall = Installer?.CanInstall == true, Stage = Installer?.Stage },
+        };
     }
 
     /// <summary>

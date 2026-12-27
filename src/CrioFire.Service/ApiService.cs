@@ -7,7 +7,7 @@ namespace CrioFire.Service;
 /// Hosts the local API (\\.\pipe\criofire) so criofire-ui.exe and criofire.exe can work without
 /// administrator rights. Uses its own filtering-engine session.
 /// </summary>
-internal sealed partial class ApiService(ILogger<ApiService> logger, SelfProtection selfProtection, NetEventFeed feed) : BackgroundService
+internal sealed partial class ApiService(ILogger<ApiService> logger, SelfProtection selfProtection, NetEventFeed feed, UpdateStore updates, UpdateInstaller installer) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -28,10 +28,11 @@ internal sealed partial class ApiService(ILogger<ApiService> logger, SelfProtect
                 new DomainRuleStore(DomainRuleStore.DefaultPath),
                 new DataUsageStore(DataUsageStore.DefaultPath),
                 new LogSettingsStore(LogSettingsStore.DefaultPath),
-                new UpdateStore(UpdateStore.DefaultFolder),
+                updates,
                 selfProtection)
             {
                 Feed = feed,
+                Installer = installer,
             });
             // Another program may hold the pipe's name (it took it while the service was not
             // running, to pose as the service). Keep trying: the name is ours the moment it lets go,

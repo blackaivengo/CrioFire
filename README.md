@@ -210,10 +210,22 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   `criofire usage --reset`) starts again from zero.
 - **Updates**: once a day the service asks GitHub Releases whether a newer CrioFire is out (the
   request carries nothing about the PC or its rules; the service's own connections are allowed in
-  every mode). A newer version shows a banner and one notification, with a link to the release page;
-  nothing is downloaded or installed. Settings → Updates, or `criofire updates off`, turns it off;
-  `criofire version --check` asks once. Administrators can turn it off for a PC with the DWORD
-  `DisableUpdateCheck` = 1 under `HKLM\SOFTWARE\Policies\CrioSoft\CrioFire`.
+  every mode). What happens then is the administrator's choice (Settings → Updates):
+  - **Ask me before installing** (the default, `criofire updates manual`): a banner and one
+    notification; *Install now* (or `criofire updates install`) installs it after Windows asks for
+    an administrator's approval.
+  - **Install it automatically** (`criofire updates automatic`): the service installs it itself,
+    also with nobody signed in. A version that fails is tried again after a day.
+
+  Either way the service downloads the installer into a folder only administrators can open, and runs
+  it only if its SHA-256 is the published one, CrioSoft LLC signed it, and it is CrioFire in exactly
+  the announced version, newer than this one. The app closes for a moment and opens again; the rules
+  stay in force meanwhile, and rules, mode and settings are kept. Copies that did not come from the
+  installer (the portable zip) only get the notice. `criofire updates off` turns the check off;
+  `criofire version --check` asks once.
+
+  Group policy, DWORDs under `HKLM\SOFTWARE\Policies\CrioSoft\CrioFire`: `DisableUpdateCheck` = 1
+  turns the check off; `AutomaticUpdates` = 1 installs automatically, 0 never without an administrator.
 - **Dashboard and Reports** show allowed traffic next to blocked traffic: totals, how much was
   allowed automatically, the programs and services allowed most, the reasons and destinations, and
   the same in the CSV export.

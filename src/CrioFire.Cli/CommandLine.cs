@@ -91,7 +91,8 @@ public sealed record Command(
     int? KeepDays = null,
     int? MaxMegabytes = null,
     bool? RecordAllowed = null,
-    bool AllowLearned = false);
+    bool AllowLearned = false,
+    string? UpdateAction = null);
 
 /// <summary>Parses criofire.exe arguments. Pure logic, no Windows calls, so it is unit-tested.</summary>
 internal static class CommandLine
@@ -142,6 +143,9 @@ internal static class CommandLine
           criofire logs --clear                Forget every connection in the history
           criofire version [--check]           This version; --check asks GitHub for a newer one
           criofire updates on|off              Look for a newer CrioFire once a day (on by default)
+          criofire updates manual|automatic    Install a newer version only when you say so (the default),
+                                               or have the service install it by itself
+          criofire updates install             Download the newest version, check it and install it now
           ... block|allow ... --networks <public|private|domain,...>
                                                Any program, network or service rule can apply only on some
                                                kinds of network (as Windows classifies them: domain = work,
@@ -350,7 +354,12 @@ internal static class CommandLine
                     return new Command(CommandKind.Updates, Enabled: updatesOn);
                 }
 
-                error = "Usage: criofire updates on|off";
+                if (rest.Length == 1 && rest[0].ToLowerInvariant() is "manual" or "automatic" or "install")
+                {
+                    return new Command(CommandKind.Updates, UpdateAction: rest[0].ToLowerInvariant());
+                }
+
+                error = "Usage: criofire updates on|off|manual|automatic|install";
                 return new Command(CommandKind.Help);
             case "uninstall" when rest.Length == 1 && rest[0].Equals("--remove-data", StringComparison.OrdinalIgnoreCase):
                 return new Command(CommandKind.Uninstall, RemoveData: true);

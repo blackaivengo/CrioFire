@@ -46,7 +46,18 @@ public partial class App : Application
         MainWindow = window;
         _instance.OnShowRequested(() => Dispatcher.BeginInvoke(() => window.ShowFromTray()));
         var inTray = e.Args.Any(a => string.Equals(a, AutostartCommand.TrayArgument, StringComparison.OrdinalIgnoreCase));
-        window.Start(showWindow: !inTray);
+        var reopened = Prefs.Current.ReopenWindow;   // closed for an update, with the window open
+        if (reopened)
+        {
+            Prefs.Current.ReopenWindow = false;
+            Prefs.Save();
+        }
+
+        window.Start(showWindow: !inTray || reopened);
+        if (reopened)
+        {
+            _ = window.SayUpdateResultAsync();
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

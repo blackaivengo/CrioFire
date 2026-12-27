@@ -88,6 +88,13 @@ public sealed class UiPreferences
         set => Set("announcedUpdate", value);
     }
 
+    /// <summary>The window was open when the app closed for an update: show it again afterwards.</summary>
+    public bool ReopenWindow
+    {
+        get => GetBool("reopenWindow", false);
+        set => Set("reopenWindow", value ? "true" : null);
+    }
+
     public static UiPreferences Parse(string text)
     {
         var prefs = new UiPreferences();

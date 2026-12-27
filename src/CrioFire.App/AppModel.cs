@@ -839,6 +839,28 @@ internal sealed class AppModel
         return ok;
     }
 
+    public bool SetUpdateMode(bool automatic)
+    {
+        var ok = Call(new ApiRequest { Op = ApiOps.SetUpdateMode, Mode = automatic ? "automatic" : "manual" }) is not null;
+        if (ok)
+        {
+            Message?.Invoke(this, automatic ? L.T("New versions of CrioFire will be installed automatically.") : L.T("New versions of CrioFire will be installed only when you say so."));
+        }
+
+        return ok;
+    }
+
+    /// <summary>Has the service download, check and install the newest version (Windows asks for approval first).</summary>
+    public async Task InstallUpdateAsync()
+    {
+        // Off the UI thread: the approval prompt can stay open for a while.
+        string? error = null;
+        var started = await Task.Run(() => Service.Call(new ApiRequest { Op = ApiOps.InstallUpdate }, out error)) is not null;
+        Message?.Invoke(this, started ? L.T("Downloading the new CrioFire...") : error);
+        RefreshCore();
+        NotifyChanged();
+    }
+
     /// <summary>The history settings and sizes; null when the service is not running (or too old).</summary>
     public static LogsInfo? Logs() => Service.Call(new ApiRequest { Op = ApiOps.Logs }, out _)?.Logs;
 

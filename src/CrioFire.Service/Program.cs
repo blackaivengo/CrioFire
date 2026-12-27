@@ -5,7 +5,8 @@ using Microsoft.Extensions.Hosting.WindowsServices;
 // criofire-svc.exe: the privileged Windows service (service name "criofire").
 // FirewallWorker logs blocked connections; ApiService serves the local API on \\.\pipe\criofire;
 // DomainService keeps domain rules' address filters in step with name lookups;
-// UsageService counts data used per program; UpdateService looks for a newer CrioFire once a day;
+// UsageService counts data used per program; UpdateService looks for a newer CrioFire once a day
+// and installs it if the administrator chose that;
 // ProtectionService guards the service itself: its files, its permissions and unexpected stops.
 WfpEngine.BlockLocalByDefault = DiagnosticSwitches.Has(DiagnosticSwitches.BlockLocal);   // normally off: block rules spare connections inside this PC
 var builder = Host.CreateApplicationBuilder(args);
@@ -24,6 +25,9 @@ if (!WindowsServiceHelpers.IsWindowsService())
 builder.Services.AddSingleton(new SelfProtection(
     AppContext.BaseDirectory, AuthenticodeSignatures.Describe, SelfProtection.DefaultMarkerPath));
 builder.Services.AddSingleton<NetEventFeed>();
+var updates = new UpdateStore(UpdateStore.DefaultFolder);
+builder.Services.AddSingleton(updates);
+builder.Services.AddSingleton(new UpdateInstaller(updates, new WindowsUpdateSystem(), UpdateCheck.CurrentVersion));
 builder.Services.AddHostedService<ProtectionService>();
 builder.Services.AddHostedService<FirewallWorker>();
 builder.Services.AddHostedService<ApiService>();

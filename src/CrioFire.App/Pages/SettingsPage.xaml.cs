@@ -298,12 +298,62 @@ public partial class SettingsPage : UserControl, IPage
         {
             UpdateText.Text += L.T(" Your administrator turned the daily check off for this PC.");
         }
+
+        UpdateAutomatic.IsChecked = state?.Automatic == true;
+        UpdateManual.IsChecked = state?.Automatic != true;
+        UpdateModes.IsEnabled = state is { ModeSetByPolicy: false, CanInstall: true };
+        InstallUpdateButton.Visibility = state is { Newer: true, CanInstall: true, Stage: null } ? Visibility.Visible : Visibility.Collapsed;
+        var notes = new List<string>();
+        if (state?.ModeSetByPolicy == true)
+        {
+            notes.Add(L.T("Your administrator decided this for this PC."));
+        }
+
+        if (state?.CanInstall == false)
+        {
+            notes.Add(L.T("This copy of CrioFire was not installed by its installer, so it can't replace itself: download new versions from the release page."));
+        }
+
+        if (state?.Stage is not null)
+        {
+            notes.Add(L.T("Downloading the new CrioFire..."));
+        }
+        else if (state?.LastInstall is { FinishedUtc: { } finished } done)
+        {
+            var on = finished.ToLocalTime().ToString("g", culture);
+            notes.Add(done.Error is null
+                ? L.T($"Last updated from {done.From} to {done.Version} ({on}).")
+                : L.T($"The update to {done.Version} could not be installed ({on}): {done.Error}"));
+        }
+
+        UpdateModeText.Text = string.Join(" ", notes);
+        UpdateModeText.Visibility = notes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnUpdateSwitch(object sender, RoutedEventArgs e)
     {
         _model.SetUpdateCheck(UpdateSwitch.IsChecked == true);
         ShowUpdate(AppModel.UpdateState());   // what is really in force, also when it was not approved
+    }
+
+    private async void OnUpdateMode(object sender, RoutedEventArgs e)
+    {
+        _model.SetUpdateMode(UpdateAutomatic.IsChecked == true);
+        ShowUpdate(await Task.Run(AppModel.UpdateState));   // what is really in force, also when it was not approved
+    }
+
+    private async void OnInstallUpdate(object sender, RoutedEventArgs e)
+    {
+        InstallUpdateButton.IsEnabled = false;
+        try
+        {
+            await _model.InstallUpdateAsync();
+            ShowUpdate(await Task.Run(AppModel.UpdateState));
+        }
+        finally
+        {
+            InstallUpdateButton.IsEnabled = true;
+        }
     }
 
     private async void OnCheckUpdate(object sender, RoutedEventArgs e)
