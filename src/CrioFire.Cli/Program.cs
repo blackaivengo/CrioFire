@@ -402,6 +402,31 @@ static int Run(Backend api, Command command)
             return 0;
         }
 
+        case CommandKind.WouldBlock:
+        {
+            var answer = api.Call(new ApiRequest { Op = ApiOps.WouldBlock, Minutes = command.Minutes });
+            var programs = answer.WouldBlock!;
+            var days = command.Minutes / (24 * 60);
+            if (programs.Count == 0)
+            {
+                Console.WriteLine($"Nothing in the last {days} days that Ask mode would block: every program that connected has a rule or is covered by an automatic rule.");
+                return 0;
+            }
+
+            Console.WriteLine($"In the last {days} days, {programs.Count} programs connected with no rule. Ask mode would block them:");
+            Console.WriteLine($"{"Connections",11} {"Last (local)",-20} Program   (destinations)");
+            foreach (var p in programs)
+            {
+                var more = p.DestinationCount > p.Destinations.Count ? $", +{p.DestinationCount - p.Destinations.Count} more" : string.Empty;
+                Console.WriteLine($"{p.Connections,11} {p.LastUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} {p.App}{(p.Exists ? string.Empty : "  [no longer on disk]")}");
+                Console.WriteLine($"{string.Empty,33}{string.Join(", ", p.Destinations)}{more}");
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("To allow them all and switch:  criofire mode ask --allow-learned");
+            return 0;
+        }
+
         case CommandKind.Allowed:
         {
             var groups = api.Call(new ApiRequest { Op = ApiOps.Allowed, Minutes = command.Minutes, IncludeLoopback = command.All }).Allowed!;
@@ -826,6 +851,14 @@ static int SetMode(Backend api, Command command)
 {
     var previous = api.Call(new ApiRequest { Op = ApiOps.Status }).Status!.Mode;
     var running = command.AllowRunning ? RunningPrograms.Paths() : [];
+    if (command.AllowLearned)
+    {
+        // What connected with no rule in the last week, and is still on disk.
+        var learned = api.Call(new ApiRequest { Op = ApiOps.WouldBlock }).WouldBlock!.Where(p => p.Exists).Select(p => p.App).ToList();
+        Console.WriteLine($"Allowing {learned.Count} programs that connected in Learning mode.");
+        running = [.. running.Concat(learned).Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
     var text = FilterDescriptions.ModeText(command.Mode);
     api.Call(new ApiRequest { Op = ApiOps.SetMode, Mode = text, Apps = running });
     if (running.Count > 0)

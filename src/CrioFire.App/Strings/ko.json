@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "변경할 것이 많은가요? 한 번 승인하면 이 앱이 10분 동안 묻지 않고 규칙을 변경할 수 있습니다. 그동안에는 앱을 조종할 수 있는 프로그램도 규칙을 변경할 수 있습니다.",
   "Search": "검색",
   "Program, service, address, port or PID. Every word must match.": "프로그램, 서비스, 주소, 포트 또는 PID. 모든 단어가 일치해야 합니다.",
-  "Rows {0}–{1} of {2}": "{2}개 중 {0}–{1}행"
+  "Rows {0}–{1} of {2}": "{2}개 중 {0}–{1}행",
+  "What Ask mode would block": "확인 모드에서 차단될 항목",
+  "Tick all": "모두 선택",
+  "Untick all": "모두 선택 해제",
+  "Also allow every program running right now": "지금 실행 중인 모든 프로그램도 허용",
+  "What would Ask mode block?": "확인 모드에서는 무엇이 차단되나요?",
+  "Programs that connected in the last 7 days without a rule": "지난 7일 동안 규칙 없이 연결한 프로그램",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "지난 7일 동안 연결한 항목 중 확인 모드에서 차단될 것은 없습니다. 모든 프로그램에 규칙이 있거나 자동 규칙이 적용됩니다.",
+  "Allowed {0} programs.": "프로그램 {0}개를 허용했습니다.",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "이 프로그램 {0}개는 지난 7일 동안 규칙 없이 연결했으며 차단 모드에서는 중지됩니다. 신뢰하는 프로그램을 선택해 지금 허용하세요.",
+  "Allow ticked and switch": "선택 항목 허용 후 전환",
+  "Switch without allowing": "허용하지 않고 전환",
+  "Allow ticked": "선택 항목 허용",
+  "Allow ticked and switch to Ask": "선택 항목 허용 후 확인 모드로 전환",
+  "and {0} more": "외 {0}개",
+  "{0} connections, last {1:g}": "연결 {0}회, 마지막 {1:g}",
+  "No longer on disk: nothing to allow.": "더 이상 디스크에 없습니다: 허용할 항목이 없습니다."
 }

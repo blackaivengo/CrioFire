@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "Viele Änderungen geplant? Mit einer Genehmigung kann diese App 10 Minuten lang Regeln ohne Nachfrage ändern. In dieser Zeit könnte auch ein Programm, das die App steuern kann, Regeln ändern.",
   "Search": "Suchen",
   "Program, service, address, port or PID. Every word must match.": "Programm, Dienst, Adresse, Port oder PID. Jedes Wort muss passen.",
-  "Rows {0}–{1} of {2}": "Zeilen {0}–{1} von {2}"
+  "Rows {0}–{1} of {2}": "Zeilen {0}–{1} von {2}",
+  "What Ask mode would block": "Was der Modus „Fragen“ blockieren würde",
+  "Tick all": "Alle auswählen",
+  "Untick all": "Alle abwählen",
+  "Also allow every program running right now": "Auch alle gerade laufenden Programme erlauben",
+  "What would Ask mode block?": "Was würde „Fragen“ blockieren?",
+  "Programs that connected in the last 7 days without a rule": "Programme, die in den letzten 7 Tagen ohne Regel verbunden waren",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "Nichts, was in den letzten 7 Tagen eine Verbindung aufgebaut hat, würde im Modus „Fragen“ blockiert: Jedes Programm hat eine Regel oder fällt unter eine automatische Regel.",
+  "Allowed {0} programs.": "{0} Programme erlaubt.",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "Diese {0} Programme haben sich in den letzten 7 Tagen ohne Regel verbunden, und ein blockierender Modus würde sie stoppen. Wählen Sie die aus, denen Sie vertrauen, um sie jetzt zu erlauben.",
+  "Allow ticked and switch": "Ausgewählte erlauben und wechseln",
+  "Switch without allowing": "Wechseln, ohne zu erlauben",
+  "Allow ticked": "Ausgewählte erlauben",
+  "Allow ticked and switch to Ask": "Ausgewählte erlauben und zu „Fragen“ wechseln",
+  "and {0} more": "und {0} weitere",
+  "{0} connections, last {1:g}": "{0} Verbindungen, zuletzt {1:g}",
+  "No longer on disk: nothing to allow.": "Nicht mehr auf dem Datenträger: nichts zu erlauben."
 }

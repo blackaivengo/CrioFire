@@ -806,5 +806,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "Beaucoup de modifications à faire ? Une seule approbation permet à cette application de modifier les règles sans demander pendant 10 minutes. Pendant ce temps, un programme capable de piloter l'application pourrait aussi les modifier.",
   "Search": "Rechercher",
   "Program, service, address, port or PID. Every word must match.": "Programme, service, adresse, port ou PID. Chaque mot doit correspondre.",
-  "Rows {0}–{1} of {2}": "Lignes {0}–{1} sur {2}"
+  "Rows {0}–{1} of {2}": "Lignes {0}–{1} sur {2}",
+  "What Ask mode would block": "Ce que le mode Demander bloquerait",
+  "Tick all": "Tout cocher",
+  "Untick all": "Tout décocher",
+  "Also allow every program running right now": "Autoriser aussi tous les programmes en cours d’exécution",
+  "What would Ask mode block?": "Que bloquerait le mode Demander ?",
+  "Programs that connected in the last 7 days without a rule": "Programmes qui se sont connectés ces 7 derniers jours sans règle",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "Rien de ce qui s’est connecté ces 7 derniers jours ne serait bloqué en mode Demander : chaque programme a une règle ou est couvert par une règle automatique.",
+  "Allowed {0} programs.": "{0} programmes autorisés.",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "Ces {0} programmes se sont connectés ces 7 derniers jours sans règle, et un mode bloquant les arrêterait. Cochez ceux auxquels vous faites confiance pour les autoriser maintenant.",
+  "Allow ticked and switch": "Autoriser la sélection et basculer",
+  "Switch without allowing": "Basculer sans autoriser",
+  "Allow ticked": "Autoriser la sélection",
+  "Allow ticked and switch to Ask": "Autoriser la sélection et passer en mode Demander",
+  "and {0} more": "et {0} de plus",
+  "{0} connections, last {1:g}": "{0} connexions, dernière le {1:g}",
+  "No longer on disk: nothing to allow.": "N’est plus sur le disque : rien à autoriser."
 }

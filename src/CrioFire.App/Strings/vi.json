@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "Cần thay đổi nhiều thứ? Chỉ một lần chấp thuận, ứng dụng này có thể thay đổi quy tắc mà không hỏi trong 10 phút. Trong thời gian đó, một chương trình điều khiển được ứng dụng cũng có thể thay đổi quy tắc.",
   "Search": "Tìm kiếm",
   "Program, service, address, port or PID. Every word must match.": "Chương trình, dịch vụ, địa chỉ, cổng hoặc PID. Mọi từ đều phải khớp.",
-  "Rows {0}–{1} of {2}": "Hàng {0}–{1} trên {2}"
+  "Rows {0}–{1} of {2}": "Hàng {0}–{1} trên {2}",
+  "What Ask mode would block": "Những gì chế độ Hỏi sẽ chặn",
+  "Tick all": "Chọn tất cả",
+  "Untick all": "Bỏ chọn tất cả",
+  "Also allow every program running right now": "Cũng cho phép mọi chương trình đang chạy lúc này",
+  "What would Ask mode block?": "Chế độ Hỏi sẽ chặn những gì?",
+  "Programs that connected in the last 7 days without a rule": "Chương trình đã kết nối trong 7 ngày qua mà không có quy tắc",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "Không có gì kết nối trong 7 ngày qua bị chặn ở chế độ Hỏi: mỗi chương trình đều có quy tắc hoặc được quy tắc tự động bao phủ.",
+  "Allowed {0} programs.": "Đã cho phép {0} chương trình.",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "{0} chương trình này đã kết nối trong 7 ngày qua mà không có quy tắc, và chế độ chặn sẽ dừng chúng. Chọn những chương trình bạn tin tưởng để cho phép ngay.",
+  "Allow ticked and switch": "Cho phép mục đã chọn và chuyển",
+  "Switch without allowing": "Chuyển mà không cho phép",
+  "Allow ticked": "Cho phép mục đã chọn",
+  "Allow ticked and switch to Ask": "Cho phép mục đã chọn và chuyển sang Hỏi",
+  "and {0} more": "và {0} mục khác",
+  "{0} connections, last {1:g}": "{0} kết nối, lần cuối {1:g}",
+  "No longer on disk: nothing to allow.": "Không còn trên ổ đĩa: không có gì để cho phép."
 }

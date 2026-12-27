@@ -1,0 +1,38 @@
+<Window x:Class="CrioFire.App.LearnedProgramsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="What Ask mode would block" Width="720" SizeToContent="Height" MaxHeight="780" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="{StaticResource BodyFont}" Foreground="{DynamicResource TextBrush}">
+  <Grid Margin="28">
+    <Border Margin="40,50,40,-10" CornerRadius="20" Background="{DynamicResource IceGlowBrush}" IsHitTestVisible="False">
+      <Border.Effect>
+        <BlurEffect Radius="44" />
+      </Border.Effect>
+    </Border>
+    <Border CornerRadius="16" Background="{DynamicResource CardSolidBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Padding="28,24">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+          <TextBlock Text="What Ask mode would block" Style="{StaticResource H2}" FontSize="20" />
+          <TextBlock x:Name="IntroText" Style="{StaticResource Muted}" Margin="0,6,0,12" TextWrapping="Wrap" LineHeight="20" />
+          <WrapPanel Margin="0,0,0,10">
+            <Button Content="Tick all" Style="{StaticResource GhostButton}" MinHeight="30" Margin="0,0,8,0" Click="OnTickAll" />
+            <Button Content="Untick all" Style="{StaticResource GhostButton}" MinHeight="30" Click="OnUntickAll" />
+          </WrapPanel>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+          <CheckBox x:Name="AlsoRunning" Content="Also allow every program running right now" Margin="0,0,0,12" Visibility="Collapsed" />
+          <WrapPanel HorizontalAlignment="Right">
+            <Button x:Name="AllowButton" Style="{StaticResource IceButton}" MinHeight="36" Margin="0,0,10,0" Click="OnAllow" />
+            <Button x:Name="SwitchButton" Style="{StaticResource FireButton}" MinHeight="36" Margin="0,0,10,0" Click="OnSwitch" />
+            <Button Content="Cancel" Style="{StaticResource GhostButton}" MinHeight="36" IsCancel="True" />
+          </WrapPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" MaxHeight="440">
+          <StackPanel x:Name="ProgramList" />
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+    <Border Height="2" VerticalAlignment="Top" Margin="16,1,16,0" CornerRadius="1" Background="{StaticResource BrandBrush}" />
+  </Grid>
+</Window>

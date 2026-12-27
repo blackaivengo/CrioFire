@@ -5,6 +5,7 @@ namespace CrioFire.Cli;
 public enum CommandKind
 {
     Help,
+    WouldBlock,
     Version,
     Status,
     Install,
@@ -89,7 +90,8 @@ public sealed record Command(
     string? Domain = null,
     int? KeepDays = null,
     int? MaxMegabytes = null,
-    bool? RecordAllowed = null);
+    bool? RecordAllowed = null,
+    bool AllowLearned = false);
 
 /// <summary>Parses criofire.exe arguments. Pure logic, no Windows calls, so it is unit-tested.</summary>
 internal static class CommandLine
@@ -156,11 +158,14 @@ internal static class CommandLine
                                                program may reach the local network, on home and work
                                                networks only; off unless you turn it on)
           criofire mode                        Show the current mode
-          criofire mode <learning|ask|allowlist> [--allow-running] [--yes]
+          criofire would-block [--days N]      Programs that connected with no rule (Learning mode) and that
+                                               Ask mode would block, from the last N days (default 7)
+          criofire mode <learning|ask|allowlist> [--allow-running] [--allow-learned] [--yes]
                                                learning: programs without a rule may connect
                                                ask / allowlist: they are blocked (outbound; loopback and
                                                Windows services stay allowed)
                                                --allow-running: first allow every program running now
+                                               --allow-learned: first allow every program would-block lists
                                                Asks you to confirm the network still works within 60 s,
                                                otherwise switches back (--yes skips the check)
           criofire changed                     Show allowed programs whose file changed since you allowed
@@ -381,6 +386,8 @@ internal static class CommandLine
                 return ParseEvents(rest, out error);
             case "allowed":
                 return ParseAllowed(rest, out error);
+            case "would-block":
+                return ParseWouldBlock(rest, out error);
             case "auto":
                 if (rest.Length == 0)
                 {
@@ -547,6 +554,7 @@ internal static class CommandLine
 
         var yes = false;
         var allowRunning = false;
+        var allowLearned = false;
         foreach (var option in rest.Skip(1))
         {
             switch (option.ToLowerInvariant())
@@ -557,13 +565,16 @@ internal static class CommandLine
                 case "--allow-running":
                     allowRunning = true;
                     break;
+                case "--allow-learned":
+                    allowLearned = true;
+                    break;
                 default:
-                    error = "Usage: criofire mode <learning|ask|allowlist> [--allow-running] [--yes]";
+                    error = "Usage: criofire mode <learning|ask|allowlist> [--allow-running] [--allow-learned] [--yes]";
                     return new Command(CommandKind.Help);
             }
         }
 
-        return new Command(CommandKind.ModeSet, Mode: mode, Yes: yes, AllowRunning: allowRunning);
+        return new Command(CommandKind.ModeSet, Mode: mode, Yes: yes, AllowRunning: allowRunning, AllowLearned: allowLearned);
     }
 
     private static Command ParseSetup(string[] rest, out string? error)
@@ -640,6 +651,23 @@ internal static class CommandLine
         return new Command(CommandKind.Help);
 
         static PanicState Parse(string text) => FilterDescriptions.TryParsePanic(text, out var s) ? s : PanicState.Off;
+    }
+
+    private static Command ParseWouldBlock(string[] rest, out string? error)
+    {
+        error = null;
+        if (rest.Length == 0)
+        {
+            return new Command(CommandKind.WouldBlock, Minutes: 7 * 24 * 60);
+        }
+
+        if (rest.Length == 2 && rest[0].Equals("--days", StringComparison.OrdinalIgnoreCase) && int.TryParse(rest[1], out var days) && days is > 0 and <= 30)
+        {
+            return new Command(CommandKind.WouldBlock, Minutes: days * 24 * 60);
+        }
+
+        error = "Usage: criofire would-block [--days N]   (N from 1 to 30)";
+        return new Command(CommandKind.Help);
     }
 
     private static Command ParseAllowed(string[] rest, out string? error)

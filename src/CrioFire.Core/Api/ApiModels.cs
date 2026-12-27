@@ -65,6 +65,12 @@ public static class ApiOps
     /// <summary>How much memory the service uses, and of what kind (all: true collects garbage first; administrators only).</summary>
     public const string Diagnostics = "diagnostics";
 
+    /// <summary>
+    /// The programs Ask mode would block, from what connected in the last minutes (default a week)
+    /// while no rule applied. To allow them and switch, send setMode with their paths as apps.
+    /// </summary>
+    public const string WouldBlock = "wouldBlock";
+
     /// <summary>Operations that change the firewall and need an authorized client.</summary>
     public static bool IsWrite(string op) =>
         op is SetRule or RemoveRules or RemoveFilter or SetMode or Panic or AddNetRule or SetServiceRule or RemoveServiceRules or SetAutoRule or Trust or ImportRules or RestoreBackup or SetProtection or SetLicense
@@ -281,6 +287,9 @@ public sealed record ApiResponse
 
     /// <summary>allowed: connections allowed in the window, grouped.</summary>
     public List<AllowedGroup>? Allowed { get; init; }
+
+    /// <summary>wouldBlock: the programs Ask mode would stop, the busiest first.</summary>
+    public List<WouldBlockProgram>? WouldBlock { get; init; }
 
     /// <summary>list: CrioFire's automatic permits and whether they are on.</summary>
     public List<AutoRuleInfo>? AutoRules { get; init; }

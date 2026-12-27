@@ -74,6 +74,8 @@
               <RadioButton x:Name="ModeAllowList" Content="Allow-list" Tag="allowlist" GroupName="Mode" Style="{StaticResource SegFireItem}" Click="OnMode" />
             </StackPanel>
           </Border>
+          <Button x:Name="PreviewAskButton" Content="What would Ask mode block?" Style="{StaticResource GhostButton}" HorizontalAlignment="Right" MinHeight="30" Margin="0,8,0,0"
+                  Click="OnPreviewAsk" Visibility="Collapsed" ToolTip="Programs that connected in the last 7 days without a rule" />
         </StackPanel>
       </Grid>
     </app:ClickableCard>

@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "変更がたくさんありますか？ 1 回の承認で、このアプリは 10 分間、確認なしでルールを変更できます。その間は、アプリを操作できるプログラムもルールを変更できてしまいます。",
   "Search": "検索",
   "Program, service, address, port or PID. Every word must match.": "プログラム、サービス、アドレス、ポート、または PID。すべての単語が一致する必要があります。",
-  "Rows {0}–{1} of {2}": "{2} 行中 {0}–{1} 行"
+  "Rows {0}–{1} of {2}": "{2} 行中 {0}–{1} 行",
+  "What Ask mode would block": "確認モードでブロックされるもの",
+  "Tick all": "すべて選択",
+  "Untick all": "すべて選択解除",
+  "Also allow every program running right now": "実行中のすべてのプログラムも許可する",
+  "What would Ask mode block?": "確認モードでは何がブロックされますか?",
+  "Programs that connected in the last 7 days without a rule": "過去 7 日間にルールなしで接続したプログラム",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "過去 7 日間に接続したもので確認モードでブロックされるものはありません。すべてのプログラムにルールがあるか、自動ルールの対象です。",
+  "Allowed {0} programs.": "{0} 個のプログラムを許可しました。",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "これらの {0} 個のプログラムは過去 7 日間にルールなしで接続しました。ブロック モードでは停止されます。信頼できるものを選択して、今すぐ許可してください。",
+  "Allow ticked and switch": "選択したものを許可して切り替え",
+  "Switch without allowing": "許可せずに切り替え",
+  "Allow ticked": "選択したものを許可",
+  "Allow ticked and switch to Ask": "選択したものを許可して確認モードに切り替え",
+  "and {0} more": "ほか {0} 件",
+  "{0} connections, last {1:g}": "{0} 回の接続、最終 {1:g}",
+  "No longer on disk: nothing to allow.": "ディスク上にありません: 許可するものはありません。"
 }

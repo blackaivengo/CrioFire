@@ -335,6 +335,13 @@ it from the network does not break what it does locally. A rule that names a loc
 `block-local` in `%ProgramData%\criofire\diagnostics.txt` and restart the service.
 `--allow-running` first gives every program running now an allow rule, a quick way to start.
 
+Before leaving Learning mode, see what a blocking mode would stop: `criofire would-block` (or
+**What would Ask mode block?** on the dashboard) lists the programs that connected in the last 7 days
+without a rule, with their destinations, judged against your rules and the automatic rules as they
+are now. Switching from Learning to Ask or Allow-list in the app shows that list first, so you can
+allow the programs you trust in the same step; on the command line, `--allow-learned` allows all of
+them.
+
 Safety by design: switching to `ask` or `allowlist` asks you to confirm within 60 seconds that
 your network still works, and switches back if you don't. Filters are persistent and survive reboots
 until you remove them.

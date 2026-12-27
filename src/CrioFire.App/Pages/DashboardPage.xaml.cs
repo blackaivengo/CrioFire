@@ -225,6 +225,7 @@ public partial class DashboardPage : UserControl, IPage
         ModeLearning.IsChecked = mode == "learning";
         ModeAsk.IsChecked = mode == "ask";
         ModeAllowList.IsChecked = mode == "allowlist";
+        PreviewAskButton.Visibility = mode == "learning" && status is { Installed: true } ? Visibility.Visible : Visibility.Collapsed;
 
         if (status is null || !status.Installed)
         {
@@ -284,6 +285,15 @@ public partial class DashboardPage : UserControl, IPage
         if (sender is RadioButton { Tag: string mode } && Window.GetWindow(this) is { } owner)
         {
             _model.SetMode(owner, mode);
+            UpdateProtection();
+        }
+    }
+
+    private void OnPreviewAsk(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is { } owner)
+        {
+            _model.PreviewAsk(owner);
             UpdateProtection();
         }
     }

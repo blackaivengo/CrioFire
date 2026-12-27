@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "Banyak perubahan yang perlu dibuat? Dengan satu persetujuan, aplikasi ini dapat mengubah aturan tanpa bertanya selama 10 menit. Selama waktu itu, program yang dapat mengendalikan aplikasi juga bisa mengubahnya.",
   "Search": "Cari",
   "Program, service, address, port or PID. Every word must match.": "Program, layanan, alamat, port, atau PID. Semua kata harus cocok.",
-  "Rows {0}–{1} of {2}": "Baris {0}–{1} dari {2}"
+  "Rows {0}–{1} of {2}": "Baris {0}–{1} dari {2}",
+  "What Ask mode would block": "Yang akan diblokir mode Tanya",
+  "Tick all": "Centang semua",
+  "Untick all": "Hapus semua centang",
+  "Also allow every program running right now": "Izinkan juga semua program yang sedang berjalan",
+  "What would Ask mode block?": "Apa yang akan diblokir mode Tanya?",
+  "Programs that connected in the last 7 days without a rule": "Program yang terhubung dalam 7 hari terakhir tanpa aturan",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "Tidak ada yang terhubung dalam 7 hari terakhir yang akan diblokir di mode Tanya: setiap program punya aturan atau dicakup aturan otomatis.",
+  "Allowed {0} programs.": "{0} program diizinkan.",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "{0} program ini terhubung dalam 7 hari terakhir tanpa aturan, dan mode pemblokiran akan menghentikannya. Centang yang Anda percayai untuk mengizinkannya sekarang.",
+  "Allow ticked and switch": "Izinkan yang dicentang dan beralih",
+  "Switch without allowing": "Beralih tanpa mengizinkan",
+  "Allow ticked": "Izinkan yang dicentang",
+  "Allow ticked and switch to Ask": "Izinkan yang dicentang dan beralih ke Tanya",
+  "and {0} more": "dan {0} lainnya",
+  "{0} connections, last {1:g}": "{0} koneksi, terakhir {1:g}",
+  "No longer on disk: nothing to allow.": "Sudah tidak ada di disk: tidak ada yang diizinkan."
 }

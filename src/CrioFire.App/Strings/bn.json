@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "অনেক পরিবর্তন করতে হবে? একবার অনুমোদন দিলে এই অ্যাপ ১০ মিনিট জিজ্ঞাসা না করেই নিয়ম বদলাতে পারে। এই সময়ে অ্যাপটিকে চালাতে পারে এমন কোনো প্রোগ্রামও নিয়ম বদলাতে পারে।",
   "Search": "খুঁজুন",
   "Program, service, address, port or PID. Every word must match.": "প্রোগ্রাম, সেবা, ঠিকানা, পোর্ট বা PID। প্রতিটি শব্দ মিলতে হবে।",
-  "Rows {0}–{1} of {2}": "সারি {0}–{1}, মোট {2}"
+  "Rows {0}–{1} of {2}": "সারি {0}–{1}, মোট {2}",
+  "What Ask mode would block": "জিজ্ঞাসা মোড যা ব্লক করবে",
+  "Tick all": "সব বেছে নিন",
+  "Untick all": "সব বাদ দিন",
+  "Also allow every program running right now": "এখন চলমান সব প্রোগ্রামকেও অনুমতি দিন",
+  "What would Ask mode block?": "জিজ্ঞাসা মোড কী ব্লক করবে?",
+  "Programs that connected in the last 7 days without a rule": "গত ৭ দিনে নিয়ম ছাড়া সংযুক্ত হওয়া প্রোগ্রাম",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "গত ৭ দিনে সংযুক্ত কিছুই জিজ্ঞাসা মোডে ব্লক হবে না: প্রতিটি প্রোগ্রামের নিয়ম আছে বা একটি স্বয়ংক্রিয় নিয়ম তা কভার করে।",
+  "Allowed {0} programs.": "{0}টি প্রোগ্রামকে অনুমতি দেওয়া হয়েছে।",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "এই {0}টি প্রোগ্রাম গত ৭ দিনে নিয়ম ছাড়া সংযুক্ত হয়েছে, এবং ব্লক করার মোড এগুলো থামিয়ে দেবে। যেগুলো বিশ্বাস করেন সেগুলো বেছে নিয়ে এখনই অনুমতি দিন।",
+  "Allow ticked and switch": "বাছাইগুলোকে অনুমতি দিয়ে বদলান",
+  "Switch without allowing": "অনুমতি না দিয়ে বদলান",
+  "Allow ticked": "বাছাইগুলোকে অনুমতি দিন",
+  "Allow ticked and switch to Ask": "বাছাইগুলোকে অনুমতি দিয়ে জিজ্ঞাসা মোডে যান",
+  "and {0} more": "এবং আরও {0}টি",
+  "{0} connections, last {1:g}": "{0}টি সংযোগ, শেষটি {1:g}",
+  "No longer on disk: nothing to allow.": "আর ডিস্কে নেই: অনুমতি দেওয়ার কিছু নেই।"
 }

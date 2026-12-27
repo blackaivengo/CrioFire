@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "¿Muchos cambios por hacer? Con una sola aprobación, esta aplicación puede cambiar reglas sin preguntar durante 10 minutos. En ese tiempo, un programa capaz de manejar la aplicación también podría cambiarlas.",
   "Search": "Buscar",
   "Program, service, address, port or PID. Every word must match.": "Programa, servicio, dirección, puerto o PID. Deben coincidir todas las palabras.",
-  "Rows {0}–{1} of {2}": "Filas {0}–{1} de {2}"
+  "Rows {0}–{1} of {2}": "Filas {0}–{1} de {2}",
+  "What Ask mode would block": "Lo que bloquearía el modo Preguntar",
+  "Tick all": "Marcar todos",
+  "Untick all": "Desmarcar todos",
+  "Also allow every program running right now": "Permitir también todos los programas en ejecución ahora",
+  "What would Ask mode block?": "¿Qué bloquearía el modo Preguntar?",
+  "Programs that connected in the last 7 days without a rule": "Programas que se conectaron en los últimos 7 días sin una regla",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "Nada de lo que se conectó en los últimos 7 días se bloquearía en el modo Preguntar: cada programa tiene una regla o lo cubre una regla automática.",
+  "Allowed {0} programs.": "Se permitieron {0} programas.",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "Estos {0} programas se conectaron en los últimos 7 días sin una regla, y un modo de bloqueo los detendría. Marque los que considere de confianza para permitirlos ahora.",
+  "Allow ticked and switch": "Permitir los marcados y cambiar",
+  "Switch without allowing": "Cambiar sin permitir",
+  "Allow ticked": "Permitir los marcados",
+  "Allow ticked and switch to Ask": "Permitir los marcados y cambiar a Preguntar",
+  "and {0} more": "y {0} más",
+  "{0} connections, last {1:g}": "{0} conexiones, la última {1:g}",
+  "No longer on disk: nothing to allow.": "Ya no está en el disco: no hay nada que permitir."
 }

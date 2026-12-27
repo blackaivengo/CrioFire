@@ -543,10 +543,13 @@ internal sealed class AppModel
     }
 
     /// <summary>
-    /// Switches mode. Blocking modes first offer to allow everything running, then must be
+    /// Switches mode. Leaving Learning mode for a blocking mode first shows what it would block
+    /// (the programs that connected with no rule) so the user can allow the ones they trust; with
+    /// nothing to show, it offers to allow everything running. Blocking modes must then be
     /// confirmed within 60 seconds or CrioFire switches back.
     /// </summary>
-    public bool SetMode(Window owner, string mode)
+    /// <param name="allow">Programs to allow while switching, already chosen (no questions asked about them).</param>
+    public bool SetMode(Window owner, string mode, List<string>? allow = null)
     {
         var previous = Mode;
         if (mode == previous)
@@ -554,8 +557,24 @@ internal sealed class AppModel
             return true;
         }
 
-        List<string>? running = null;
-        if (mode != "learning")
+        List<string>? running = allow;
+        IReadOnlyList<WouldBlockProgram> learned = allow is null && previous == "learning" && mode != "learning" ? WouldBlockPrograms() : [];
+        if (learned.Count > 0)
+        {
+            var dialog = new LearnedProgramsDialog(learned, mode) { Owner = owner };
+            if (dialog.ShowDialog() != true)
+            {
+                NotifyChanged();
+                return false;
+            }
+
+            running = dialog.Chosen;
+            if (dialog.AlsoAllowRunning)
+            {
+                running = [.. running.Concat(RunningPrograms()).Distinct(StringComparer.OrdinalIgnoreCase)];
+            }
+        }
+        else if (allow is null && mode != "learning")
         {
             var choice = ChoiceDialog.Ask(
                 owner,
@@ -872,6 +891,44 @@ internal sealed class AppModel
         Service.Call(new ApiRequest { Op = ApiOps.Integrity }, out _)?.Integrity;
 
     /// <summary>Allowed programs whose file changed since they were allowed.</summary>
+    /// <summary>What a blocking mode would stop: programs that connected in the last week with no rule.</summary>
+    public static IReadOnlyList<WouldBlockProgram> WouldBlockPrograms() =>
+        Service.Call(new ApiRequest { Op = ApiOps.WouldBlock }, out _)?.WouldBlock ?? [];
+
+    /// <summary>
+    /// In Learning mode: shows what Ask mode would block, and lets the user allow those programs,
+    /// and switch to Ask mode if they like.
+    /// </summary>
+    public void PreviewAsk(Window owner)
+    {
+        var programs = WouldBlockPrograms();
+        if (programs.Count == 0)
+        {
+            Say(L.T("Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule."));
+            return;
+        }
+
+        var dialog = new LearnedProgramsDialog(programs, null) { Owner = owner };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var chosen = dialog.Chosen;
+        if (dialog.Choice == LearnedChoice.Switch)
+        {
+            SetMode(owner, "ask", chosen);
+            return;
+        }
+
+        if (chosen.Count > 0 && Call(new ApiRequest { Op = ApiOps.SetMode, Mode = "learning", Apps = chosen }) is not null)
+        {
+            Say(L.T($"Allowed {Fmt.Count(chosen.Count)} programs."));
+            RefreshCore();
+            NotifyChanged();
+        }
+    }
+
     public static IReadOnlyList<ChangedProgram> ChangedPrograms() =>
         Service.Call(new ApiRequest { Op = ApiOps.Changed }, out _)?.Changed ?? [];
 

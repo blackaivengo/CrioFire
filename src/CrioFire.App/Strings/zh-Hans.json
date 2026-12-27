@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "要做很多更改？只需批准一次，此应用即可在 10 分钟内直接更改规则而不再询问。在这段时间内，能够操纵此应用的程序也可以更改规则。",
   "Search": "搜索",
   "Program, service, address, port or PID. Every word must match.": "程序、服务、地址、端口或 PID。所有词都必须匹配。",
-  "Rows {0}–{1} of {2}": "第 {0}–{1} 行，共 {2} 行"
+  "Rows {0}–{1} of {2}": "第 {0}–{1} 行，共 {2} 行",
+  "What Ask mode would block": "询问模式会阻止的内容",
+  "Tick all": "全选",
+  "Untick all": "全部取消",
+  "Also allow every program running right now": "同时允许当前正在运行的所有程序",
+  "What would Ask mode block?": "询问模式会阻止什么?",
+  "Programs that connected in the last 7 days without a rule": "过去 7 天内在没有规则的情况下连接的程序",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "过去 7 天内连接的内容在询问模式下都不会被阻止:每个程序都有规则或由自动规则覆盖。",
+  "Allowed {0} programs.": "已允许 {0} 个程序。",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "这 {0} 个程序在过去 7 天内在没有规则的情况下进行了连接,阻止模式会阻止它们。勾选您信任的程序,立即允许它们。",
+  "Allow ticked and switch": "允许所选项并切换",
+  "Switch without allowing": "不允许直接切换",
+  "Allow ticked": "允许所选项",
+  "Allow ticked and switch to Ask": "允许所选项并切换到询问模式",
+  "and {0} more": "以及另外 {0} 个",
+  "{0} connections, last {1:g}": "{0} 次连接,最近一次 {1:g}",
+  "No longer on disk: nothing to allow.": "已不在磁盘上:没有可允许的内容。"
 }

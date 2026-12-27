@@ -51,6 +51,16 @@ public class ModeCommandTests
         Assert.Equal(new Command(CommandKind.ModeSet, Mode: FirewallMode.AllowList, Yes: true, AllowRunning: true), c);
     }
 
+    [Fact]
+    public void WouldBlockAndAllowLearnedParse()
+    {
+        Assert.Equal(new Command(CommandKind.WouldBlock, Minutes: 7 * 24 * 60), CommandLine.Parse(["would-block"], out var error));
+        Assert.Null(error);
+        Assert.Equal(3 * 24 * 60, CommandLine.Parse(["would-block", "--days", "3"], out _).Minutes);
+        Assert.NotNull(CommandLine.Parse(["would-block", "--days", "31"], out error) is { Kind: CommandKind.Help } ? error : null);
+        Assert.True(CommandLine.Parse(["mode", "ask", "--allow-learned"], out _).AllowLearned);
+    }
+
     [Theory]
     [InlineData("mode", "sometimes")]
     [InlineData("mode", "ask", "--force")]

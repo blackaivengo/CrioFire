@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "बहुत से बदलाव करने हैं? एक मंज़ूरी के बाद यह ऐप 10 मिनट तक बिना पूछे नियम बदल सकता है। इस दौरान ऐप को चला सकने वाला कोई प्रोग्राम भी नियम बदल सकता है।",
   "Search": "खोजें",
   "Program, service, address, port or PID. Every word must match.": "प्रोग्राम, सेवा, पता, पोर्ट या PID। हर शब्द मेल खाना चाहिए।",
-  "Rows {0}–{1} of {2}": "पंक्तियाँ {0}–{1}, कुल {2}"
+  "Rows {0}–{1} of {2}": "पंक्तियाँ {0}–{1}, कुल {2}",
+  "What Ask mode would block": "पूछें मोड क्या ब्लॉक करेगा",
+  "Tick all": "सभी चुनें",
+  "Untick all": "सभी का चयन हटाएँ",
+  "Also allow every program running right now": "अभी चल रहे सभी प्रोग्राम को भी अनुमति दें",
+  "What would Ask mode block?": "पूछें मोड क्या ब्लॉक करेगा?",
+  "Programs that connected in the last 7 days without a rule": "पिछले 7 दिनों में बिना नियम के कनेक्ट हुए प्रोग्राम",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "पिछले 7 दिनों में कनेक्ट हुआ कुछ भी पूछें मोड में ब्लॉक नहीं होगा: हर प्रोग्राम का नियम है या कोई स्वचालित नियम उसे कवर करता है।",
+  "Allowed {0} programs.": "{0} प्रोग्राम को अनुमति दी गई।",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "ये {0} प्रोग्राम पिछले 7 दिनों में बिना नियम के कनेक्ट हुए, और ब्लॉक करने वाला मोड इन्हें रोक देगा। जिन पर आप भरोसा करते हैं उन्हें चुनें ताकि अभी अनुमति दी जा सके।",
+  "Allow ticked and switch": "चुने हुए को अनुमति दें और बदलें",
+  "Switch without allowing": "अनुमति दिए बिना बदलें",
+  "Allow ticked": "चुने हुए को अनुमति दें",
+  "Allow ticked and switch to Ask": "चुने हुए को अनुमति दें और पूछें मोड पर जाएँ",
+  "and {0} more": "और {0} अन्य",
+  "{0} connections, last {1:g}": "{0} कनेक्शन, अंतिम {1:g}",
+  "No longer on disk: nothing to allow.": "अब डिस्क पर नहीं है: अनुमति देने के लिए कुछ नहीं।"
 }

@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "Yapacak çok değişiklik mi var? Tek bir onayla bu uygulama 10 dakika boyunca kuralları sormadan değiştirebilir. Bu sürede uygulamayı yönlendirebilen bir program da kuralları değiştirebilir.",
   "Search": "Ara",
   "Program, service, address, port or PID. Every word must match.": "Program, hizmet, adres, bağlantı noktası veya PID. Tüm sözcükler eşleşmelidir.",
-  "Rows {0}–{1} of {2}": "Satır {0}–{1} / {2}"
+  "Rows {0}–{1} of {2}": "Satır {0}–{1} / {2}",
+  "What Ask mode would block": "Sorma modunun engelleyecekleri",
+  "Tick all": "Tümünü işaretle",
+  "Untick all": "Tümünün işaretini kaldır",
+  "Also allow every program running right now": "Şu anda çalışan tüm programlara da izin ver",
+  "What would Ask mode block?": "Sorma modu neleri engellerdi?",
+  "Programs that connected in the last 7 days without a rule": "Son 7 günde kural olmadan bağlanan programlar",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "Son 7 günde bağlanan hiçbir şey Sorma modunda engellenmezdi: her programın bir kuralı var ya da otomatik bir kural kapsıyor.",
+  "Allowed {0} programs.": "{0} programa izin verildi.",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "Bu {0} program son 7 günde kural olmadan bağlandı ve engelleyen bir mod onları durdurur. Şimdi izin vermek için güvendiklerinizi işaretleyin.",
+  "Allow ticked and switch": "İşaretlilere izin ver ve geç",
+  "Switch without allowing": "İzin vermeden geç",
+  "Allow ticked": "İşaretlilere izin ver",
+  "Allow ticked and switch to Ask": "İşaretlilere izin ver ve Sorma moduna geç",
+  "and {0} more": "ve {0} tane daha",
+  "{0} connections, last {1:g}": "{0} bağlantı, sonuncusu {1:g}",
+  "No longer on disk: nothing to allow.": "Artık diskte yok: izin verilecek bir şey yok."
 }

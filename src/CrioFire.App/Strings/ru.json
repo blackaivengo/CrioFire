@@ -806,5 +806,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "Нужно внести много изменений? После одного одобрения это приложение сможет менять правила без запроса в течение 10 минут. В это время правила могла бы менять и программа, способная управлять приложением.",
   "Search": "Поиск",
   "Program, service, address, port or PID. Every word must match.": "Программа, служба, адрес, порт или PID. Должны совпасть все слова.",
-  "Rows {0}–{1} of {2}": "Строки {0}–{1} из {2}"
+  "Rows {0}–{1} of {2}": "Строки {0}–{1} из {2}",
+  "What Ask mode would block": "Что заблокирует режим «Запрос»",
+  "Tick all": "Отметить все",
+  "Untick all": "Снять все",
+  "Also allow every program running right now": "Также разрешить все запущенные сейчас программы",
+  "What would Ask mode block?": "Что заблокирует режим «Запрос»?",
+  "Programs that connected in the last 7 days without a rule": "Программы, подключавшиеся за последние 7 дней без правила",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "Ничего из подключавшегося за последние 7 дней не будет заблокировано в режиме «Запрос»: у каждой программы есть правило или её покрывает автоматическое правило.",
+  "Allowed {0} programs.": "Разрешено программ: {0}.",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "Эти программы ({0}) подключались за последние 7 дней без правила, и блокирующий режим их остановит. Отметьте те, которым доверяете, чтобы разрешить их сейчас.",
+  "Allow ticked and switch": "Разрешить отмеченные и переключить",
+  "Switch without allowing": "Переключить, ничего не разрешая",
+  "Allow ticked": "Разрешить отмеченные",
+  "Allow ticked and switch to Ask": "Разрешить отмеченные и включить «Запрос»",
+  "and {0} more": "и ещё {0}",
+  "{0} connections, last {1:g}": "Подключений: {0}, последнее {1:g}",
+  "No longer on disk: nothing to allow.": "Файла больше нет на диске: разрешать нечего."
 }

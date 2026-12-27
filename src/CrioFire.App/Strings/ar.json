@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "لديك تغييرات كثيرة؟ موافقة واحدة تتيح لهذا التطبيق تغيير القواعد دون سؤال لمدة 10 دقائق. وخلال هذه المدة يستطيع برنامج قادر على التحكم في التطبيق تغييرها أيضاً.",
   "Search": "بحث",
   "Program, service, address, port or PID. Every word must match.": "برنامج أو خدمة أو عنوان أو منفذ أو PID. يجب أن تتطابق كل الكلمات.",
-  "Rows {0}–{1} of {2}": "الصفوف {0}–{1} من {2}"
+  "Rows {0}–{1} of {2}": "الصفوف {0}–{1} من {2}",
+  "What Ask mode would block": "ما سيحظره وضع السؤال",
+  "Tick all": "تحديد الكل",
+  "Untick all": "إلغاء تحديد الكل",
+  "Also allow every program running right now": "السماح أيضًا لكل البرامج التي تعمل الآن",
+  "What would Ask mode block?": "ما الذي سيحظره وضع السؤال؟",
+  "Programs that connected in the last 7 days without a rule": "برامج اتصلت خلال آخر 7 أيام دون قاعدة",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "لا شيء مما اتصل خلال آخر 7 أيام سيُحظر في وضع السؤال: لكل برنامج قاعدة أو تشمله قاعدة تلقائية.",
+  "Allowed {0} programs.": "تم السماح لـ {0} برنامج.",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "اتصلت هذه البرامج ({0}) خلال آخر 7 أيام دون قاعدة، وسيوقفها وضع الحظر. حدّد البرامج التي تثق بها للسماح لها الآن.",
+  "Allow ticked and switch": "السماح للمحدد والتبديل",
+  "Switch without allowing": "التبديل دون سماح",
+  "Allow ticked": "السماح للمحدد",
+  "Allow ticked and switch to Ask": "السماح للمحدد والتبديل إلى وضع السؤال",
+  "and {0} more": "و{0} غيرها",
+  "{0} connections, last {1:g}": "{0} اتصال، آخرها {1:g}",
+  "No longer on disk: nothing to allow.": "لم يعد موجودًا على القرص: لا شيء للسماح به."
 }

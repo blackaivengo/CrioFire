@@ -292,6 +292,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                     ApiOps.SetServiceRule => SetServiceRule(request),
                     ApiOps.RemoveServiceRules => RemoveServiceRules(request),
                     ApiOps.SetAutoRule => SetAutoRule(request),
+                    ApiOps.WouldBlock => WouldBlock(request),
                     ApiOps.Changed => new ApiResponse { Ok = true, Changed = identities?.Store.Changed().ToList() ?? [] },
                     ApiOps.Trust => Trust(request),
                     ApiOps.ExportRules => new ApiResponse { Ok = true, RuleSet = RuleBackup.Export(engine, temporaryRules, DateTime.UtcNow, domainRules) },
@@ -567,6 +568,20 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         var minutes = request.Minutes is > 0 and <= 43200 ? request.Minutes.Value : 60;
         var events = TrafficHistory.Read(allowedLog, DateTime.UtcNow.AddMinutes(-minutes));
         return new ApiResponse { Ok = true, Allowed = AllowedGroup.From(events, request.IncludeLoopback == true) };
+    }
+
+    /// <summary>wouldBlock: what Ask mode would stop, judged by the rules as they are now (see <see cref="AskPreview"/>).</summary>
+    private ApiResponse WouldBlock(ApiRequest request)
+    {
+        if (allowedLog is null)
+        {
+            throw new InvalidOperationException("This needs the criofire service, which records allowed connections.");
+        }
+
+        var minutes = request.Minutes is > 0 and <= 43200 ? request.Minutes.Value : 7 * 24 * 60;
+        var events = TrafficHistory.Read(allowedLog, DateTime.UtcNow.AddMinutes(-minutes));
+        var programs = AskPreview.Programs(events, engine.ListFilters(), AutoRulePolicy.Load(AutoRulePolicy.DefaultPath));
+        return new ApiResponse { Ok = true, WouldBlock = programs, Mode = FilterDescriptions.ModeText(engine.GetMode()) };
     }
 
     private ApiResponse Traffic(ApiRequest request)

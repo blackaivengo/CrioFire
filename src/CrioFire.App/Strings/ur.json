@@ -802,5 +802,21 @@
   "Many changes to make? One approval lets this app change rules without asking for 10 minutes. During that time, a program that can steer the app could change them too.": "بہت سی تبدیلیاں کرنی ہیں؟ ایک منظوری کے بعد یہ ایپ 10 منٹ تک پوچھے بغیر قواعد بدل سکتی ہے۔ اس دوران ایپ کو چلا سکنے والا کوئی پروگرام بھی انہیں بدل سکتا ہے۔",
   "Search": "تلاش",
   "Program, service, address, port or PID. Every word must match.": "پروگرام، سروس، پتا، پورٹ یا PID۔ ہر لفظ میل کھانا چاہیے۔",
-  "Rows {0}–{1} of {2}": "قطاریں {0}–{1}، کل {2}"
+  "Rows {0}–{1} of {2}": "قطاریں {0}–{1}، کل {2}",
+  "What Ask mode would block": "پوچھیں موڈ کیا بلاک کرے گا",
+  "Tick all": "سب منتخب کریں",
+  "Untick all": "سب کا انتخاب ہٹائیں",
+  "Also allow every program running right now": "ابھی چلنے والے تمام پروگراموں کو بھی اجازت دیں",
+  "What would Ask mode block?": "پوچھیں موڈ کیا بلاک کرے گا؟",
+  "Programs that connected in the last 7 days without a rule": "وہ پروگرام جو پچھلے 7 دنوں میں بغیر قاعدے کے جڑے",
+  "Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule.": "پچھلے 7 دنوں میں جڑنے والی کوئی چیز پوچھیں موڈ میں بلاک نہیں ہوگی: ہر پروگرام کا قاعدہ ہے یا کوئی خودکار قاعدہ اسے شامل کرتا ہے۔",
+  "Allowed {0} programs.": "{0} پروگراموں کو اجازت دی گئی۔",
+  "These {0} programs connected in the last 7 days without a rule, and a blocking mode would stop them. Tick the ones you trust to allow them now.": "یہ {0} پروگرام پچھلے 7 دنوں میں بغیر قاعدے کے جڑے، اور بلاک کرنے والا موڈ انہیں روک دے گا۔ جن پر آپ بھروسا کرتے ہیں انہیں منتخب کریں تاکہ ابھی اجازت دی جا سکے۔",
+  "Allow ticked and switch": "منتخب کو اجازت دیں اور بدلیں",
+  "Switch without allowing": "اجازت دیے بغیر بدلیں",
+  "Allow ticked": "منتخب کو اجازت دیں",
+  "Allow ticked and switch to Ask": "منتخب کو اجازت دیں اور پوچھیں موڈ پر جائیں",
+  "and {0} more": "اور {0} مزید",
+  "{0} connections, last {1:g}": "{0} کنکشن، آخری {1:g}",
+  "No longer on disk: nothing to allow.": "اب ڈسک پر نہیں: اجازت دینے کو کچھ نہیں۔"
 }
