@@ -1,5 +1,6 @@
 using CrioFire.Core;
 using CrioFire.Service;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
 // criofire-svc.exe: the privileged Windows service (service name "criofire").
 // FirewallWorker logs blocked connections; ApiService serves the local API on \\.\pipe\criofire;
@@ -9,6 +10,17 @@ using CrioFire.Service;
 WfpEngine.BlockLocalByDefault = DiagnosticSwitches.Has(DiagnosticSwitches.BlockLocal);   // normally off: block rules spare connections inside this PC
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(options => options.ServiceName = "criofire");
+
+// Our own Event Log writer instead of the standard one, which can stop the service when a write
+// is refused; the console only when someone runs the program by hand.
+builder.Logging.ClearProviders();
+builder.Services.AddSingleton<ILoggerProvider, SafeEventLogProvider>();
+builder.Logging.AddFilter<SafeEventLogProvider>(level => level >= LogLevel.Warning);
+if (!WindowsServiceHelpers.IsWindowsService())
+{
+    builder.Logging.AddConsole();
+}
+
 builder.Services.AddSingleton(new SelfProtection(
     AppContext.BaseDirectory, AuthenticodeSignatures.Describe, SelfProtection.DefaultMarkerPath));
 builder.Services.AddSingleton<NetEventFeed>();
@@ -20,4 +32,16 @@ builder.Services.AddHostedService<UsageService>();
 builder.Services.AddHostedService<UpdateService>();
 
 var host = builder.Build();
+
+// A part of the service that fails for good stops the host, which Windows would take for a normal
+// stop and leave the service off. Ending with an error makes Windows start it again.
+var parts = host.Services.GetServices<IHostedService>().OfType<BackgroundService>().ToList();
+host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping.Register(() =>
+{
+    if (parts.Any(p => p.ExecuteTask is { IsFaulted: true }))
+    {
+        Environment.Exit(1);
+    }
+});
+
 host.Run();
