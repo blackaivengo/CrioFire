@@ -25,8 +25,11 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     /// <summary>The connections Windows delivers to the service as they happen; null outside the service.</summary>
     public NetEventFeed? Feed { get; init; }
 
-    /// <summary>The threat blocklist's settings; null where not used (tests).</summary>
+    /// <summary>The threat blocklists' settings; null where not used (tests).</summary>
     public BlocklistStore? Blocklist { get; init; }
+
+    /// <summary>Attack protection's settings; null where not used (tests).</summary>
+    public OffenderStore? Offenders { get; init; }
 
     /// <summary>Installs newer versions; null outside the service.</summary>
     public UpdateInstaller? Installer { get; init; }
@@ -256,11 +259,17 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             }
         }
 
-        if (request.Op is ApiOps.Blocklist or ApiOps.SetBlocklist)
+        if (request.Op is ApiOps.Blocklist or ApiOps.SetBlocklist or ApiOps.Offenders or ApiOps.SetOffenders)
         {
+            if (request.Op == ApiOps.SetBlocklist && rights != ClientRights.Administrator && string.Equals(request.Action, "addList", StringComparison.OrdinalIgnoreCase))
+            {
+                // The service, which may read any file and reach any address, is told where to read: an administrator's decision.
+                return ApiResponse.Failure("Adding a list needs administrator approval.", ApiOps.ApprovalRequired);
+            }
+
             try
             {
-                return ChangeBlocklist(request);
+                return request.Op is ApiOps.Offenders or ApiOps.SetOffenders ? ChangeOffenders(request) : ChangeBlocklist(request, rights);
             }
             catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException)
             {
@@ -382,27 +391,54 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         return latest.Version;
     }
 
-    private ApiResponse ChangeBlocklist(ApiRequest request)
+    private ApiResponse ChangeOffenders(ApiRequest request)
+    {
+        var store = Offenders ?? throw new InvalidOperationException("Attack protection needs the criofire service.");
+        int? count = null;
+        if (request.Op == ApiOps.SetOffenders)
+        {
+            if (request.Addresses is not null)
+            {
+                count = store.Unblock(request.Addresses);
+            }
+            else
+            {
+                store.Save(request.OffenderSettings ?? store.Settings() with { Enabled = request.Enabled ?? throw new ArgumentException("Say enabled true or false, give new settings, or addresses to unblock.") });
+            }
+        }
+
+        return new ApiResponse { Ok = true, Offenders = store.Info(), Count = count };
+    }
+
+    private ApiResponse ChangeBlocklist(ApiRequest request, ClientRights rights)
     {
         var store = Blocklist ?? throw new InvalidOperationException("The threat blocklist needs the criofire service.");
         if (request.Op == ApiOps.SetBlocklist)
         {
             if (request.Enabled is { } enabled)
             {
-                store.SetEnabled(enabled);   // the service sees it within seconds
+                store.SetEnabled(request.Name ?? BlocklistSource.DropId, enabled);   // the service sees it within seconds
             }
             else
             {
-                store.ChangeExceptions(request.Addresses, request.Action?.ToLowerInvariant() switch
+                switch (request.Action?.ToLowerInvariant())
                 {
-                    "add" => true,
-                    "remove" => false,
-                    _ => throw new ArgumentException("Say enabled true or false, or give addresses with action add or remove."),
-                });
+                    case "add" or "remove":
+                        store.ChangeExceptions(request.Addresses, request.Action.Equals("add", StringComparison.OrdinalIgnoreCase));
+                        break;
+                    case "addlist":
+                        store.AddList(request.Name, request.Direction == "in");
+                        break;
+                    case "removelist":
+                        store.RemoveList(request.Name);
+                        break;
+                    default:
+                        throw new ArgumentException("Say enabled true or false, or action add, remove, addList or removeList.");
+                }
             }
         }
 
-        return new ApiResponse { Ok = true, Blocklist = store.Info() };
+        return new ApiResponse { Ok = true, Blocklist = store.Info(full: rights == ClientRights.Administrator) };
     }
 
     /// <summary>
@@ -482,6 +518,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             FilterKind.ServiceRule => "service rule",
             FilterKind.DomainAddress => "domain rule address",
             FilterKind.Blocklist => "threat blocklist",
+            FilterKind.Offender => "address that kept failing to sign in",
             FilterKind.DefaultBlock => "catch-all block (Ask or Allow-list mode)",
             _ => "filter this version does not recognise",
         };
@@ -994,7 +1031,8 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         if (action == "remove")
         {
             Backup("before-remove-all");
-            Blocklist?.SetEnabled(false);   // or the service would put it back
+            Blocklist?.AllOff();   // or the service would put them back
+            Offenders?.Save(Offenders.Settings() with { Enabled = false });
             var count = engine.RemoveAllFilters();
             temporaryRules?.Clear();
             identities?.Store.Clear();

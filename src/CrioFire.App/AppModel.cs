@@ -818,40 +818,39 @@ internal sealed class AppModel
         return own.Count == 0;
     }
 
-    private static bool IsThreat(TrafficItem item) => !item.Allowed && item.Why == nameof(FilterKind.Blocklist);
+    private static bool IsThreat(TrafficItem item) => !item.Allowed && item.Why is nameof(FilterKind.Blocklist) or nameof(FilterKind.Offender);
 
     private void AllowThreats(Window owner, IReadOnlyList<string> addresses)
     {
         var shown = string.Join(", ", addresses.Take(8)) + (addresses.Count > 8 ? L.T($" and {addresses.Count - 8} more") : string.Empty);
         if (addresses.Count > 0 && ChoiceDialog.Ask(
             owner,
-            L.T("On the threat blocklist"),
-            L.T($"{shown}\n\nSpamhaus lists this as a network run by criminals. A program that connects there may be malware. Allow it only if you are sure.\n\nEvery program will be able to reach it. You can undo this in Settings."),
+            L.T("Blocked as a threat"),
+            L.T($"{shown}\n\nThis is on a threat blocklist, or it kept failing to sign in to this PC. A program that connects there may be malware. Allow it only if you are sure.\n\nIt will be allowed for every program and never be blocked as a threat again. You can undo this in Settings."),
             [L.T("Allow anyway"), L.T("Cancel")],
             defaultIndex: 1,
             danger: true) == 0)
         {
-            ChangeBlocklist(new ApiRequest { Op = ApiOps.SetBlocklist, Addresses = string.Join(',', addresses), Action = "add" });
+            _ = ChangeBlocklistAsync(new ApiRequest { Op = ApiOps.SetBlocklist, Addresses = string.Join(',', addresses), Action = "add" });
         }
     }
 
-    /// <summary>The threat blocklist; null when the service is not running (or too old).</summary>
+    /// <summary>The threat blocklists; null when the service is not running (or too old).</summary>
     public static BlocklistInfo? Blocklist() => Service.Call(new ApiRequest { Op = ApiOps.Blocklist }, out _)?.Blocklist;
 
-    public bool ChangeBlocklist(ApiRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        var ok = Call(request) is not null;
-        if (ok)
-        {
-            Message?.Invoke(this, request.Enabled switch
-            {
-                true => L.T("The threat blocklist is on. It takes a few seconds to load."),
-                false => L.T("The threat blocklist is off."),
-                _ => L.T("The exceptions of the threat blocklist were changed."),
-            });
-        }
+    /// <summary>Attack protection; null when the service is not running (or too old).</summary>
+    public static OffenderInfo? Offenders() => Service.Call(new ApiRequest { Op = ApiOps.Offenders }, out _)?.Offenders;
 
+    public Task<bool> ChangeBlocklistAsync(ApiRequest request) => ChangeAsync(request, L.T("The threat blocklists were changed."));
+
+    public Task<bool> ChangeOffendersAsync(ApiRequest request) => ChangeAsync(request, L.T("Attack protection was changed."));
+
+    /// <summary>Off the UI thread: Windows' approval prompt can stay open for a while.</summary>
+    private async Task<bool> ChangeAsync(ApiRequest request, string done)
+    {
+        string? error = null;
+        var ok = await Task.Run(() => Service.Call(request, out error)) is not null;
+        Message?.Invoke(this, ok ? done : error);
         return ok;
     }
 

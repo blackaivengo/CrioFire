@@ -54,8 +54,11 @@ public enum FilterKind
     /// <summary>One address a domain rule's names resolved to (added and removed as lookups happen).</summary>
     DomainAddress,
 
-    /// <summary>Part of the threat blocklist: above every rule, below panic.</summary>
+    /// <summary>Part of a threat blocklist: above every rule, below panic.</summary>
     Blocklist,
+
+    /// <summary>Addresses that kept failing to sign in, blocked for a while (incoming only).</summary>
+    Offender,
 }
 
 /// <summary>
@@ -83,8 +86,9 @@ public static class FilterDescriptions
 
     public static string Panic(PanicState state) => $"{RuleDescription.Prefix}|panic|{PanicText(state)}";
 
-    /// <summary>The threat blocklist's filters.</summary>
-    public static string Blocklist => $"{RuleDescription.Prefix}|blocklist|drop";
+    public static string Blocklist(string id) => $"{RuleDescription.Prefix}|blocklist|{id}";
+
+    public static string Offender => $"{RuleDescription.Prefix}|offender|in";
 
     public static string PanicText(PanicState state) => state switch
     {
@@ -155,9 +159,9 @@ public static class FilterDescriptions
                 return (FilterKind.BuiltInAllow, null);
             }
 
-            if (parts[1] == "blocklist")
+            if (parts[1] is "blocklist" or "offender")
             {
-                return (FilterKind.Blocklist, null);
+                return (parts[1] == "offender" ? FilterKind.Offender : FilterKind.Blocklist, null);
             }
 
             if (PanicOf(description) is not null)

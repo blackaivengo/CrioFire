@@ -99,8 +99,9 @@ public sealed class FirewallTests : IDisposable
             .ToList();
 
         engine.SetAppRule(Peer.ExePath, RuleAction.Allow, TrafficDirection.Both);
-        engine.SetBlocklist(ranges);
-        engine.SetBlocklist(ranges);   // replaced, not added again
+        BlocklistPart[] lists = [new("test", "Test", InboundOnly: false, ranges)];
+        engine.SetBlocklist(lists);
+        engine.SetBlocklist(lists);   // replaced, not added again
         var perDirection = (address.AddressFamily == AddressFamily.InterNetwork ? 5 : 4) + 1;   // 500 ranges per IPv4 filter, plus one filter for IPv6
         Assert.Equal(2 * perDirection, engine.ListFilters().Count(f => f is { Kind: FilterKind.Blocklist, Blocks: true }));
         var blocked = await Peer.ConnectAsync(address, listener.Port);
@@ -115,6 +116,16 @@ public sealed class FirewallTests : IDisposable
         Assert.DoesNotContain(engine.ListFilters(), f => f.Kind == FilterKind.Blocklist);
         var after = await Peer.ConnectAsync(address, listener.Port);
         Assert.True(after.ExitCode == 0, $"Connection should work again without the list: {after.Output}");
+
+        // An address that kept failing to sign in: incoming connections only.
+        engine.SetOffenders(ranges);
+        Assert.Equal(perDirection, engine.ListFilters().Count(f => f is { Kind: FilterKind.Offender, Blocks: true }));
+        Assert.All(engine.ListFilters().Where(f => f.Kind == FilterKind.Offender), f => Assert.Equal(TrafficDirection.Inbound, f.Layer!.Direction));
+        var attack = await Peer.ConnectAsync(address, listener.Port);
+        Assert.True(attack.ExitCode != 0, $"An offender's connection should be blocked but got: {attack.Output}");
+        engine.SetOffenders([]);
+        var forgiven = await Peer.ConnectAsync(address, listener.Port);
+        Assert.True(forgiven.ExitCode == 0, $"Connection should work again when the time is up: {forgiven.Output}");
     }
 
     [Theory]

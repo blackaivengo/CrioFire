@@ -54,9 +54,18 @@ public static class ApprovalText
             ApiOps.SetUpdateMode => string.Equals(request.Mode, "automatic", StringComparison.OrdinalIgnoreCase)
                 ? "Install new CrioFire versions automatically." : "Install new CrioFire versions only when an administrator says so.",
             ApiOps.InstallUpdate => "Download the newest CrioFire, check that CrioSoft LLC signed it, and install it.",
-            ApiOps.SetBlocklist when request.Enabled is { } on => on ? "Turn the threat blocklist on." : "Turn the threat blocklist OFF: known criminal networks can then be reached.",
-            ApiOps.SetBlocklist => string.Equals(request.Action, "remove", StringComparison.OrdinalIgnoreCase)
-                ? $"Block {Clip(request.Addresses)} again if the threat blocklist names it." : $"Allow {Clip(request.Addresses)} although the threat blocklist may name it.",
+            ApiOps.SetBlocklist when request.Enabled is { } on => on
+                ? $"Turn the threat blocklist {Clip(request.Name ?? BlocklistSource.DropId)} on." : $"Turn the threat blocklist {Clip(request.Name ?? BlocklistSource.DropId)} OFF: the addresses on it can then be reached.",
+            ApiOps.SetBlocklist => request.Action?.ToLowerInvariant() switch
+            {
+                "addlist" => $"Block every address on the list {Clip(request.Name is null ? null : BlocklistSource.Shown(request.Name))}, for every program.",
+                "removelist" => $"Remove your own blocklist {Clip(request.Name)}: the addresses on it can then be reached.",
+                "remove" => $"Block {Clip(request.Addresses)} again if a threat blocklist names it.",
+                _ => $"Allow {Clip(request.Addresses)} although a threat blocklist may name it, or it kept failing to sign in.",
+            },
+            ApiOps.SetOffenders => request.Addresses is not null ? $"Let {Clip(request.Addresses)} connect again although it kept failing to sign in."
+                : (request.OffenderSettings?.Enabled ?? request.Enabled) == false ? "Turn attack protection OFF: addresses that keep failing to sign in are no longer blocked."
+                : "Block addresses that keep failing to sign in to this PC.",
             ApiOps.StopService => "Stop the CrioFire service.",
             ApiOps.Unlock => $"Let the CrioFire app change rules WITHOUT asking for {Math.Clamp(request.ExpiresMinutes ?? ApiHandler.DefaultUnlockMinutes, 1, ApiHandler.MaxUnlockMinutes)} minutes. During that time a program that steers the app could change them too.",
             _ => $"Carry out '{Clip(request.Op)}'.",

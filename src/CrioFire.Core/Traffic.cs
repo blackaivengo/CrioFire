@@ -40,6 +40,7 @@ public sealed record TrafficItem(
         nameof(FilterKind.DomainAddress) => "Your domain rule",
         nameof(FilterKind.Panic) => "Panic: block all",
         nameof(FilterKind.Blocklist) => "Threat blocklist",
+        nameof(FilterKind.Offender) => "Kept failing to sign in",
         _ => "Blocked",
     };
 }
@@ -178,7 +179,7 @@ public static class TrafficQuery
             ("automatic", true) => item.Why is nameof(AllowReason.WindowsServices) or nameof(AllowReason.WindowsKernel) or nameof(AllowReason.LocalNetwork),
             ("loopback", true) => item.Why == nameof(AllowReason.Loopback),
             ("panic", false) => item.Why == nameof(FilterKind.Panic),
-            ("threats", false) => item.Why == nameof(FilterKind.Blocklist),
+            ("threats", false) => item.Why is nameof(FilterKind.Blocklist) or nameof(FilterKind.Offender),
             ("panic", true) => item.Why == nameof(AllowReason.Paused),
             _ => false,
         };

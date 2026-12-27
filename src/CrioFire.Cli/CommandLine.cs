@@ -6,6 +6,7 @@ public enum CommandKind
 {
     Help,
     Blocklist,
+    Offenders,
     WouldBlock,
     Version,
     Status,
@@ -93,7 +94,11 @@ public sealed record Command(
     int? MaxMegabytes = null,
     bool? RecordAllowed = null,
     bool AllowLearned = false,
-    string? UpdateAction = null);
+    string? UpdateAction = null,
+    int? OffenderFailures = null,
+    int? OffenderMinutes = null,
+    int? OffenderHours = null,
+    string? MailLogs = null);
 
 /// <summary>Parses criofire.exe arguments. Pure logic, no Windows calls, so it is unit-tested.</summary>
 internal static class CommandLine
@@ -142,10 +147,23 @@ internal static class CommandLine
                                                Change it: days to keep, MB each log may use,
                                                whether allowed connections are recorded
           criofire logs --clear                Forget every connection in the history
-          criofire blocklist [on|off]         Block known criminal networks (Spamhaus DROP) in every mode;
-                                               off by default, updated once a day
+          criofire blocklist                  Threat blocklists, and which are on (all off by default)
+          criofire blocklist on|off [drop|feodo]
+                                               Spamhaus DROP (networks run by criminals; the default) or
+                                               Feodo Tracker (servers that control botnets)
+          criofire blocklist add <https address|file> [--in]
+          criofire blocklist remove <https address|file|id>
+                                               A list of your own, one address or network on each line;
+                                               --in blocks incoming connections only
           criofire blocklist except|unexcept <address,...>
-                                               Keep an address reachable although the list names it
+                                               Keep an address reachable although a list names it
+          criofire offenders [on|off] [--failures <n>] [--minutes <n>] [--hours <n>]
+                                               For servers: block addresses that keep failing to sign in
+                                               (Windows, Remote Desktop, SSH, SQL Server, and mail servers:
+                                               Exchange, hMailServer, MailEnable, SmarterMail)
+          criofire offenders --mail-logs <folder>|default
+                                               Where the mail server's logs are, if they were moved
+          criofire offenders unblock <address>
           criofire version [--check]           This version; --check asks GitHub for a newer one
           criofire updates on|off              Look for a newer CrioFire once a day (on by default)
           criofire updates manual|automatic    Install a newer version only when you say so (the default),
@@ -236,6 +254,60 @@ internal static class CommandLine
         Command Prompt, Run as administrator). Reading (status, list, events, reports, verify)
         also works from a normal prompt while the criofire service runs.
         """;
+
+    private static Command ParseBlocklist(string[] rest, out string? error)
+    {
+        error = null;
+        var action = rest.Length == 0 ? null : rest[0].ToLowerInvariant();
+        switch (action)
+        {
+            case null:
+                return new Command(CommandKind.Blocklist);
+            case "on" or "off" when rest.Length <= 2:
+                return new Command(CommandKind.Blocklist, UpdateAction: action, FilePath: rest.Length == 2 ? rest[1].ToLowerInvariant() : null);
+            case "except" or "unexcept" or "add" or "remove" when rest.Length == 2:
+                return new Command(CommandKind.Blocklist, UpdateAction: action, FilePath: rest[1], Direction: TrafficDirection.Both);
+            case "add" when rest.Length == 3 && rest[2].Equals("--in", StringComparison.OrdinalIgnoreCase):
+                return new Command(CommandKind.Blocklist, UpdateAction: action, FilePath: rest[1], Direction: TrafficDirection.Inbound);
+            default:
+                error = "Usage: criofire blocklist [on|off [drop|feodo] | add <https address|file> [--in] | remove <list> | except|unexcept <address>]";
+                return new Command(CommandKind.Help);
+        }
+    }
+
+    private static Command ParseOffenders(string[] rest, out string? error)
+    {
+        error = null;
+        var command = new Command(CommandKind.Offenders);
+        for (var i = 0; i < rest.Length; i++)
+        {
+            var word = rest[i].ToLowerInvariant();
+            var number = i + 1 < rest.Length && int.TryParse(rest[i + 1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : (int?)null;
+            Command? next = word switch
+            {
+                "on" or "off" when i == 0 => command with { UpdateAction = word },
+                "unblock" when i == 0 && rest.Length == 2 => command with { UpdateAction = word, FilePath = rest[++i] },
+                "--failures" when number is not null => command with { OffenderFailures = number },
+                "--minutes" when number is not null => command with { OffenderMinutes = number },
+                "--hours" when number is not null => command with { OffenderHours = number },
+                "--mail-logs" when i + 1 < rest.Length => command with { MailLogs = rest[i + 1] },
+                _ => null,
+            };
+            if (next is null)
+            {
+                error = "Usage: criofire offenders [on|off] [--failures <n>] [--minutes <n>] [--hours <n>] [--mail-logs <folder>|default] | unblock <address>";
+                return new Command(CommandKind.Help);
+            }
+
+            command = next;
+            if (word.StartsWith("--", StringComparison.Ordinal))
+            {
+                i++;
+            }
+        }
+
+        return command;
+    }
 
     /// <summary>logs [--keep days] [--size MB] [--allowed on|off] | logs --clear</summary>
     private static Command ParseLogs(string[] rest, out string? error)
@@ -487,19 +559,9 @@ internal static class CommandLine
                 // Used by the app: one API request, approved by the user (UAC). Not in the usage text.
                 return new Command(CommandKind.Request, AppPath: rest[0], FilePath: rest[1]);
             case "blocklist":
-                switch (rest.Length == 0 ? "show" : rest[0].ToLowerInvariant())
-                {
-                    case "show" when rest.Length == 0:
-                        return new Command(CommandKind.Blocklist);
-                    case "on" or "off" when rest.Length == 1:
-                        return new Command(CommandKind.Blocklist, UpdateAction: rest[0].ToLowerInvariant());
-                    case "except" or "unexcept" when rest.Length == 2:
-                        return new Command(CommandKind.Blocklist, UpdateAction: rest[0].ToLowerInvariant(), FilePath: rest[1]);
-                    default:
-                        error = "Usage: criofire blocklist [on|off|except <address>|unexcept <address>]";
-                        return new Command(CommandKind.Help);
-                }
-
+                return ParseBlocklist(rest, out error);
+            case "offenders":
+                return ParseOffenders(rest, out error);
             case "logs":
                 return ParseLogs(rest, out error);
             case "usage":

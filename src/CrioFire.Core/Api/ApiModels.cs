@@ -71,11 +71,21 @@ public static class ApiOps
     /// <summary>How much memory the service uses, and of what kind (all: true collects garbage first; administrators only).</summary>
     public const string Diagnostics = "diagnostics";
 
-    /// <summary>The threat blocklist: on or off, its age and the exceptions.</summary>
+    /// <summary>The threat blocklists: which are on, their age and the exceptions.</summary>
     public const string Blocklist = "blocklist";
 
-    /// <summary>Turns the threat blocklist on or off (enabled), or changes its exceptions (addresses, with action add or remove).</summary>
+    /// <summary>
+    /// Turns a built-in threat blocklist on or off (enabled, and its id as name; "drop" without one),
+    /// changes the exceptions (addresses, with action add or remove), or the administrator's own
+    /// lists (action addList with the location as name and direction in or both; removeList with its id).
+    /// </summary>
     public const string SetBlocklist = "setBlocklist";
+
+    /// <summary>Attack protection: its settings and the addresses blocked now.</summary>
+    public const string Offenders = "offenders";
+
+    /// <summary>Changes attack protection's settings (offenderSettings, or just enabled), or unblocks addresses.</summary>
+    public const string SetOffenders = "setOffenders";
 
     /// <summary>
     /// The programs Ask mode would block, from what connected in the last minutes (default a week)
@@ -86,7 +96,7 @@ public static class ApiOps
     /// <summary>Operations that change the firewall and need an authorized client.</summary>
     public static bool IsWrite(string op) =>
         op is SetRule or RemoveRules or RemoveFilter or SetMode or Panic or AddNetRule or SetServiceRule or RemoveServiceRules or SetAutoRule or Trust or ImportRules or RestoreBackup or SetProtection or SetLicense
-            or SetDomainRule or RemoveDomainRule or SetLogs or ClearLogs or SetUpdateCheck or SetUpdateMode or InstallUpdate or SetBlocklist or Unlock;
+            or SetDomainRule or RemoveDomainRule or SetLogs or ClearLogs or SetUpdateCheck or SetUpdateMode or InstallUpdate or SetBlocklist or SetOffenders or Unlock;
 
     /// <summary>The error code when a change needs administrator approval (tamper protection, or the setting itself).</summary>
     public const string ApprovalRequired = "approval-required";
@@ -215,6 +225,9 @@ public sealed record ApiRequest
     /// <summary>importRules: the rules to import.</summary>
     public RuleSet? RuleSet { get; init; }
 
+    /// <summary>setOffenders: the new settings.</summary>
+    public OffenderSettings? OffenderSettings { get; init; }
+
     /// <summary>setLogs: the new history settings.</summary>
     public LogSettings? LogSettings { get; init; }
 
@@ -327,8 +340,11 @@ public sealed record ApiResponse
     /// <summary>update, checkUpdate, setUpdateCheck, setUpdateMode, installUpdate: the update check's setting and what it found.</summary>
     public UpdateState? Update { get; init; }
 
-    /// <summary>blocklist, setBlocklist: the threat blocklist.</summary>
+    /// <summary>blocklist, setBlocklist: the threat blocklists.</summary>
     public BlocklistInfo? Blocklist { get; init; }
+
+    /// <summary>offenders, setOffenders: attack protection.</summary>
+    public OffenderInfo? Offenders { get; init; }
 
     /// <summary>diagnostics: the service's memory.</summary>
     public MemoryInfo? Memory { get; init; }
@@ -430,7 +446,7 @@ public sealed record RuleInfo(
         return new RuleInfo(
             f.FilterId,
             f.Kind.ToString(),
-            f.Rule is null ? (f.Kind is FilterKind.DefaultBlock or FilterKind.Blocklist ? "block" : f.Kind == FilterKind.BuiltInAllow ? "allow" : null) : RuleDescription.ActionText(f.Rule.Action),
+            f.Rule is null ? (f.Kind is FilterKind.DefaultBlock or FilterKind.Blocklist or FilterKind.Offender ? "block" : f.Kind == FilterKind.BuiltInAllow ? "allow" : null) : RuleDescription.ActionText(f.Rule.Action),
             f.Rule is null ? null : RuleDescription.DirectionText(f.Rule.Direction),
             f.Rule?.AppPath ?? (f.Kind == FilterKind.BuiltInAllow
                 ? (f.BuiltIn?.ToLowerInvariant() switch

@@ -6,8 +6,8 @@ using Microsoft.Extensions.Hosting.WindowsServices;
 // FirewallWorker logs blocked connections; ApiService serves the local API on \\.\pipe\criofire;
 // DomainService keeps domain rules' address filters in step with name lookups;
 // UsageService counts data used per program; UpdateService looks for a newer CrioFire once a day
-// and installs it if the administrator chose that; BlocklistService blocks known criminal networks
-// (Spamhaus DROP, off by default);
+// and installs it if the administrator chose that; BlocklistService blocks the addresses on threat
+// blocklists and OffenderService those that keep failing to sign in (both off by default);
 // ProtectionService guards the service itself: its files, its permissions and unexpected stops.
 WfpEngine.BlockLocalByDefault = DiagnosticSwitches.Has(DiagnosticSwitches.BlockLocal);   // normally off: block rules spare connections inside this PC
 var builder = Host.CreateApplicationBuilder(args);
@@ -36,6 +36,7 @@ builder.Services.AddHostedService<DomainService>();
 builder.Services.AddHostedService<UsageService>();
 builder.Services.AddHostedService<UpdateService>();
 builder.Services.AddHostedService<BlocklistService>();
+builder.Services.AddHostedService<OffenderService>();
 
 var host = builder.Build();
 

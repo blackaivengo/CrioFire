@@ -908,16 +908,28 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
     }
 
     /// <summary>
-    /// Replaces the threat blocklist (empty: removes it), in one step so there is no moment
-    /// without it: connections to and from these addresses are blocked for every program, in
-    /// every mode. Panic "allow everything" and the organization's permits still win.
+    /// Replaces the threat blocklists (none: removes them), in one step so there is no moment
+    /// without them: connections with these addresses are blocked for every program, in every
+    /// mode. Panic "allow everything" and the organization's permits still win.
     /// </summary>
-    public void SetBlocklist(IReadOnlyList<AddressRange> ranges)
+    public void SetBlocklist(IReadOnlyList<BlocklistPart> lists)
+    {
+        ArgumentNullException.ThrowIfNull(lists);
+        ReplaceAddressBlocks(FilterKind.Blocklist, [.. lists.Select(l => ($"CrioFire: threat blocklist ({l.Name})", FilterDescriptions.Blocklist(l.Id), l.InboundOnly, l.Ranges))]);
+    }
+
+    /// <summary>Replaces the addresses blocked for failing to sign in: incoming connections only.</summary>
+    public void SetOffenders(IReadOnlyList<AddressRange> ranges)
+    {
+        ArgumentNullException.ThrowIfNull(ranges);
+        ReplaceAddressBlocks(FilterKind.Offender, [("CrioFire: kept failing to sign in", FilterDescriptions.Offender, true, ranges)]);
+    }
+
+    private void ReplaceAddressBlocks(FilterKind kind, List<(string Name, string Description, bool InboundOnly, IReadOnlyList<AddressRange> Ranges)> blocks)
     {
         ThrowIfDisposed();
-        ArgumentNullException.ThrowIfNull(ranges);
-        var old = ListFilters().Where(f => f.Kind == FilterKind.Blocklist).ToList();
-        if (ranges.Count == 0 && old.Count == 0)
+        var old = ListFilters().Where(f => f.Kind == kind).ToList();
+        if (old.Count == 0 && blocks.All(b => b.Ranges.Count == 0))
         {
             return;
         }
@@ -929,12 +941,15 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
             DeleteFilter(filter.FilterId, ignoreMissing: true);
         }
 
-        foreach (var layer in FilterLayers.All)
+        foreach (var (name, description, inboundOnly, ranges) in blocks)
         {
-            var v6 = layer == FilterLayers.ConnectV6 || layer == FilterLayers.RecvAcceptV6;
-            foreach (var chunk in ranges.Where(r => (r.Family == System.Net.Sockets.AddressFamily.InterNetworkV6) == v6).Chunk(BlocklistChunk))
+            foreach (var layer in FilterLayers.For(inboundOnly ? TrafficDirection.Inbound : TrafficDirection.Both))
             {
-                AddNetFilter(layer, rule, [.. chunk], null, "CrioFire: threat blocklist (Spamhaus DROP)", FilterDescriptions.Blocklist, FwpActionType.FWP_ACTION_BLOCK, BlocklistWeight);
+                var v6 = layer == FilterLayers.ConnectV6 || layer == FilterLayers.RecvAcceptV6;
+                foreach (var chunk in ranges.Where(r => (r.Family == System.Net.Sockets.AddressFamily.InterNetworkV6) == v6).Chunk(BlocklistChunk))
+                {
+                    AddNetFilter(layer, rule, [.. chunk], null, name, description, FwpActionType.FWP_ACTION_BLOCK, BlocklistWeight);
+                }
             }
         }
 

@@ -34,6 +34,7 @@ internal sealed partial class ApiService(ILogger<ApiService> logger, SelfProtect
                 Feed = feed,
                 Installer = installer,
                 Blocklist = new BlocklistStore(BlocklistStore.DefaultFolder),
+                Offenders = new OffenderStore(OffenderStore.DefaultFolder),
             });
             // Another program may hold the pipe's name (it took it while the service was not
             // running, to pose as the service). Keep trying: the name is ours the moment it lets go,

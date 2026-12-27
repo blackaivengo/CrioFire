@@ -375,30 +375,95 @@ static int Run(Backend api, Command command)
         {
             var change = command.UpdateAction switch
             {
-                "on" or "off" => new ApiRequest { Op = ApiOps.SetBlocklist, Enabled = command.UpdateAction == "on" },
+                "on" or "off" => new ApiRequest { Op = ApiOps.SetBlocklist, Enabled = command.UpdateAction == "on", Name = command.FilePath },
                 "except" => new ApiRequest { Op = ApiOps.SetBlocklist, Addresses = command.FilePath, Action = "add" },
                 "unexcept" => new ApiRequest { Op = ApiOps.SetBlocklist, Addresses = command.FilePath, Action = "remove" },
+                "add" => new ApiRequest { Op = ApiOps.SetBlocklist, Name = command.FilePath, Action = "addList", Direction = command.Direction == TrafficDirection.Inbound ? "in" : "both" },
+                "remove" => new ApiRequest { Op = ApiOps.SetBlocklist, Name = command.FilePath, Action = "removeList" },
                 _ => new ApiRequest { Op = ApiOps.Blocklist },
             };
-            if (api.Call(change).Blocklist is not { } list)
+            if (api.Call(change).Blocklist is not { } info)
             {
                 return 0;
             }
 
             var culture = CultureInfo.CurrentCulture;
-            Console.WriteLine($"Threat blocklist:  {(list.Settings.Enabled ? "on" : "off")}");
-            if (list.Settings.Enabled)
+            foreach (var list in info.Lists)
             {
-                Console.WriteLine($"Blocked now:       {list.State.Ranges.ToString("N0", culture)} address ranges, in every mode");
-                Console.WriteLine($"Last update:       {(list.State.UpdatedUtc is { } updated ? updated.ToLocalTime().ToString("g", culture) : "not yet (takes a few seconds; the criofire service must be running)")}");
+                Console.WriteLine($"{list.Id,-18} {list.Location ?? list.Name}{(list.InboundOnly ? " (incoming only)" : string.Empty)}");
+                Console.WriteLine($"{string.Empty,-18} {(!list.On ? "off" : list.State.UpdatedUtc is { } updated
+                    ? $"on: {list.State.Ranges.ToString("N0", culture)} address ranges blocked; updated {updated.ToLocalTime().ToString("g", culture)}"
+                        + (list.State.IssuedUtc is { } issued ? $", published {issued.ToLocalTime().ToString("g", culture)}" : string.Empty)
+                    : "on: not loaded yet (takes a few seconds; the criofire service must be running)")}");
                 if (list.State.Error is { } problem)
                 {
-                    Console.WriteLine($"Last try failed:   {problem}");
+                    Console.WriteLine($"{string.Empty,-18} last try failed: {problem}");
+                }
+
+                if (list.State.Copyright is { } copyright)
+                {
+                    Console.WriteLine($"{string.Empty,-18} {copyright}");
                 }
             }
 
-            Console.WriteLine($"Exceptions:        {(list.Settings.Exceptions.Count == 0 ? "none" : string.Join(", ", list.Settings.Exceptions))}");
-            Console.WriteLine($"Source:            {DropList.Source}, by The Spamhaus Project. {list.State.Copyright}");
+            Console.WriteLine($"{"Exceptions",-18} {(info.Exceptions.Count == 0 ? "none" : string.Join(", ", info.Exceptions))}");
+            return 0;
+        }
+
+        case CommandKind.Offenders:
+        {
+            var changesSettings = command.UpdateAction is "on" or "off" || command.OffenderFailures is not null || command.OffenderMinutes is not null || command.OffenderHours is not null || command.MailLogs is not null;
+            var request = new ApiRequest { Op = ApiOps.Offenders };
+            if (command.UpdateAction == "unblock")
+            {
+                request = new ApiRequest { Op = ApiOps.SetOffenders, Addresses = command.FilePath };
+            }
+            else if (changesSettings && api.Call(request).Offenders?.Settings is { } now)
+            {
+                request = new ApiRequest
+                {
+                    Op = ApiOps.SetOffenders,
+                    OffenderSettings = now with
+                    {
+                        Enabled = command.UpdateAction is null ? now.Enabled : command.UpdateAction == "on",
+                        Failures = command.OffenderFailures ?? now.Failures,
+                        Minutes = command.OffenderMinutes ?? now.Minutes,
+                        Hours = command.OffenderHours ?? now.Hours,
+                        MailLogs = command.MailLogs is null ? now.MailLogs : command.MailLogs.Equals("default", StringComparison.OrdinalIgnoreCase) ? null : command.MailLogs,
+                    },
+                };
+            }
+
+            var answer = api.Call(request);
+            if (answer.Offenders is not { } offenders)
+            {
+                return 0;
+            }
+
+            if (command.UpdateAction == "unblock")
+            {
+                Console.WriteLine(answer.Count > 0 ? "Unblocked. To never block it again: criofire blocklist except " + command.FilePath : "That address is not blocked.");
+                return 0;
+            }
+
+            var s = offenders.Settings;
+            Console.WriteLine($"Attack protection: {(s.Enabled ? "on" : "off")}");
+            Console.WriteLine($"An address with {s.Failures} failed sign-ins in {s.Minutes} minutes is blocked for {s.Hours} hours (incoming connections).");
+            if (s.Enabled)
+            {
+                Console.WriteLine($"Mail server logs:  {(offenders.MailServers.Count == 0 ? "none found" : string.Join(", ", offenders.MailServers))}");
+            }
+
+            foreach (var o in offenders.Blocked.OrderByDescending(o => o.SinceUtc))
+            {
+                Console.WriteLine($"  {o.Address,-28} {o.Reason,-15} until {o.UntilUtc.ToLocalTime():g}");
+            }
+
+            if (offenders.Blocked.Count == 0)
+            {
+                Console.WriteLine("No address is blocked now.");
+            }
+
             return 0;
         }
 
@@ -1006,6 +1071,7 @@ internal sealed class Backend : IDisposable
             new SelfProtection(AppContext.BaseDirectory, AuthenticodeSignatures.Describe))
         {
             Blocklist = new BlocklistStore(BlocklistStore.DefaultFolder),
+            Offenders = new OffenderStore(OffenderStore.DefaultFolder),
         };
         Description = "direct, administrator";
     }

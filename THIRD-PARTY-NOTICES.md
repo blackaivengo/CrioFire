@@ -31,10 +31,15 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Spamhaus DROP
 
-The optional threat blocklist uses the Don't Route Or Peer (DROP) lists by **The Spamhaus Project**,
+One of the optional threat blocklists is the Don't Route Or Peer (DROP) list by **The Spamhaus Project**,
 (c) The Spamhaus Project SLU. The lists are not part of CrioFire and are not passed on with it: each PC
 downloads them from spamhaus.org, under https://www.spamhaus.org/drop/terms/. CrioFire is not affiliated
 with or endorsed by The Spamhaus Project.
+
+## Feodo Tracker
+
+Another optional blocklist is **Feodo Tracker** by abuse.ch (CC0, https://abuse.ch/terms-of-use/), also
+downloaded by each PC from its publisher.
 
 ## Microsoft .NET
 

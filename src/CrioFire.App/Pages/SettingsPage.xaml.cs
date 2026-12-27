@@ -34,12 +34,13 @@ public partial class SettingsPage : UserControl, IPage
     private LogsInfo? _logs;
     private UpdateState? _update;
     private BlocklistInfo? _blocklist;
+    private OffenderInfo? _offenders;
     private bool _loaded;
 
     public async Task LoadAsync()
     {
-        (_backups, _license, _management, _networks, _logs, _update, _blocklist) = await Task.Run(() =>
-            (AppModel.Backups(), AppModel.License(), AppModel.Management(), NetworkList.Current(), AppModel.Logs(), AppModel.UpdateState(), AppModel.Blocklist()));
+        (_backups, _license, _management, _networks, _logs, _update, _blocklist, _offenders) = await Task.Run(() =>
+            (AppModel.Backups(), AppModel.License(), AppModel.Management(), NetworkList.Current(), AppModel.Logs(), AppModel.UpdateState(), AppModel.Blocklist(), AppModel.Offenders()));
         _loaded = true;
     }
 
@@ -87,9 +88,11 @@ public partial class SettingsPage : UserControl, IPage
         ShowLogs(_loaded ? _logs : AppModel.Logs());
         ShowUpdate(_loaded ? _update : AppModel.UpdateState());
         ShowBlocklist(_loaded ? _blocklist : AppModel.Blocklist());
+        ShowOffenders(_loaded ? _offenders : AppModel.Offenders());
         _logs = null;
         _update = null;
         _blocklist = null;
+        _offenders = null;
         _loaded = false;
 
         // The same panic choices as the sidebar, without "remove all rules": nothing here deletes a rule.
@@ -279,41 +282,86 @@ public partial class SettingsPage : UserControl, IPage
         Refresh();
     }
 
-    private void ShowBlocklist(BlocklistInfo? list)
+    /// <summary>A row of the own lists or of the blocked addresses.</summary>
+    public sealed record AddressRow(string Id, string Location, string Status);
+
+    private void ShowBlocklist(BlocklistInfo? info)
     {
-        var on = list?.Settings.Enabled == true;
-        var culture = CultureInfo.CurrentCulture;
-        BlocklistSwitch.IsChecked = on;
-        BlocklistSwitch.IsEnabled = list is not null;
-        BlocklistText.Text = list is null ? L.T("The CrioFire service is not running, or is too old to have a blocklist.")
-            : !on ? L.T("Off.")
-            : list.State.UpdatedUtc is { } updated && list.State.Ranges > 0
-                ? L.T($"On: {Fmt.Count(list.State.Ranges)} address ranges are blocked. Updated {updated.ToLocalTime().ToString("g", culture)}.")
-            : list.State.Error is null ? L.T("On. The list is being downloaded...") : L.T("On, but there is no list yet.");
-        if (on && list!.State.Error is { } problem)
+        var lists = info?.Lists ?? [];
+        BlocklistEntry? Entry(string id) => lists.FirstOrDefault(l => l.Id == id);
+        foreach (var box in new[] { DropSwitch, FeodoSwitch })
         {
-            BlocklistText.Text += " " + L.T($"The last update failed: {problem}");
+            box.IsChecked = Entry((string)box.Tag)?.On == true;
+            box.IsEnabled = info is not null;
         }
 
-        BlocklistExceptionList.ItemsSource = list?.Settings.Exceptions;
-        BlocklistExceptions.Visibility = list?.Settings.Exceptions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var on = lists.Where(l => l.On).ToList();
+        BlocklistText.Text = info is null ? L.T("The CrioFire service is not running, or is too old to have blocklists.")
+            : on.Count == 0 ? L.T("Off.")
+            : on.Any(l => l.State.CheckedUtc is null) ? L.T("On. The list is being downloaded...")
+            : L.T($"On: {Fmt.Count(on.Sum(l => l.State.Ranges))} address ranges are blocked.");
+        foreach (var failed in on.Where(l => l.Location is null && l.State.Error is not null))
+        {
+            BlocklistText.Text += " " + L.T($"{failed.Name}: the last update failed. {failed.State.Error}");
+        }
+
+        OwnLists.ItemsSource = lists.Where(l => l.Location is not null).Select(l => new AddressRow(l.Id, l.Location!, ListStatus(l))).ToList();
+        BlocklistExceptionList.ItemsSource = info?.Exceptions;
+        BlocklistExceptions.Visibility = info?.Exceptions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static string ListStatus(BlocklistEntry l) =>
+        (l.State.Error is { } problem ? L.T($"The last update failed: {problem}")
+            : l.State.CheckedUtc is null ? L.T("Being read...")
+            : L.T($"{Fmt.Count(l.State.Ranges)} address ranges are blocked."))
+        + (l.InboundOnly ? " " + L.T("Incoming connections only.") : string.Empty);
+
+    /// <summary>Changes a blocklist, then follows until the service has loaded it: that takes seconds.</summary>
+    private async Task ChangeBlocklistAsync(ApiRequest request)
+    {
+        var changed = await _model.ChangeBlocklistAsync(request);
+        for (var i = 0; i < 10; i++)
+        {
+            var info = await Task.Run(AppModel.Blocklist);
+            ShowBlocklist(info);   // what is really in force, also when it was not approved
+            if (!changed || info?.Lists.Any(l => l.On && l.State.CheckedUtc is null) != true)
+            {
+                break;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
     }
 
     private async void OnBlocklistSwitch(object sender, RoutedEventArgs e)
     {
-        var on = BlocklistSwitch.IsChecked == true;
-        var changed = _model.ChangeBlocklist(new ApiRequest { Op = ApiOps.SetBlocklist, Enabled = on });
-        ShowBlocklist(await Task.Run(AppModel.Blocklist));   // what is really in force, also when it was not approved
-        for (var i = 0; changed && on && i < 10; i++)
+        if (sender is CheckBox { Tag: string id } box)
         {
-            // The service loads the list within seconds: show it when it is there.
-            await Task.Delay(TimeSpan.FromSeconds(2));
-            var list = await Task.Run(AppModel.Blocklist);
-            ShowBlocklist(list);
-            if (list is not { Settings.Enabled: true, State: { Ranges: 0, Error: null } })
-            {
-                break;
-            }
+            await ChangeBlocklistAsync(new ApiRequest { Op = ApiOps.SetBlocklist, Name = id, Enabled = box.IsChecked == true });
+        }
+    }
+
+    private async void OnAddList(object sender, RoutedEventArgs e)
+    {
+        var location = OwnListBox.Text.Trim();
+        if (BlocklistSource.Problem(location) is { } problem)
+        {
+            _model.Say(problem);
+            return;
+        }
+
+        await ChangeBlocklistAsync(new ApiRequest { Op = ApiOps.SetBlocklist, Name = location, Action = "addList", Direction = OwnListInbound.IsChecked == true ? "in" : "both" });
+        if (OwnLists.Items.Count > 0)
+        {
+            OwnListBox.Text = string.Empty;
+        }
+    }
+
+    private async void OnRemoveList(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string id })
+        {
+            await ChangeBlocklistAsync(new ApiRequest { Op = ApiOps.SetBlocklist, Name = id, Action = "removeList" });
         }
     }
 
@@ -321,13 +369,52 @@ public partial class SettingsPage : UserControl, IPage
     {
         if (sender is Button { Tag: string address })
         {
-            _model.ChangeBlocklist(new ApiRequest { Op = ApiOps.SetBlocklist, Addresses = address, Action = "remove" });
-            ShowBlocklist(await Task.Run(AppModel.Blocklist));
+            await ChangeBlocklistAsync(new ApiRequest { Op = ApiOps.SetBlocklist, Addresses = address, Action = "remove" });
         }
     }
 
-    private void OnBlocklistPage(object sender, RoutedEventArgs e) =>
-        Process.Start(new ProcessStartInfo(DropList.Page) { UseShellExecute = true })?.Dispose();
+    private void ShowOffenders(OffenderInfo? info)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var on = info?.Settings.Enabled == true;
+        OffendersSwitch.IsChecked = on;
+        OffendersSwitch.IsEnabled = info is not null;
+        OffendersText.Text = info is null ? L.T("The CrioFire service is not running, or is too old for this.")
+            : !on ? L.T("Off.")
+            : info.Blocked.Count == 0 ? L.T("On. No address is blocked now.")
+            : L.T($"On. Addresses blocked now: {Fmt.Count(info.Blocked.Count)}.");
+        var notes = new List<string>();
+        if (info is not null)
+        {
+            var s = info.Settings;
+            notes.Add(L.T($"{s.Failures} failed sign-ins within {s.Minutes} minutes block an address for {s.Hours} hours."));
+            if (on && info.MailServers.Count > 0)
+            {
+                notes.Add(L.T($"Mail server logs found: {string.Join(", ", info.MailServers)}."));
+            }
+        }
+
+        OffendersNote.Text = string.Join(" ", notes);
+        OffendersList.ItemsSource = info?.Blocked.OrderByDescending(o => o.SinceUtc).Take(50)
+            .Select(o => new AddressRow(o.Address, o.Address, L.T($"{o.Reason}. Blocked until {o.UntilUtc.ToLocalTime().ToString("g", culture)}."))).ToList();
+    }
+
+    private async Task ChangeOffendersAsync(ApiRequest request)
+    {
+        await _model.ChangeOffendersAsync(request);
+        ShowOffenders(await Task.Run(AppModel.Offenders));
+    }
+
+    private async void OnOffendersSwitch(object sender, RoutedEventArgs e) =>
+        await ChangeOffendersAsync(new ApiRequest { Op = ApiOps.SetOffenders, Enabled = OffendersSwitch.IsChecked == true });
+
+    private async void OnUnblock(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string address })
+        {
+            await ChangeOffendersAsync(new ApiRequest { Op = ApiOps.SetOffenders, Addresses = address });
+        }
+    }
 
     private void ShowUpdate(UpdateState? state)
     {

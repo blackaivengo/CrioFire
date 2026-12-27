@@ -1,6 +1,6 @@
 # CrioFire Private Firewall
 
-An application firewall for Windows 10 and 11 (x64 and ARM64) that puts every network connection
+An application firewall for Windows 10 and 11 and Windows Server (x64 and ARM64) that puts every network connection
 under your control. Built by CrioSoft LLC with C# and .NET 10. Source-available: free for personal
 use, non-profits, schools, government and businesses on up to 3 computers; other business use needs
 a yearly license per computer (see [LICENSING.md](LICENSING.md)).
@@ -25,7 +25,7 @@ a yearly license per computer (see [LICENSING.md](LICENSING.md)).
 
 ## Build
 
-Requirements: Windows 10 or 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+Requirements: Windows 10 or 11, or Windows Server 2019 or later, and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
 dotnet build CrioFire.slnx -c Release
@@ -201,15 +201,35 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   program reach your own network in Ask and Allow-list modes: printers, file shares, casting, smart-home
   devices (private, link-local, multicast and broadcast addresses). It applies on home and work
   networks only, never on public ones, and a program you blocked stays blocked. Off until you turn it on.
-- **Threat blocklist** (off by default; Settings → Threat blocklist, or `criofire blocklist on`):
-  blocks connections to and from networks run by criminals, for every program and in every mode,
-  Learning too. It wins over allow rules; panic "allow everything" and an organization's own allow
-  rules win over it. The list is [Spamhaus DROP](https://www.spamhaus.org/blocklists/do-not-route-or-peer/)
-  by The Spamhaus Project: small, and made to be blocked outright. The service downloads it from
-  Spamhaus once a day, and only while the blocklist is on. A list that is incomplete or implausibly
-  large is refused, private networks are never blocked, and a list older than two weeks is no longer
-  used. Blocked connections show under Activity → *Threats*; *Allow* there, or
-  `criofire blocklist except <address>`, makes an exception.
+- **Threat blocklists** (off by default; Settings → Threat blocklists, or `criofire blocklist`):
+  block known bad addresses for every program and in every mode, Learning too. They win over allow
+  rules; panic "allow everything" and an organization's own allow rules win over them.
+  - [Spamhaus DROP](https://www.spamhaus.org/blocklists/do-not-route-or-peer/) by The Spamhaus
+    Project: networks run by criminals.
+  - [Feodo Tracker](https://feodotracker.abuse.ch/) by abuse.ch: servers that control botnets. Often
+    empty for months; a list its publisher has not updated for a week is not used.
+  - Your own lists: an https address or a file on this PC, with one address, network or range on each
+    line. Choose *incoming only* for lists of attackers. You are responsible for being allowed to use
+    them. Adding one needs an administrator.
+
+  The service downloads each list from its publisher, and only while it is on. A list that is
+  incomplete or implausibly large is refused, and private networks are never blocked. Blocked
+  connections show under Activity → *Threats*; *Allow* there, or `criofire blocklist except
+  <address>`, makes an exception.
+- **Attack protection for servers** (off by default; Settings, or `criofire offenders on`): blocks
+  incoming connections from an address that keeps failing to sign in, whatever user names and
+  passwords it tries: 10 failures in 10 minutes block it for 24 hours (`--failures`, `--minutes`,
+  `--hours`). It reads:
+  - the event logs of Windows (sign-ins over the network), Remote Desktop, OpenSSH, SQL Server and
+    Exchange (SMTP);
+  - the text logs of hMailServer (SMTP, POP3, IMAP), MailEnable (SMTP, IMAP) and SmarterMail (SMTP),
+    in their usual folders or the one given with `criofire offenders --mail-logs <folder>`. The mail
+    server's own logging of SMTP conversations must be on.
+
+  Addresses of private networks are never blocked, so nobody in the office locks the office out. To
+  keep your own fixed address from ever being blocked, add it as an exception first: `criofire
+  blocklist except <address>`. Windows records failed sign-ins only when *Audit Logon: Failure* is on:
+  the default on Windows Server, not on Windows 10 and 11.
 - **Data used per program**: Connections → *Data used* (or `criofire usage [today|7d|30d]`) shows how
   much each program sent and received today or over the last 7 or 30 days, most first. The service
   reads Windows' own network events (Microsoft-Windows-Kernel-Network: process id and byte count of

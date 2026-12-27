@@ -1,0 +1,181 @@
+using System.Diagnostics.Eventing.Reader;
+using System.Threading.Channels;
+using CrioFire.Core;
+
+namespace CrioFire.Service;
+
+/// <summary>
+/// Attack protection, meant for servers: follows the event logs that record failed sign-ins
+/// (Windows, Remote Desktop, OpenSSH, SQL Server, Exchange) and the logs of other mail servers, and blocks incoming connections from addresses
+/// that keep failing, for a while. Off by default. Uses its own filtering-engine session.
+/// </summary>
+internal sealed partial class OffenderService(ILogger<OffenderService> logger) : BackgroundService
+{
+    private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan LogsAgain = TimeSpan.FromMinutes(10);
+
+    private readonly Channel<SignInFailure> _failures = Channel.CreateBounded<SignInFailure>(new BoundedChannelOptions(20_000) { FullMode = BoundedChannelFullMode.DropOldest });
+    private readonly Dictionary<string, EventLogWatcher> _watchers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<(string Server, string Folder, string Files), LogTail> _mail = [];
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            using var engine = WfpEngine.Open();
+            var store = new OffenderStore(OffenderStore.DefaultFolder);
+            var exceptions = new BlocklistStore(BlocklistStore.DefaultFolder);
+            var keeper = new OffenderKeeper(store, exceptions.Exceptions, engine.SetOffenders);
+            var lookForLogs = DateTime.MinValue;
+            string? reported = null;
+            string? mailFolder = null;
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                try
+                {
+                    var settings = store.Settings();
+                    if (!settings.Enabled)
+                    {
+                        StopWatching();
+                        lookForLogs = DateTime.MinValue;
+                    }
+                    else if (DateTime.UtcNow >= lookForLogs || settings.MailLogs != mailFolder)
+                    {
+                        Watch();   // again now and then: OpenSSH or SQL Server may be installed later
+                        mailFolder = settings.MailLogs;
+                        FollowMail(store, mailFolder);
+                        lookForLogs = DateTime.UtcNow + LogsAgain;
+                    }
+
+                    var failures = new List<SignInFailure>();
+                    while (_failures.Reader.TryRead(out var failure))
+                    {
+                        failures.Add(failure);
+                    }
+
+                    failures.AddRange(_mail.Values.SelectMany(m => m.Read(DateTime.UtcNow)).Select(MailLogs.Parse).OfType<SignInFailure>());
+                    if (engine.IsInstalled())
+                    {
+                        foreach (var offender in keeper.Tick(failures, DateTime.UtcNow))
+                        {
+                            LogBlocked(logger, offender.Address, offender.Failures, offender.Reason, offender.UntilUtc.ToLocalTime());
+                        }
+
+                        reported = null;
+                    }
+                }
+                catch (Exception ex) when (ex is WfpException or IOException or UnauthorizedAccessException)
+                {
+                    if (ex.Message != reported)
+                    {
+                        LogFailed(logger, ex);
+                        reported = ex.Message;
+                    }
+                }
+
+                await Task.Delay(LookEvery, stoppingToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Service stopping.
+        }
+        catch (WfpException ex)
+        {
+            LogFailed(logger, ex);
+        }
+        finally
+        {
+            StopWatching();
+        }
+    }
+
+    private void Watch()
+    {
+        foreach (var (log, query) in SignInFailure.Logs)
+        {
+            if (_watchers.ContainsKey(log))
+            {
+                continue;
+            }
+
+            EventLogWatcher? watcher = null;
+            try
+            {
+                watcher = new EventLogWatcher(new EventLogQuery(log, PathType.LogName, query));
+                watcher.EventRecordWritten += OnEvent;
+                watcher.Enabled = true;
+                _watchers[log] = watcher;
+                LogWatching(logger, log);
+            }
+            catch (Exception ex) when (ex is EventLogException or UnauthorizedAccessException)
+            {
+                watcher?.Dispose();   // no such log on this PC: that program is not installed
+            }
+        }
+    }
+
+    private void FollowMail(OffenderStore store, string? ownFolder)
+    {
+        var found = MailLogs.Find().ToList();
+        if (ownFolder is not null)
+        {
+            found.Add(("Mail", ownFolder, "*.log"));
+        }
+
+        foreach (var gone in _mail.Keys.Except(found).ToList())
+        {
+            _mail.Remove(gone);
+        }
+
+        foreach (var log in found.Where(f => !_mail.ContainsKey(f)))
+        {
+            _mail[log] = new LogTail(log.Folder, log.Files);
+            LogWatching(logger, log.Folder);
+        }
+
+        store.SaveMailServers([.. found.Select(f => f.Server == "Mail" ? f.Folder : f.Server).Distinct(StringComparer.OrdinalIgnoreCase)]);
+    }
+
+    private void StopWatching()
+    {
+        _mail.Clear();
+        foreach (var watcher in _watchers.Values)
+        {
+            watcher.EventRecordWritten -= OnEvent;
+            watcher.Dispose();
+        }
+
+        _watchers.Clear();
+    }
+
+    private void OnEvent(object? sender, EventRecordWrittenEventArgs e)
+    {
+        using var record = e.EventRecord;
+        try
+        {
+            if (record is not null && SignInFailure.Parse(record.ToXml()) is { } failure)
+            {
+                _failures.Writer.TryWrite(failure);
+            }
+        }
+#pragma warning disable CA1031 // on a thread of Windows' own: one odd event must not end the service
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogUnreadable(logger, ex);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Attack protection follows {Log}.")]
+    private static partial void LogWatching(ILogger logger, string log);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Blocked {Address}: {Failures} failed sign-ins ({Target}). It is let in again at {Until}.")]
+    private static partial void LogBlocked(ILogger logger, string address, int failures, string target, DateTime until);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "An event could not be read.")]
+    private static partial void LogUnreadable(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Attack protection could not change the firewall.")]
+    private static partial void LogFailed(ILogger logger, Exception exception);
+}
