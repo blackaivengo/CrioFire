@@ -280,20 +280,20 @@ public partial class DashboardPage : UserControl, IPage
             : L.T("Nothing waiting. Switch to Ask mode to decide about each new program.");
     }
 
-    private void OnMode(object sender, RoutedEventArgs e)
+    private async void OnMode(object sender, RoutedEventArgs e)
     {
         if (sender is RadioButton { Tag: string mode } && Window.GetWindow(this) is { } owner)
         {
-            _model.SetMode(owner, mode);
+            await _model.SetModeAsync(owner, mode);
             UpdateProtection();
         }
     }
 
-    private void OnPreviewAsk(object sender, RoutedEventArgs e)
+    private async void OnPreviewAsk(object sender, RoutedEventArgs e)
     {
         if (Window.GetWindow(this) is { } owner)
         {
-            _model.PreviewAsk(owner);
+            await _model.PreviewAskAsync(owner);
             UpdateProtection();
         }
     }

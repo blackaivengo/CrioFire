@@ -77,40 +77,92 @@ public static class TrafficQuery
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(filter);
-        var wantBlocked = filter.Kind is "blocked" or "all";
-        var wantAllowed = filter.Kind is "allowed" or "all";
-
-        var rows = events
-            .Where(e => DateTime.SpecifyKind(e.TimeUtc, DateTimeKind.Utc) >= filter.FromUtc)
-            .Where(e => e.Allowed ? wantAllowed : wantBlocked)
-            .Where(e => filter.IncludeLoopback || !(e.Allowed && e.Reason == nameof(AllowReason.Loopback)) || filter.Why == "loopback")
-            .Select(Normalize)
-            .GroupBy(x => (x.Allowed, x.App, x.Service, x.Protocol, x.Direction, x.Remote, x.Port, x.Why, x.FilterId))
-            .Select(g => new TrafficItem(
-                g.Key.Allowed,
-                g.Min(x => x.Time),
-                g.Max(x => x.Time),
-                Null(g.Key.App),
-                Null(g.Key.Service),
-                Null(g.Key.Protocol),
-                Null(g.Key.Direction),
-                Null(g.Key.Remote),
-                g.Key.Port,
-                g.MaxBy(x => x.Time).Local,
-                Null(g.Key.Why),
-                g.Key.FilterId,
-                g.Sum(x => x.Count)))
-            .Where(i => Matches(i, filter))
-            .ToList();
-
-        var sorted = filter.Sort == "count"
-            ? rows.OrderByDescending(i => i.Count).ThenByDescending(i => i.LastUtc)
-            : rows.OrderByDescending(i => i.LastUtc).ThenByDescending(i => i.Count);
-        var limit = Math.Clamp(filter.Limit, 1, TrafficFilter.MaxLimit);
-        var lastPage = rows.Count == 0 ? 0 : (rows.Count - 1) / limit * limit;
-        var offset = Math.Clamp(filter.Offset, 0, lastPage);
-        return new TrafficPage(rows.Count, rows.Sum(i => i.Count), offset, sorted.Skip(offset).Take(limit).ToList());
+        return Page(Group(events, filter.Kind, filter.FromUtc), filter);
     }
+
+    /// <summary>
+    /// The slow half: every connection of a kind since a time, grouped into rows, the latest first.
+    /// The rows answer any question about that kind and time (<see cref="Page"/>), so they are worth
+    /// keeping while someone pages, sorts and searches.
+    /// </summary>
+    public static List<TrafficItem> Group(IEnumerable<LoggedEvent> events, string kind, DateTime fromUtc)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        var wantBlocked = kind is "blocked" or "all";
+        var wantAllowed = kind is "allowed" or "all";
+        var groups = new Dictionary<RowKey, Tally>();
+        var remotes = new Dictionary<string, (string Address, int Port)>(StringComparer.Ordinal);
+        foreach (var e in events)
+        {
+            var time = DateTime.SpecifyKind(e.TimeUtc, DateTimeKind.Utc);
+            if (time < fromUtc || !(e.Allowed ? wantAllowed : wantBlocked))
+            {
+                continue;
+            }
+
+            var key = Key(e, remotes);
+            ref var tally = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(groups, key, out var known);
+            if (!known)
+            {
+                tally = new Tally(time, time, e.Allowed ? null : e.Local, 0);
+            }
+            else if (time > tally.Last)
+            {
+                tally.Last = time;
+                tally.Local = e.Allowed ? null : e.Local;
+            }
+            else if (time < tally.First)
+            {
+                tally.First = time;
+            }
+
+            tally.Count += e.Allowed ? e.Count : 1;
+        }
+
+        var rows = new List<TrafficItem>(groups.Count);
+        foreach (var (k, t) in groups)
+        {
+            rows.Add(new TrafficItem(
+                k.Allowed, t.First, t.Last, Null(k.App), Null(k.Service), Null(k.Protocol), Null(k.Direction), Null(k.Remote),
+                k.Port, t.Local, Null(k.Why), k.FilterId, t.Count));
+        }
+
+        rows.Sort(static (a, b) => b.LastUtc != a.LastUtc ? b.LastUtc.CompareTo(a.LastUtc) : b.Count.CompareTo(a.Count));
+        return rows;
+    }
+
+    /// <summary>The quick half: the page of <paramref name="rows"/> (from <see cref="Group"/>) that <paramref name="filter"/> asks for.</summary>
+    public static TrafficPage Page(IReadOnlyList<TrafficItem> rows, TrafficFilter filter)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(filter);
+        var words = filter.Search?.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+        var found = new List<TrafficItem>();
+        var connections = 0L;
+        foreach (var row in rows)
+        {
+            if ((filter.IncludeLoopback || filter.Why == "loopback" || !(row.Allowed && row.Why == nameof(AllowReason.Loopback))) && Matches(row, filter, words))
+            {
+                found.Add(row);
+                connections += row.Count;
+            }
+        }
+
+        if (filter.Sort == "count")
+        {
+            found.Sort(static (a, b) => b.Count != a.Count ? b.Count.CompareTo(a.Count) : b.LastUtc.CompareTo(a.LastUtc));
+        }
+
+        var limit = Math.Clamp(filter.Limit, 1, TrafficFilter.MaxLimit);
+        var lastPage = found.Count == 0 ? 0 : (found.Count - 1) / limit * limit;
+        var offset = Math.Clamp(filter.Offset, 0, lastPage);
+        return new TrafficPage(found.Count, (int)Math.Min(connections, int.MaxValue), offset, found.GetRange(offset, Math.Min(limit, found.Count - offset)));
+    }
+
+    private readonly record struct RowKey(
+        bool Allowed, string App, string Service, string Protocol, string Direction, string Remote, int Port, string Why, ulong FilterId);
+
+    private record struct Tally(DateTime First, DateTime Last, string? Local, int Count);
 
     /// <summary>Is this reason one of the group's? Groups: mine, norule, automatic, loopback, panic.</summary>
     public static bool InGroup(TrafficItem item, string group)
@@ -130,7 +182,7 @@ public static class TrafficQuery
         };
     }
 
-    private static bool Matches(TrafficItem i, TrafficFilter f)
+    private static bool Matches(TrafficItem i, TrafficFilter f, string[] words)
     {
         if (f.Why is { Length: > 0 } group && !InGroup(i, group))
         {
@@ -153,16 +205,10 @@ public static class TrafficQuery
             return false;
         }
 
-        if (f.Search is not { Length: > 0 } search)
+        foreach (var word in words)
         {
-            return true;
-        }
-
-        foreach (var word in search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var port = i.Port.ToString(CultureInfo.InvariantCulture);
             var hit = Has(i.App, word) || Has(i.Service, word) || Has(i.Remote, word) || Has(i.Protocol, word)
-                || Has(i.WhyLabel, word) || Has(i.Local, word) || port == word.TrimStart(':');
+                || Has(i.WhyLabel, word) || Has(i.Local, word) || i.Port.ToString(CultureInfo.InvariantCulture) == word.TrimStart(':');
             if (!hit)
             {
                 return false;
@@ -176,22 +222,28 @@ public static class TrafficQuery
 
     private static string? Null(string s) => s.Length == 0 ? null : s;
 
-    /// <summary>Blocked lines carry "address:port" endpoints; allowed lines an address and the service port.</summary>
-    private static (bool Allowed, DateTime Time, string App, string Service, string Protocol, string Direction, string Remote, int Port, string Why, ulong FilterId, int Count, string? Local)
-        Normalize(LoggedEvent e)
+    /// <summary>
+    /// Blocked lines carry "address:port" endpoints; allowed lines an address and the service port.
+    /// The same few remote addresses come back over and over, so each is taken apart once.
+    /// </summary>
+    private static RowKey Key(LoggedEvent e, Dictionary<string, (string Address, int Port)> remotes)
     {
-        var time = DateTime.SpecifyKind(e.TimeUtc, DateTimeKind.Utc);
         if (e.Allowed)
         {
-            return (true, time, e.App ?? string.Empty, e.Service ?? string.Empty, e.Protocol ?? string.Empty, e.Direction ?? string.Empty,
-                e.Remote ?? string.Empty, e.Port, e.Reason ?? string.Empty, 0, e.Count, null);
+            return new RowKey(true, e.App ?? string.Empty, e.Service ?? string.Empty, e.Protocol ?? string.Empty, e.Direction ?? string.Empty,
+                e.Remote ?? string.Empty, e.Port, e.Reason ?? string.Empty, 0);
         }
 
-        var remote = IPEndPoint.TryParse(e.Remote ?? string.Empty, out var r) ? r : null;
-        var local = IPEndPoint.TryParse(e.Local ?? string.Empty, out var l) ? l : null;
-        var port = e.Direction == "in" ? local?.Port ?? 0 : remote?.Port ?? 0;
-        return (false, time, e.App ?? string.Empty, string.Empty, e.Protocol ?? string.Empty, e.Direction ?? string.Empty,
-            remote?.Address.ToString() ?? e.Remote ?? string.Empty, port, e.Kind ?? string.Empty, e.FilterId, 1, e.Local);
+        var text = e.Remote ?? string.Empty;
+        if (!remotes.TryGetValue(text, out var remote))
+        {
+            remote = IPEndPoint.TryParse(text, out var r) ? (r.Address.ToString(), r.Port) : (text, 0);
+            remotes[text] = remote;
+        }
+
+        var port = e.Direction != "in" ? remote.Port : IPEndPoint.TryParse(e.Local ?? string.Empty, out var l) ? l.Port : 0;
+        return new RowKey(false, e.App ?? string.Empty, string.Empty, e.Protocol ?? string.Empty, e.Direction ?? string.Empty,
+            remote.Address, port, e.Kind ?? string.Empty, e.FilterId);
     }
 }
 

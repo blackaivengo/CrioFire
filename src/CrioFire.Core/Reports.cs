@@ -32,44 +32,137 @@ public sealed record LoggedEvent(
 /// <summary>Reads blocked.log and blocked.1.log back. Tolerates partial and malformed lines.</summary>
 public static class TrafficHistory
 {
-    public static LoggedEvent? Parse(string line) => Parse(line, null);
+    public static LoggedEvent? Parse(string line) =>
+        line is null ? null : Parse(Encoding.UTF8.GetBytes(line), new Dictionary<string, string>(StringComparer.Ordinal));
 
-    /// <summary>With a <paramref name="pool"/>, equal texts (a program's path, "TCP") are one string for all lines.</summary>
-    private static LoggedEvent? Parse(string line, Dictionary<string, string>? pool)
+    /// <summary>
+    /// One line of a log. Equal texts (a program's path, an address, "TCP") are one string for all
+    /// lines read with the same <paramref name="pool"/>. Reads the text once, front to back,
+    /// without building a document of it: a long history has hundreds of thousands of lines.
+    /// </summary>
+    private static LoggedEvent? Parse(ReadOnlySpan<byte> line, Dictionary<string, string> pool)
     {
-        if (string.IsNullOrWhiteSpace(line))
+        if (line.IsEmpty)
         {
             return null;
         }
 
         try
         {
-            using var doc = JsonDocument.Parse(line);
-            var r = doc.RootElement;
-            if (r.ValueKind != JsonValueKind.Object
-                || !r.TryGetProperty("time", out var time)
-                || !DateTime.TryParse(time.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var timeUtc))
+            var json = new Utf8JsonReader(line);
+            if (!json.Read() || json.TokenType != JsonTokenType.StartObject)
             {
                 return null;
             }
 
-            if (r.TryGetProperty("allowed", out var allowed) && allowed.ValueKind == JsonValueKind.True)
+            DateTime? time = null;
+            string? app = null, protocol = null, remote = null, direction = null, kind = null, reason = null, service = null, local = null;
+            var allowed = false;
+            int count = 1, port = 0;
+            ulong filterId = 0;
+            while (json.Read() && json.TokenType == JsonTokenType.PropertyName)
             {
-                var count = r.TryGetProperty("count", out var c) && c.TryGetInt32(out var n) && n > 0 ? n : 1;
-                var port = r.TryGetProperty("port", out var p) && p.TryGetInt32(out var portNumber) ? portNumber : 0;
-                return new LoggedEvent(
-                    timeUtc, Shared(Text(r, "app"), pool), Shared(Text(r, "protocol"), pool), Text(r, "remote"), Shared(Text(r, "direction"), pool), null,
-                    Allowed: true, Count: count, Reason: Shared(Text(r, "reason"), pool), Service: Shared(Text(r, "service"), pool), Port: port);
+                var name = Known(ref json);
+                json.Read();
+                switch (name)
+                {
+                    case Field.Time: time = Time(ref json); break;
+                    case Field.App: app = Text(ref json, pool); break;
+                    case Field.Protocol: protocol = Text(ref json, pool); break;
+                    case Field.Remote: remote = Text(ref json, pool); break;
+                    case Field.Direction: direction = Text(ref json, pool); break;
+                    case Field.Kind: kind = Text(ref json, pool); break;
+                    case Field.Reason: reason = Text(ref json, pool); break;
+                    case Field.Service: service = Text(ref json, pool); break;
+                    case Field.Local: local = json.TokenType == JsonTokenType.String ? json.GetString() : null; break;   // nearly always different: not worth keeping
+                    case Field.Allowed: allowed = json.TokenType == JsonTokenType.True; break;
+                    case Field.Count: count = json.TokenType == JsonTokenType.Number && json.TryGetInt32(out var n) && n > 0 ? n : 1; break;
+                    case Field.Port: port = json.TokenType == JsonTokenType.Number && json.TryGetInt32(out var p) ? p : 0; break;
+                    case Field.FilterId: filterId = json.TokenType == JsonTokenType.Number && json.TryGetUInt64(out var id) ? id : 0; break;
+                    default: break;
+                }
+
+                json.Skip();   // whatever is inside an object or a list
             }
 
-            var filterId = r.TryGetProperty("filterId", out var f) && f.TryGetUInt64(out var id) ? id : 0;
-            return new LoggedEvent(timeUtc, Shared(Text(r, "app"), pool), Shared(Text(r, "protocol"), pool), Text(r, "remote"), Shared(Text(r, "direction"), pool), Shared(Text(r, "kind"), pool),
-                Local: Text(r, "local"), FilterId: filterId);
+            if (json.TokenType != JsonTokenType.EndObject || json.Read() || time is not { } timeUtc)
+            {
+                return null;
+            }
+
+            return allowed
+                ? new LoggedEvent(timeUtc, app, protocol, remote, direction, null, Allowed: true, Count: count, Reason: reason, Service: service, Port: port)
+                : new LoggedEvent(timeUtc, app, protocol, remote, direction, kind, Local: local, FilterId: filterId);
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            return null;   // damaged or half written
+        }
+    }
+
+    private enum Field
+    {
+        Other, Time, App, Protocol, Remote, Direction, Kind, Reason, Service, Local, Allowed, Count, Port, FilterId,
+    }
+
+    private static Field Known(ref Utf8JsonReader json) =>
+        json.ValueTextEquals("time"u8) ? Field.Time
+        : json.ValueTextEquals("app"u8) ? Field.App
+        : json.ValueTextEquals("protocol"u8) ? Field.Protocol
+        : json.ValueTextEquals("remote"u8) ? Field.Remote
+        : json.ValueTextEquals("direction"u8) ? Field.Direction
+        : json.ValueTextEquals("kind"u8) ? Field.Kind
+        : json.ValueTextEquals("local"u8) ? Field.Local
+        : json.ValueTextEquals("filterId"u8) ? Field.FilterId
+        : json.ValueTextEquals("reason"u8) ? Field.Reason
+        : json.ValueTextEquals("service"u8) ? Field.Service
+        : json.ValueTextEquals("allowed"u8) ? Field.Allowed
+        : json.ValueTextEquals("count"u8) ? Field.Count
+        : json.ValueTextEquals("port"u8) ? Field.Port
+        : Field.Other;
+
+    private static DateTime? Time(ref Utf8JsonReader json)
+    {
+        if (json.TokenType != JsonTokenType.String)
         {
             return null;
         }
+
+        if (json.TryGetDateTime(out var exact) && exact.Kind == DateTimeKind.Utc)
+        {
+            return exact;
+        }
+
+        return DateTime.TryParse(json.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var time) ? time : null;
+    }
+
+    private static string? Text(ref Utf8JsonReader json, Dictionary<string, string> pool)
+    {
+        if (json.TokenType != JsonTokenType.String)
+        {
+            return null;
+        }
+
+        if (json.ValueSpan.Length > 512)
+        {
+            return json.GetString();
+        }
+
+        Span<char> text = stackalloc char[512];
+        var length = json.CopyString(text);
+        var known = pool.GetAlternateLookup<ReadOnlySpan<char>>();
+        if (known.TryGetValue(text[..length], out var shared))
+        {
+            return shared;
+        }
+
+        var made = new string(text[..length]);
+        if (pool.Count < 65536)
+        {
+            pool[made] = made;
+        }
+
+        return made;
     }
 
     /// <summary>Events at or after <paramref name="fromUtc"/> from several logs (e.g. blocked and allowed).</summary>
@@ -108,7 +201,7 @@ public static class TrafficHistory
     {
         ArgumentNullException.ThrowIfNull(log);
         var from = fromUtc.Kind == DateTimeKind.Local ? fromUtc.ToUniversalTime() : DateTime.SpecifyKind(fromUtc, DateTimeKind.Utc);
-        var fromText = from.ToString("O", CultureInfo.InvariantCulture);
+        var fromBytes = Encoding.ASCII.GetBytes(from.ToString("O", CultureInfo.InvariantCulture));
         var seekText = from - DateTime.MinValue > OrderSlack ? (from - OrderSlack).ToString("O", CultureInfo.InvariantCulture) : null;
         var pool = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var path in new[] { log.RotatedPath, log.Path })
@@ -124,22 +217,86 @@ public static class TrafficHistory
                 stream.Position = FindStart(stream, seekText);
             }
 
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            while (reader.ReadLine() is { } line)
+            var lines = new LineReader(stream);
+            while (lines.Next())
             {
-                if (line.Length > TimePrefix.Length + TimeLength
-                    && line[TimePrefix.Length + TimeLength - 1] == 'Z'
-                    && line.StartsWith(TimePrefix, StringComparison.Ordinal)
-                    && string.CompareOrdinal(line, TimePrefix.Length, fromText, 0, TimeLength) < 0)
+                if (OlderThan(lines.Line, fromBytes))
                 {
                     continue;   // older than asked for: not worth parsing
                 }
 
-                if (Parse(line, pool) is { } e && e.TimeUtc >= fromUtc)
+                if (Parse(lines.Line, pool) is { } e && e.TimeUtc >= fromUtc)
                 {
                     yield return e;
                 }
             }
+        }
+    }
+
+    private static readonly byte[] TimePrefixBytes = Encoding.ASCII.GetBytes(TimePrefix);
+
+    /// <summary>The line says so in its first characters. False when it does not look like a line of ours: parsing decides then.</summary>
+    private static bool OlderThan(ReadOnlySpan<byte> line, ReadOnlySpan<byte> fromText) =>
+        line.Length > TimePrefix.Length + TimeLength
+        && line[TimePrefix.Length + TimeLength - 1] == (byte)'Z'
+        && line.StartsWith(TimePrefixBytes)
+        && line.Slice(TimePrefix.Length, TimeLength).SequenceCompareTo(fromText) < 0;
+
+    /// <summary>Reads lines as the bytes in the file, without making a string of each. <see cref="Line"/> holds until the next call.</summary>
+    private sealed class LineReader(Stream stream)
+    {
+        private byte[] _buffer = new byte[128 * 1024];
+        private int _start, _end, _lineStart, _lineLength;
+        private bool _ended;
+
+        public ReadOnlySpan<byte> Line => _buffer.AsSpan(_lineStart, _lineLength);
+
+        public bool Next()
+        {
+            var searched = 0;
+            while (true)
+            {
+                var newline = _buffer.AsSpan(_start + searched, _end - _start - searched).IndexOf((byte)'\n');
+                if (newline >= 0)
+                {
+                    Take(searched + newline, skip: 1);
+                    return true;
+                }
+
+                searched = _end - _start;
+                if (_ended)
+                {
+                    if (searched == 0)
+                    {
+                        return false;
+                    }
+
+                    Take(searched, skip: 0);
+                    return true;
+                }
+
+                if (_start > 0)
+                {
+                    Buffer.BlockCopy(_buffer, _start, _buffer, 0, searched);
+                    (_start, _end) = (0, searched);
+                }
+
+                if (_end == _buffer.Length)
+                {
+                    Array.Resize(ref _buffer, _buffer.Length * 2);
+                }
+
+                var read = stream.Read(_buffer, _end, _buffer.Length - _end);
+                _ended = read == 0;
+                _end += read;
+            }
+        }
+
+        private void Take(int length, int skip)
+        {
+            _lineStart = _start;
+            _lineLength = length > 0 && _buffer[_start + length - 1] == (byte)'\r' ? length - 1 : length;
+            _start += length + skip;
         }
     }
 
@@ -221,29 +378,6 @@ public static class TrafficHistory
 
         return null;
     }
-
-    private static string? Shared(string? text, Dictionary<string, string>? pool)
-    {
-        if (text is null || pool is null)
-        {
-            return text;
-        }
-
-        if (pool.TryGetValue(text, out var same))
-        {
-            return same;
-        }
-
-        if (pool.Count < 4096)
-        {
-            pool[text] = text;
-        }
-
-        return text;
-    }
-
-    private static string? Text(JsonElement r, string name) =>
-        r.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 }
 
 /// <param name="Allowed">Allowed connections in the bucket (not part of <see cref="Total"/>, which counts blocked ones).</param>

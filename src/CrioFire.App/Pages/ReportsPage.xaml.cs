@@ -50,6 +50,13 @@ public partial class ReportsPage : UserControl, IPage
 
     public void Refresh()
     {
+        if (_loaded is { } stale && stale.Period != _period)
+        {
+            _loaded = null;
+            _model.NotifyChanged();   // the period changed while this was being read: read again, off this thread
+            return;
+        }
+
         var data = _loaded is { } loaded && loaded.Period == _period ? loaded : Read(_period);
         _loaded = null;
         _report = data.Report;

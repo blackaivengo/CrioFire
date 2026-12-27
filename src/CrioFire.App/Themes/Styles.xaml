@@ -446,6 +446,8 @@
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+    <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
   </Style>
   <Style TargetType="GridViewColumnHeader">
     <Setter Property="Foreground" Value="{DynamicResource Text3Brush}" />

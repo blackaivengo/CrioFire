@@ -18,6 +18,8 @@ namespace CrioFire.Core.Api;
 /// <param name="logSettings">How much connection history the service keeps; null where not used (tests).</param>
 /// <param name="updates">The update check's setting and last result; null where not used (tests).</param>
 /// <param name="selfProtection">The check of CrioFire's own files and the way to stop the service; null where not used (tests).</param>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
+    Justification = "One per process, for as long as it runs; its timer only runs while history is kept in memory.")]
 public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRules = null, TrafficLog? trafficLog = null, TrafficLog? allowedLog = null, IdentityGuard? identities = null, RuleBackupStore? backups = null, TamperProtection? protection = null, LicenseStore? license = null, global::CrioFire.Core.Management.ServerLinkStore? serverLink = null, ManagedPolicyStore? policy = null, DomainRuleStore? domainRules = null, DataUsageStore? usage = null, LogSettingsStore? logSettings = null, UpdateStore? updates = null, SelfProtection? selfProtection = null)
 {
     /// <summary>The connections Windows delivers to the service as they happen; null outside the service.</summary>
@@ -254,21 +256,23 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             }
         }
 
-        if (request.Op is ApiOps.Report or ApiOps.Allowed or ApiOps.Traffic or ApiOps.Usage or ApiOps.ResetUsage)
+        if (request.Op is ApiOps.Report or ApiOps.Allowed or ApiOps.Traffic or ApiOps.Usage or ApiOps.ResetUsage or ApiOps.WouldBlock)
         {
-            // Reads only the log files, not the engine: no need to hold up other clients.
+            // Reads the log files, which can take seconds: other clients (the app asks for the
+            // status and the rules every 2 seconds) must not wait for it.
             try
             {
                 return request.Op switch
                 {
-                    ApiOps.Report => Remembered(request, () => Report(request)),
+                    ApiOps.Report => Remembered(request, () => Report(request), request.Period is ReportBuilder.Week or ReportBuilder.Month ? TimeSpan.FromMinutes(2) : TimeSpan.FromSeconds(20)),
                     ApiOps.Allowed => Remembered(request, () => Allowed(request)),
                     ApiOps.Usage => Usage(request, DateOnly.FromDateTime(DateTime.Now)),
                     ApiOps.ResetUsage => ResetUsage(),
-                    _ => Remembered(request, () => Traffic(request)),
+                    ApiOps.WouldBlock => WouldBlock(request),
+                    _ => Traffic(request),   // keeps its own rows, see TrafficViews
                 };
             }
-            catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is WfpException or IOException or InvalidOperationException or ArgumentException or UnauthorizedAccessException)
             {
                 return ApiResponse.Failure(ex.Message);
             }
@@ -292,7 +296,6 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                     ApiOps.SetServiceRule => SetServiceRule(request),
                     ApiOps.RemoveServiceRules => RemoveServiceRules(request),
                     ApiOps.SetAutoRule => SetAutoRule(request),
-                    ApiOps.WouldBlock => WouldBlock(request),
                     ApiOps.Changed => new ApiResponse { Ok = true, Changed = identities?.Store.Changed().ToList() ?? [] },
                     ApiOps.Trust => Trust(request),
                     ApiOps.ExportRules => new ApiResponse { Ok = true, RuleSet = RuleBackup.Export(engine, temporaryRules, DateTime.UtcNow, domainRules) },
@@ -494,15 +497,18 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     // The last answers about the history, while the history files are as they were. The app asks
     // the same question every few seconds; on a quiet PC nothing was written in between, and
     // reading days of history again would only make garbage.
-    private readonly Dictionary<string, (string State, ApiResponse Response)> _answers = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string State, DateTime BuiltUtc, ApiResponse Response)> _answers = new(StringComparer.Ordinal);
+    private readonly TrafficViews _views = new();
 
-    private ApiResponse Remembered(ApiRequest request, Func<ApiResponse> build)
+    /// <param name="reuse">Give the same answer for this long even though the history grew: a report over days hardly changes in a minute, and takes a second to add up.</param>
+    private ApiResponse Remembered(ApiRequest request, Func<ApiResponse> build, TimeSpan reuse = default)
     {
         var state = HistoryState();
         var key = ApiJson.Serialize(request);
         lock (_answers)
         {
-            if (_answers.TryGetValue(key, out var kept) && kept.State == state)
+            if (_answers.TryGetValue(key, out var kept)
+                && (kept.State == state || (DateTime.UtcNow - kept.BuiltUtc is var age && age >= TimeSpan.Zero && age < reuse)))
             {
                 return kept.Response;
             }
@@ -516,7 +522,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                 _answers.Clear();
             }
 
-            _answers[key] = (state, response);
+            _answers[key] = (state, DateTime.UtcNow, response);
         }
 
         return response;
@@ -580,8 +586,16 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
 
         var minutes = request.Minutes is > 0 and <= 43200 ? request.Minutes.Value : 7 * 24 * 60;
         var events = TrafficHistory.Read(allowedLog, DateTime.UtcNow.AddMinutes(-minutes));
-        var programs = AskPreview.Programs(events, engine.ListFilters(), AutoRulePolicy.Load(AutoRulePolicy.DefaultPath));
-        return new ApiResponse { Ok = true, WouldBlock = programs, Mode = FilterDescriptions.ModeText(engine.GetMode()) };
+        IReadOnlyList<CrioFireFilter> filters;
+        string mode;
+        lock (_gate)   // only while asking the engine, not while reading a week of history
+        {
+            filters = engine.ListFilters();
+            mode = FilterDescriptions.ModeText(engine.GetMode());
+        }
+
+        var programs = AskPreview.Programs(events, filters, AutoRulePolicy.Load(AutoRulePolicy.DefaultPath));
+        return new ApiResponse { Ok = true, WouldBlock = programs, Mode = mode };
     }
 
     private ApiResponse Traffic(ApiRequest request)
@@ -618,7 +632,8 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         var filter = new TrafficFilter(
             kind, from, request.Search, request.Why, request.Direction, request.App, request.Service,
             request.IncludeLoopback == true, request.Sort, request.Offset ?? 0, request.Limit ?? 100);
-        return new ApiResponse { Ok = true, Traffic = TrafficQuery.Run(TrafficHistory.Read(logs, from), filter) };
+        var rows = _views.Rows(kind, minutes, ApiJson.Serialize(request), HistoryState(), () => TrafficQuery.Group(TrafficHistory.Read(logs, from), kind, from));
+        return new ApiResponse { Ok = true, Traffic = TrafficQuery.Page(rows, filter) };
     }
 
     private ApiResponse SetServiceRule(ApiRequest request)
@@ -739,6 +754,12 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                 {
                     LogRetention.Clear(log);
                 }
+            }
+
+            _views.Clear();
+            lock (_answers)
+            {
+                _answers.Clear();
             }
         }
 

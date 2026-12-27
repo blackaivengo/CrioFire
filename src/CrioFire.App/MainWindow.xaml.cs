@@ -75,6 +75,7 @@ public partial class MainWindow : Window
         TitleBar.Attach(this);
 
         _model.Changed += (_, _) => RefreshPage();
+        _model.Progress = text => Busy(text, immediately: true, cover: false);
         _model.Message += (_, text) => ShowMessage(text);
         PreviewKeyDown += OnShortcut;
 
@@ -124,10 +125,10 @@ public partial class MainWindow : Window
     {
         _tray = new TrayIcon();
         _tray.OpenRequested += (_, _) => ShowFromTray();
-        _tray.ModeRequested += (_, mode) =>
+        _tray.ModeRequested += async (_, mode) =>
         {
             ShowFromTray();
-            _model.SetMode(this, mode);
+            await _model.SetModeAsync(this, mode);
         };
         _tray.AutostartToggled += (_, _) =>
         {
@@ -263,12 +264,20 @@ public partial class MainWindow : Window
     {
         var version = ++_navigation;
         _pageTimer.Stop();
+        _opening?.Dispose();   // still opening another page: its cover must not stay over this one
+        if (_shownPages.Contains(name))
+        {
+            await ShowAgainAsync(_pages[name], version);
+            return;
+        }
+
         var shownAt = Stopwatch.StartNew();
 
         // The indicator goes up at once on every switch and gets a frame drawn before any work
         // starts. Most of the wait is on this thread (filling the lists and laying them out), and a
         // delayed indicator could never appear while that runs.
         using var busy = Busy($"Opening {PageName(name)}…", immediately: true);
+        _opening = busy;
         await FrameShownAsync();
         if (version != _navigation)
         {
@@ -299,11 +308,8 @@ public partial class MainWindow : Window
         PageHost.Content = page;
         PageActions.Content = page.Actions;
         ShowCurrent();
-        if (page.AutoRefresh is { } every && IsVisible)   // not while the window waits in the tray
-        {
-            _pageTimer.Interval = every;
-            _pageTimer.Start();
-        }
+        _shownPages.Add(name);
+        StartPageTimer(page);
 
         // Keep the indicator up until the new page has been laid out and drawn underneath it, and
         // for a moment at least, so a fast switch shows a brief indicator rather than a flicker.
@@ -315,7 +321,47 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>The cover of the page being opened.</summary>
+    private BusyScope? _opening;
+
     private static readonly TimeSpan MinimumBusy = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>Pages that have been filled once: they are shown at once when you come back to them.</summary>
+    private readonly HashSet<string> _shownPages = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// A page you have been to before still has what it showed then: it goes up at once, usable,
+    /// and the small "Updating" note shows while the new data is read, however long that takes.
+    /// </summary>
+    private async Task ShowAgainAsync(IPage page, int version)
+    {
+        _current = page;
+        PageHost.Content = page;
+        PageActions.Content = page.Actions;
+        PageTitle.Text = page.Title;
+        PageSubtitle.Text = page.Subtitle;
+        using (Busy(L.T("Updating…"), immediately: false, cover: false))
+        {
+            await LoadSafely(page);
+        }
+
+        if (version != _navigation)
+        {
+            return;
+        }
+
+        ShowCurrent();
+        StartPageTimer(page);
+    }
+
+    private void StartPageTimer(IPage page)
+    {
+        if (page.AutoRefresh is { } every && IsVisible)   // not while the window waits in the tray
+        {
+            _pageTimer.Interval = every;
+            _pageTimer.Start();
+        }
+    }
 
     /// <summary>
     /// Waits until WPF has drawn a frame with the indicator in it, so it is on screen before this

@@ -549,7 +549,8 @@ internal sealed class AppModel
     /// confirmed within 60 seconds or CrioFire switches back.
     /// </summary>
     /// <param name="allow">Programs to allow while switching, already chosen (no questions asked about them).</param>
-    public bool SetMode(Window owner, string mode, List<string>? allow = null)
+    /// <param name="learned">What the blocking mode would stop, read beforehand (see <see cref="SetModeAsync"/>).</param>
+    private bool SetMode(Window owner, string mode, List<string>? allow, IReadOnlyList<WouldBlockProgram> learned)
     {
         var previous = Mode;
         if (mode == previous)
@@ -558,7 +559,6 @@ internal sealed class AppModel
         }
 
         List<string>? running = allow;
-        IReadOnlyList<WouldBlockProgram> learned = allow is null && previous == "learning" && mode != "learning" ? WouldBlockPrograms() : [];
         if (learned.Count > 0)
         {
             var dialog = new LearnedProgramsDialog(learned, mode) { Owner = owner };
@@ -645,7 +645,7 @@ internal sealed class AppModel
 
         if (canSetMode && tour.Mode != Mode)
         {
-            SetMode(owner, tour.Mode);
+            _ = SetModeAsync(owner, tour.Mode);
         }
     }
 
@@ -891,6 +891,42 @@ internal sealed class AppModel
         Service.Call(new ApiRequest { Op = ApiOps.Integrity }, out _)?.Integrity;
 
     /// <summary>Allowed programs whose file changed since they were allowed.</summary>
+    /// <summary>
+    /// Switches mode (see <see cref="SetMode"/>). What a blocking mode would stop is worked out
+    /// from a week of history, off the UI thread: with a long history that takes a while.
+    /// </summary>
+    public async Task SetModeAsync(Window owner, string mode)
+    {
+        if (_readingLearned)
+        {
+            return;
+        }
+
+        IReadOnlyList<WouldBlockProgram> learned = Mode == "learning" && mode != "learning" ? await ReadLearnedAsync() : [];
+        SetMode(owner, mode, null, learned);
+    }
+
+    /// <summary>Set by the window: shows its progress note until disposed.</summary>
+    internal Func<string, IDisposable>? Progress { get; set; }
+
+    private bool _readingLearned;
+
+    private async Task<IReadOnlyList<WouldBlockProgram>> ReadLearnedAsync()
+    {
+        _readingLearned = true;
+        try
+        {
+            using (Progress?.Invoke(L.T("Updating…")))
+            {
+                return await Task.Run(WouldBlockPrograms);
+            }
+        }
+        finally
+        {
+            _readingLearned = false;
+        }
+    }
+
     /// <summary>What a blocking mode would stop: programs that connected in the last week with no rule.</summary>
     public static IReadOnlyList<WouldBlockProgram> WouldBlockPrograms() =>
         Service.Call(new ApiRequest { Op = ApiOps.WouldBlock }, out _)?.WouldBlock ?? [];
@@ -899,9 +935,14 @@ internal sealed class AppModel
     /// In Learning mode: shows what Ask mode would block, and lets the user allow those programs,
     /// and switch to Ask mode if they like.
     /// </summary>
-    public void PreviewAsk(Window owner)
+    public async Task PreviewAskAsync(Window owner)
     {
-        var programs = WouldBlockPrograms();
+        if (_readingLearned)
+        {
+            return;
+        }
+
+        var programs = await ReadLearnedAsync();
         if (programs.Count == 0)
         {
             Say(L.T("Nothing that connected in the last 7 days would be blocked in Ask mode: every program has a rule or is covered by an automatic rule."));
@@ -917,7 +958,7 @@ internal sealed class AppModel
         var chosen = dialog.Chosen;
         if (dialog.Choice == LearnedChoice.Switch)
         {
-            SetMode(owner, "ask", chosen);
+            SetMode(owner, "ask", chosen, []);
             return;
         }
 

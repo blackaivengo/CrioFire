@@ -82,6 +82,13 @@ public partial class ConnectionsPage : UserControl, IPage
         UsageCard.Visibility = UsageActions.Visibility = PeriodGroup.Visibility = usage ? Visibility.Visible : Visibility.Collapsed;
         if (usage)
         {
+            if (_usage is null && _loaded is not null)
+            {
+                _loaded = null;
+                _model.NotifyChanged();   // switched here while the connections were being read: read the usage off this thread
+                return;
+            }
+
             RefreshUsage();
             return;
         }
@@ -89,6 +96,13 @@ public partial class ConnectionsPage : UserControl, IPage
         var all = ShowAll.IsChecked == true;
         var selected = Table.SelectedItem as LiveRow;
         // What was just read; else what is on screen (a new sort, search or page shows the same data again).
+        if (_loaded is null && _shown is null && _usage is not null)
+        {
+            _usage = null;
+            _model.NotifyChanged();   // and the other way round
+            return;
+        }
+
         var data = _loaded ?? _shown ?? Read();
         _shown = data;
         var (connections, services) = data;

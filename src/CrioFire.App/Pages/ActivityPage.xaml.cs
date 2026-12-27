@@ -103,6 +103,11 @@ public partial class ActivityPage : UserControl, IPage
     /// <summary>Shows the same rows again in the order just chosen, without asking the service.</summary>
     private void Resort()
     {
+        if (_last is not { } last || last.Request != BuildRequest())
+        {
+            return;   // other rows are on their way; they are sorted when they arrive
+        }
+
         _sorting = true;
         try
         {
@@ -119,6 +124,15 @@ public partial class ActivityPage : UserControl, IPage
         TakeQuery();
         LocalSwitch.Visibility = Kind == "blocked" ? Visibility.Collapsed : Visibility.Visible;
         var request = BuildRequest();
+        if (_loaded is { } stale && stale.Request != request)
+        {
+            // A filter changed, or another letter was typed, while this was being read. Never read
+            // here, on the thread that draws the window: a long history takes a second or more.
+            _loaded = null;
+            _model.NotifyChanged();
+            return;
+        }
+
         // What was just read; else what is on screen, when only the order changed (a click on a heading).
         var data = _loaded is { } loaded && loaded.Request == request ? loaded
             : _sorting && _last is { } last && last.Request == request ? last
