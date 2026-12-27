@@ -880,5 +880,16 @@
   "Where logs are sent was changed.": "Đã thay đổi nơi gửi nhật ký.",
   "Could not be sent: {0}": "Không thể gửi: {0}",
   "Last sent {0}.": "Gửi lần cuối {0}.",
-  "Nothing sent yet.": "Chưa gửi gì."
+  "Nothing sent yet.": "Chưa gửi gì.",
+  "Incidents, last 24 hours": "Sự cố, 24 giờ qua",
+  "Blocked connections that belong together, the most serious first.": "Các kết nối bị chặn có liên quan với nhau, nghiêm trọng nhất trước.",
+  "See these connections": "Xem các kết nối này",
+  "Serious": "Nghiêm trọng",
+  "Show all {0}": "Hiện tất cả ({0})",
+  "{0} tried to reach a known bad address": "{0} đã cố truy cập một địa chỉ độc hại đã biết",
+  "{0} tried many ports of this PC": "{0} đã thử nhiều cổng của PC này",
+  "{0} is blocked as a threat and kept trying to connect": "{0} bị chặn vì là mối đe dọa và vẫn tiếp tục cố kết nối",
+  "{0} kept trying to connect": "{0} liên tục cố kết nối",
+  "{0} was blocked again and again": "{0} bị chặn nhiều lần",
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "Đã chặn: {0} · Địa chỉ: {1} · Cổng: {2}"
 }

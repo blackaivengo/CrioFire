@@ -880,5 +880,16 @@
   "Where logs are sent was changed.": "日志的发送位置已更改。",
   "Could not be sent: {0}": "无法发送：{0}",
   "Last sent {0}.": "上次发送：{0}。",
-  "Nothing sent yet.": "尚未发送任何内容。"
+  "Nothing sent yet.": "尚未发送任何内容。",
+  "Incidents, last 24 hours": "过去 24 小时的事件",
+  "Blocked connections that belong together, the most serious first.": "相互关联的被阻止连接，最严重的排在最前。",
+  "See these connections": "查看这些连接",
+  "Serious": "严重",
+  "Show all {0}": "显示全部 {0} 个",
+  "{0} tried to reach a known bad address": "{0} 试图访问已知的恶意地址",
+  "{0} tried many ports of this PC": "{0} 尝试了这台电脑的许多端口",
+  "{0} is blocked as a threat and kept trying to connect": "{0} 已作为威胁被阻止，但仍不断尝试连接",
+  "{0} kept trying to connect": "{0} 不断尝试连接",
+  "{0} was blocked again and again": "{0} 被反复阻止",
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "已阻止：{0} · 地址：{1} · 端口：{2}"
 }

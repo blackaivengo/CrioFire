@@ -12,6 +12,7 @@ public partial class DashboardPage : UserControl, IPage
     private const double ChartHeight = 190;
     private readonly AppModel _model;
     private DashboardData? _loaded;
+    private bool _allIncidents;
 
     internal DashboardPage(AppModel model)
     {
@@ -40,7 +41,7 @@ public partial class DashboardPage : UserControl, IPage
     public TimeSpan? AutoRefresh => TimeSpan.FromSeconds(10);
 
     /// <summary>The slow part of a refresh: the connection table and today's report.</summary>
-    private sealed record DashboardData(IReadOnlyList<LiveConnection> Live, ReportInfo? Report);
+    private sealed record DashboardData(IReadOnlyList<LiveConnection> Live, ReportInfo? Report, IReadOnlyList<Incident> Incidents);
 
     public async Task LoadAsync()
     {
@@ -50,7 +51,8 @@ public partial class DashboardPage : UserControl, IPage
 
     private static DashboardData Read(bool withReport) => new(
         ConnectionTable.Read(),
-        withReport ? Service.Call(new ApiRequest { Op = ApiOps.Report, Period = ReportBuilder.Day }, out _)?.Report : null);
+        withReport ? Service.Call(new ApiRequest { Op = ApiOps.Report, Period = ReportBuilder.Day }, out _)?.Report : null,
+        withReport ? Service.Call(new ApiRequest { Op = ApiOps.Incidents }, out _)?.Incidents ?? [] : []);
 
     public void Refresh()
     {
@@ -58,6 +60,8 @@ public partial class DashboardPage : UserControl, IPage
         _loaded = null;
         UpdateProtection();
         UpdatePending();
+
+        ShowIncidents(data.Incidents);
 
         var rules = _model.AppRules.ToList();
         var allowApps = rules.Where(r => r.Action == "allow").Select(r => r.App).Distinct(StringComparer.OrdinalIgnoreCase).Count();
@@ -107,6 +111,36 @@ public partial class DashboardPage : UserControl, IPage
         var max = Math.Max(1, top.Count == 0 ? 1 : top.Max(p => p.Count));
         TopApps.ItemsSource = top.Select(p => new ShareRow(Bars.Name(p.App), p.App, Fmt.Count(p.Count), (double)p.Count / max)).ToList();
         TopAppsEmpty.Visibility = top.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowIncidents(IReadOnlyList<Incident> incidents)
+    {
+        const int few = 5;
+        IncidentsCard.Visibility = incidents.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        IncidentsMore.Visibility = incidents.Count > few && !_allIncidents ? Visibility.Visible : Visibility.Collapsed;
+        IncidentsMore.Content = L.T($"Show all {incidents.Count}");
+        IncidentList.ItemsSource = incidents.Take(_allIncidents ? incidents.Count : few).Select(IncidentRow.From).ToList();
+        IncidentsMore.Tag = incidents;
+    }
+
+    private void OnMoreIncidents(object sender, RoutedEventArgs e)
+    {
+        _allIncidents = true;
+        ShowIncidents(IncidentsMore.Tag as IReadOnlyList<Incident> ?? []);
+    }
+
+    private void OnIncidentClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is IncidentRow { Incident: var i })
+        {
+            _model.OpenActivity(i.Kind switch
+            {
+                Incidents.Threat => new ActivityQuery("blocked", Why: "threats", App: i.App),
+                Incidents.Program when i.Service is not null => new ActivityQuery("blocked", Service: i.Service),
+                Incidents.Program => new ActivityQuery("blocked", App: i.App),
+                _ => new ActivityQuery("blocked", Search: i.Remote),
+            });
+        }
     }
 
     private string AutoChipText()
@@ -317,4 +351,24 @@ public partial class DashboardPage : UserControl, IPage
     private void OnOpenReports(object sender, RoutedEventArgs e) => _model.GoTo("Reports");
 
     private void OnOpenConnections(object sender, RoutedEventArgs e) => _model.GoTo("Connections");
+}
+
+/// <summary>One incident on the Overview page.</summary>
+public sealed record IncidentRow(Incident Incident, string Title, string Detail, string When)
+{
+    public Visibility SeriousVisibility => Incident.Severity == "high" ? Visibility.Visible : Visibility.Collapsed;
+
+    internal static IncidentRow From(Incident i)
+    {
+        var program = Who.Of(i.App, i.Service).Name;
+        var title = i.Kind switch
+        {
+            Incidents.Threat => L.T($"{program} tried to reach a known bad address"),
+            Incidents.Scan => L.T($"{i.Remote} tried many ports of this PC"),
+            Incidents.Attacker => L.T($"{i.Remote} is blocked as a threat and kept trying to connect"),
+            Incidents.Knocking => L.T($"{i.Remote} kept trying to connect"),
+            _ => L.T($"{program} was blocked again and again"),
+        };
+        return new IncidentRow(i, title, L.T($"Blocked: {Fmt.Count(i.Count)} · Addresses: {Fmt.Count(i.Addresses)} · Ports: {Fmt.Count(i.Ports)}"), Fmt.Ago(i.LastUtc));
+    }
 }

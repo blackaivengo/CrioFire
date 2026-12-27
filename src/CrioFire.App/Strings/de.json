@@ -880,5 +880,16 @@
   "Where logs are sent was changed.": "Das Ziel der Protokolle wurde geändert.",
   "Could not be sent: {0}": "Konnte nicht gesendet werden: {0}",
   "Last sent {0}.": "Zuletzt gesendet: {0}.",
-  "Nothing sent yet.": "Noch nichts gesendet."
+  "Nothing sent yet.": "Noch nichts gesendet.",
+  "Incidents, last 24 hours": "Vorfälle, letzte 24 Stunden",
+  "Blocked connections that belong together, the most serious first.": "Zusammengehörende blockierte Verbindungen, die schwerwiegendsten zuerst.",
+  "See these connections": "Diese Verbindungen anzeigen",
+  "Serious": "Schwerwiegend",
+  "Show all {0}": "Alle {0} anzeigen",
+  "{0} tried to reach a known bad address": "{0} hat versucht, eine bekannte schädliche Adresse zu erreichen",
+  "{0} tried many ports of this PC": "{0} hat viele Ports dieses PCs ausprobiert",
+  "{0} is blocked as a threat and kept trying to connect": "{0} ist als Bedrohung blockiert und hat immer wieder versucht, sich zu verbinden",
+  "{0} kept trying to connect": "{0} hat immer wieder versucht, sich zu verbinden",
+  "{0} was blocked again and again": "{0} wurde immer wieder blockiert",
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "Blockiert: {0} · Adressen: {1} · Ports: {2}"
 }

@@ -880,5 +880,16 @@
   "Where logs are sent was changed.": "ログの送信先を変更しました。",
   "Could not be sent: {0}": "送信できませんでした: {0}",
   "Last sent {0}.": "前回の送信: {0}。",
-  "Nothing sent yet.": "まだ何も送信していません。"
+  "Nothing sent yet.": "まだ何も送信していません。",
+  "Incidents, last 24 hours": "インシデント (過去 24 時間)",
+  "Blocked connections that belong together, the most serious first.": "関連するブロック済みの接続をまとめ、重大なものから順に表示します。",
+  "See these connections": "これらの接続を表示",
+  "Serious": "重大",
+  "Show all {0}": "すべて表示 ({0})",
+  "{0} tried to reach a known bad address": "{0} が既知の危険なアドレスに接続しようとしました",
+  "{0} tried many ports of this PC": "{0} がこの PC の多数のポートを試しました",
+  "{0} is blocked as a threat and kept trying to connect": "{0} は脅威としてブロックされていますが、接続を試み続けました",
+  "{0} kept trying to connect": "{0} が繰り返し接続を試みました",
+  "{0} was blocked again and again": "{0} が繰り返しブロックされました",
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "ブロック: {0} · アドレス: {1} · ポート: {2}"
 }

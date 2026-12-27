@@ -507,6 +507,7 @@
           h('dt', { text: 'Panic' }), h('dd', { text: r.panic ? (r.panic === 'off' ? 'off' : r.panic === 'block' ? 'ON: all traffic blocked' : 'ON: everything allowed') : '-' }),
           h('dt', { text: 'Own rules' }), h('dd', { text: d.report ? `${r.programRules} program, ${r.networkRules} network, ${r.serviceRules} service` : '-' }),
           h('dt', { text: 'Changed programs' }), h('dd', { text: d.report ? String(r.changedPrograms) : '-' }),
+          h('dt', { text: 'Serious incidents, 24 h' }), h('dd', { text: d.report ? String(r.seriousIncidents || 0) : '-' }),
           h('dt', { text: 'Tamper protection' }), h('dd', { text: d.report ? (r.requireAdmin ? 'on' : 'off') : '-' }),
           h('dt', { text: 'License' }), h('dd', { text: r.license || '-' }),
           h('dt', { text: 'CrioFire version' }), h('dd', { text: r.appVersion || '-' }),
@@ -542,6 +543,21 @@
     const up = data.upload;
     if (up) {
       parts.push(h('p', { class: 'hint', style: 'margin-top:12px', text: `Sent ${when(up.createdUtc)}: ${up.page.connections} connection(s) in ${up.page.total} group(s).` }));
+      const incidents = up.incidents || [];
+      if (incidents.length) {
+        const level = { high: ['fire', 'serious'], medium: ['attention', 'medium'], low: ['offline', 'low'] };
+        parts.push(h('h2', { style: 'margin-top:12px', text: `Incidents (${incidents.length})` }));
+        parts.push(h('div', { class: 'table-wrap' }, h('table', {},
+          h('thead', {}, h('tr', {}, h('th', { text: '' }), h('th', { text: 'What happened' }), h('th', { text: 'Blocked' }), h('th', { text: 'Addresses' }), h('th', { text: 'Ports' }), h('th', { text: 'Last' }))),
+          h('tbody', {}, incidents.map((i) => h('tr', {},
+            h('td', {}, h('span', { class: 'chip ' + (level[i.severity] || level.low)[0], text: (level[i.severity] || level.low)[1] })),
+            h('td', { title: i.app || '', text: i.title }),
+            h('td', { text: i.count }),
+            h('td', { class: 'mono', text: i.addresses === 1 ? i.remote : i.addresses }),
+            h('td', { text: i.ports }),
+            h('td', { text: ago(i.lastUtc) })))))));
+        parts.push(h('h2', { style: 'margin-top:12px', text: 'Connections' }));
+      }
       parts.push(h('div', { class: 'table-wrap' }, h('table', {},
         h('thead', {}, h('tr', {}, h('th', { text: '' }), h('th', { text: 'Times' }), h('th', { text: 'Program' }), h('th', { text: 'To' }), h('th', { text: 'Why' }), h('th', { text: 'Last' }))),
         h('tbody', {}, up.page.items.length === 0

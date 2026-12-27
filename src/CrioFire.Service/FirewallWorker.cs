@@ -305,7 +305,9 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
         try
         {
             using var client = new ManagementClient(link.Url, link.Fingerprint);
-            var answer = await client.CheckinAsync(link, report, stoppingToken).ConfigureAwait(false);
+            // Reads a day of history: not on the loop that keeps the rules.
+            var serious = await Task.Run(() => CheckinReports.SeriousIncidents(blockedLog, DateTime.UtcNow), stoppingToken).ConfigureAwait(false);
+            var answer = await client.CheckinAsync(link, report with { SeriousIncidents = serious }, stoppingToken).ConfigureAwait(false);
             if (answer.Activity is { } asked)
             {
                 var upload = CheckinReports.Activity(asked, blockedLog, allowedLog, DateTime.UtcNow);

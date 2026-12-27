@@ -880,5 +880,16 @@
   "Where logs are sent was changed.": "تم تغيير وجهة إرسال السجلات.",
   "Could not be sent: {0}": "تعذّر الإرسال: {0}",
   "Last sent {0}.": "آخر إرسال {0}.",
-  "Nothing sent yet.": "لم يُرسل شيء بعد."
+  "Nothing sent yet.": "لم يُرسل شيء بعد.",
+  "Incidents, last 24 hours": "الحوادث، آخر 24 ساعة",
+  "Blocked connections that belong together, the most serious first.": "اتصالات محظورة مرتبطة ببعضها، الأخطر أولًا.",
+  "See these connections": "عرض هذه الاتصالات",
+  "Serious": "خطير",
+  "Show all {0}": "عرض الكل ({0})",
+  "{0} tried to reach a known bad address": "حاول {0} الوصول إلى عنوان ضار معروف",
+  "{0} tried many ports of this PC": "جرّب {0} منافذ كثيرة في هذا الكمبيوتر",
+  "{0} is blocked as a threat and kept trying to connect": "{0} محظور باعتباره تهديدًا وواصل محاولة الاتصال",
+  "{0} kept trying to connect": "واصل {0} محاولة الاتصال",
+  "{0} was blocked again and again": "تم حظر {0} مرارًا",
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "المحظورة: {0} · العناوين: {1} · المنافذ: {2}"
 }

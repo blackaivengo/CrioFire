@@ -130,6 +130,40 @@
       </app:ClickableCard>
     </UniformGrid>
 
+    <!-- Blocked connections that belong together. Only there when something happened. -->
+    <Border x:Name="IncidentsCard" Style="{StaticResource FireCard}" Margin="0,0,0,22" Visibility="Collapsed">
+      <StackPanel>
+        <DockPanel>
+          <Button x:Name="IncidentsMore" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{DynamicResource IceTextBrush}"
+                  Padding="0" MinHeight="24" Click="OnMoreIncidents" Visibility="Collapsed" />
+          <StackPanel>
+            <TextBlock Text="Incidents, last 24 hours" Style="{StaticResource H2}" />
+            <TextBlock Text="Blocked connections that belong together, the most serious first." Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0" />
+          </StackPanel>
+        </DockPanel>
+        <ItemsControl x:Name="IncidentList" Margin="0,8,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <app:ClickableCard Tag="{Binding}" AutomationProperties.Name="{Binding Title}" ToolTip="See these connections" Click="OnIncidentClick">
+                <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,9" Background="Transparent">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding When}" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="14,0,0,0" />
+                    <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" VerticalAlignment="Center" Margin="10,0,0,0" Background="{DynamicResource ChipFireBrush}" Visibility="{Binding SeriousVisibility}">
+                      <TextBlock Text="Serious" FontSize="12" Foreground="{DynamicResource ChipFireTextBrush}" />
+                    </Border>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </app:ClickableCard>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
     <Grid Margin="0,0,0,22">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="2*" />

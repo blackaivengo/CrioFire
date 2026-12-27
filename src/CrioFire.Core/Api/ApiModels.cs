@@ -81,6 +81,9 @@ public static class ApiOps
     /// </summary>
     public const string SetBlocklist = "setBlocklist";
 
+    /// <summary>Blocked connections that belong together, as a few entries (24 hours without a number of minutes).</summary>
+    public const string Incidents = "incidents";
+
     /// <summary>Who changed what in the last minutes (7 days without a number).</summary>
     public const string Changes = "changes";
 
@@ -354,6 +357,9 @@ public sealed record ApiResponse
 
     /// <summary>blocklist, setBlocklist: the threat blocklists.</summary>
     public BlocklistInfo? Blocklist { get; init; }
+
+    /// <summary>incidents: the most serious first.</summary>
+    public List<Incident>? Incidents { get; init; }
 
     /// <summary>changes: latest first.</summary>
     public List<ChangeEntry>? Changes { get; init; }

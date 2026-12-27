@@ -8,6 +8,7 @@ public enum CommandKind
     Blocklist,
     Offenders,
     Changes,
+    Incidents,
     LogExport,
     WouldBlock,
     Version,
@@ -167,6 +168,7 @@ internal static class CommandLine
           criofire offenders --mail-logs <folder>|default
                                                Where the mail server's logs are, if they were moved
           criofire offenders unblock <address>
+          criofire incidents [--days <n>]      Blocked connections that belong together, as a few entries
           criofire changes [--days <n>]        Who changed CrioFire's rules and settings, and when
           criofire siem [--event-log on|off] [--syslog <server[:port]>|off] [--protocol udp|tcp|tls]
                         [--blocked on|off] [--changes on|off]
@@ -618,6 +620,20 @@ internal static class CommandLine
                 return new Command(CommandKind.Request, AppPath: rest[0], FilePath: rest[1]);
             case "blocklist":
                 return ParseBlocklist(rest, out error);
+            case "incidents":
+                if (rest.Length == 0)
+                {
+                    return new Command(CommandKind.Incidents);
+                }
+
+                if (rest.Length == 2 && rest[0].Equals("--days", StringComparison.OrdinalIgnoreCase)
+                    && int.TryParse(rest[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var incidentDays) && incidentDays is > 0 and <= 30)
+                {
+                    return new Command(CommandKind.Incidents, OffenderHours: 24 * incidentDays);
+                }
+
+                error = "Usage: criofire incidents [--days <1-30>]";
+                return new Command(CommandKind.Help);
             case "changes":
                 if (rest.Length == 0 || (rest.Length == 2 && rest[0].Equals("--days", StringComparison.OrdinalIgnoreCase)
                     && int.TryParse(rest[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var changeDays) && changeDays is > 0 and <= 3650))

@@ -410,6 +410,19 @@ static int Run(Backend api, Command command)
             return 0;
         }
 
+        case CommandKind.Incidents:
+        {
+            var incidents = api.Call(new ApiRequest { Op = ApiOps.Incidents, Minutes = (command.OffenderHours ?? 24) * 60 }).Incidents ?? [];
+            foreach (var i in incidents)
+            {
+                Console.WriteLine($"{i.LastUtc.ToLocalTime():yyyy-MM-dd HH:mm}  {i.Severity,-6}  {i.Title}");
+                Console.WriteLine($"{string.Empty,-26}{i.Count} blocked since {i.FirstUtc.ToLocalTime():HH:mm}, {i.Addresses} address(es), {i.Ports} port(s)");
+            }
+
+            Console.WriteLine(incidents.Count == 0 ? "No incidents in that time." : $"{incidents.Count} incidents.");
+            return 0;
+        }
+
         case CommandKind.Changes:
         {
             var changes = api.Call(new ApiRequest { Op = ApiOps.Changes, Minutes = (command.OffenderHours ?? 7 * 24) * 60 }).Changes ?? [];

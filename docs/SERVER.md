@@ -139,6 +139,11 @@ criofire-server activity PC-042 --hours 24 --kind all     # ask; the PC answers 
 criofire-server activity PC-042 --show                    # what it sent
 ```
 
+With them comes a list of incidents: bursts of blocked connections as single entries, the most serious
+first. Every check-in also carries one number, how often in the last 24 hours a program tried to reach
+a known bad address; such a PC is listed under "Needs your attention". Which program and which address
+stay on the PC until you ask.
+
 The PC sends its connections grouped by program, destination and reason, most frequent first (up to
 500 rows). The server refuses connection data nobody asked for.
 

@@ -880,5 +880,16 @@
   "Where logs are sent was changed.": "Tujuan pengiriman log telah diubah.",
   "Could not be sent: {0}": "Tidak dapat dikirim: {0}",
   "Last sent {0}.": "Terakhir dikirim {0}.",
-  "Nothing sent yet.": "Belum ada yang dikirim."
+  "Nothing sent yet.": "Belum ada yang dikirim.",
+  "Incidents, last 24 hours": "Insiden, 24 jam terakhir",
+  "Blocked connections that belong together, the most serious first.": "Koneksi terblokir yang saling terkait, yang paling serius lebih dulu.",
+  "See these connections": "Lihat koneksi ini",
+  "Serious": "Serius",
+  "Show all {0}": "Tampilkan semua ({0})",
+  "{0} tried to reach a known bad address": "{0} mencoba menghubungi alamat berbahaya yang dikenal",
+  "{0} tried many ports of this PC": "{0} mencoba banyak port di PC ini",
+  "{0} is blocked as a threat and kept trying to connect": "{0} diblokir sebagai ancaman dan terus mencoba terhubung",
+  "{0} kept trying to connect": "{0} terus mencoba terhubung",
+  "{0} was blocked again and again": "{0} diblokir berulang kali",
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "Diblokir: {0} · Alamat: {1} · Port: {2}"
 }

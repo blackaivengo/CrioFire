@@ -230,6 +230,11 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   keep your own fixed address from ever being blocked, add it as an exception first: `criofire
   blocklist except <address>`. Windows records failed sign-ins only when *Audit Logon: Failure* is on:
   the default on Windows Server, not on Windows 10 and 11.
+- **Incidents**: hundreds of blocked connections become a few entries, on the Overview page and with
+  `criofire incidents`: a program that tried to reach a known bad address (serious, even once), an
+  address that tried many ports, one blocked as a threat that keeps coming back, or a program blocked
+  again and again. Attempts with pauses of up to 10 minutes count as one incident. Incidents are worked
+  out from the connection history and block nothing themselves.
 - **Record of changes**: every change to the rules and settings is kept with who made it and when:
   `criofire changes`. Clearing the connection history does not touch it.
 - **Logs for a SIEM** (off by default; Settings → Logs for other systems, or `criofire siem`): sends

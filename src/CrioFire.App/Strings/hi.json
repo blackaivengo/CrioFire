@@ -880,5 +880,16 @@
   "Where logs are sent was changed.": "लॉग भेजने की जगह बदली गई।",
   "Could not be sent: {0}": "भेजा नहीं जा सका: {0}",
   "Last sent {0}.": "पिछली बार {0} को भेजा गया।",
-  "Nothing sent yet.": "अभी तक कुछ नहीं भेजा गया।"
+  "Nothing sent yet.": "अभी तक कुछ नहीं भेजा गया।",
+  "Incidents, last 24 hours": "घटनाएँ, पिछले 24 घंटे",
+  "Blocked connections that belong together, the most serious first.": "एक-दूसरे से जुड़े ब्लॉक किए गए कनेक्शन, सबसे गंभीर पहले।",
+  "See these connections": "ये कनेक्शन देखें",
+  "Serious": "गंभीर",
+  "Show all {0}": "सभी {0} दिखाएँ",
+  "{0} tried to reach a known bad address": "{0} ने एक ज्ञात हानिकारक पते तक पहुँचने की कोशिश की",
+  "{0} tried many ports of this PC": "{0} ने इस PC के कई पोर्ट आज़माए",
+  "{0} is blocked as a threat and kept trying to connect": "{0} खतरे के रूप में ब्लॉक है और फिर भी कनेक्ट करने की कोशिश करता रहा",
+  "{0} kept trying to connect": "{0} बार-बार कनेक्ट करने की कोशिश करता रहा",
+  "{0} was blocked again and again": "{0} को बार-बार ब्लॉक किया गया",
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "ब्लॉक किए गए: {0} · पते: {1} · पोर्ट: {2}"
 }

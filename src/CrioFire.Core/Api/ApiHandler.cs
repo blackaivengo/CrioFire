@@ -342,7 +342,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             }
         }
 
-        if (request.Op is ApiOps.Report or ApiOps.Allowed or ApiOps.Traffic or ApiOps.Usage or ApiOps.ResetUsage or ApiOps.WouldBlock)
+        if (request.Op is ApiOps.Report or ApiOps.Allowed or ApiOps.Traffic or ApiOps.Usage or ApiOps.ResetUsage or ApiOps.WouldBlock or ApiOps.Incidents)
         {
             // Reads the log files, which can take seconds: other clients (the app asks for the
             // status and the rules every 2 seconds) must not wait for it.
@@ -355,6 +355,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                     ApiOps.Usage => Usage(request, DateOnly.FromDateTime(DateTime.Now)),
                     ApiOps.ResetUsage => ResetUsage(),
                     ApiOps.WouldBlock => WouldBlock(request),
+                    ApiOps.Incidents => Remembered(request, () => FindIncidents(request), TimeSpan.FromMinutes(1)),
                     _ => Traffic(request),   // keeps its own rows, see TrafficViews
                 };
             }
@@ -707,6 +708,17 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         }
 
         return text.ToString();
+    }
+
+    private ApiResponse FindIncidents(ApiRequest request)
+    {
+        if (trafficLog is null)
+        {
+            throw new InvalidOperationException("Incidents need the criofire service, which keeps the traffic log.");
+        }
+
+        var from = DateTime.UtcNow.AddMinutes(-Math.Clamp(request.Minutes ?? 1440, 1, 30 * 1440));
+        return new ApiResponse { Ok = true, Incidents = Incidents.Find(TrafficHistory.Read(trafficLog, from), from) };
     }
 
     private ApiResponse Report(ApiRequest request)

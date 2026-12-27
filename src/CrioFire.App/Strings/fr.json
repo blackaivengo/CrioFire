@@ -884,5 +884,16 @@
   "Where logs are sent was changed.": "La destination des journaux a été modifiée.",
   "Could not be sent: {0}": "Envoi impossible : {0}",
   "Last sent {0}.": "Dernier envoi : {0}.",
-  "Nothing sent yet.": "Rien n’a encore été envoyé."
+  "Nothing sent yet.": "Rien n’a encore été envoyé.",
+  "Incidents, last 24 hours": "Incidents, dernières 24 heures",
+  "Blocked connections that belong together, the most serious first.": "Connexions bloquées qui vont ensemble, les plus graves en premier.",
+  "See these connections": "Voir ces connexions",
+  "Serious": "Grave",
+  "Show all {0}": "Tout afficher ({0})",
+  "{0} tried to reach a known bad address": "{0} a tenté de joindre une adresse malveillante connue",
+  "{0} tried many ports of this PC": "{0} a essayé de nombreux ports de ce PC",
+  "{0} is blocked as a threat and kept trying to connect": "{0} est bloquée comme menace et a continué d’essayer de se connecter",
+  "{0} kept trying to connect": "{0} a essayé de se connecter à plusieurs reprises",
+  "{0} was blocked again and again": "{0} a été bloqué à plusieurs reprises",
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "Bloquées : {0} · Adresses : {1} · Ports : {2}"
 }

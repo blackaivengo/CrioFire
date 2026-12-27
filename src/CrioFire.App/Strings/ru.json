@@ -884,5 +884,16 @@
   "Where logs are sent was changed.": "Место отправки журналов изменено.",
   "Could not be sent: {0}": "Не удалось отправить: {0}",
   "Last sent {0}.": "Последняя отправка: {0}.",
-  "Nothing sent yet.": "Пока ничего не отправлено."
+  "Nothing sent yet.": "Пока ничего не отправлено.",
+  "Incidents, last 24 hours": "Инциденты за последние 24 часа",
+  "Blocked connections that belong together, the most serious first.": "Связанные между собой заблокированные соединения, сначала самые серьёзные.",
+  "See these connections": "Показать эти соединения",
+  "Serious": "Серьёзно",
+  "Show all {0}": "Показать все ({0})",
+  "{0} tried to reach a known bad address": "{0}: попытка связаться с известным вредоносным адресом",
+  "{0} tried many ports of this PC": "{0}: перебор множества портов этого компьютера",
+  "{0} is blocked as a threat and kept trying to connect": "{0}: заблокирован как угроза, но продолжал попытки подключиться",
+  "{0} kept trying to connect": "{0}: многократные попытки подключиться",
+  "{0} was blocked again and again": "{0}: многократная блокировка",
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "Заблокировано: {0} · Адресов: {1} · Портов: {2}"
 }

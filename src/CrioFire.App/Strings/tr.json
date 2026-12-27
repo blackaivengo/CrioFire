@@ -880,5 +880,16 @@
   "Where logs are sent was changed.": "Günlüklerin gönderildiği yer değiştirildi.",
   "Could not be sent: {0}": "Gönderilemedi: {0}",
   "Last sent {0}.": "Son gönderim: {0}.",
-  "Nothing sent yet.": "Henüz bir şey gönderilmedi."
+  "Nothing sent yet.": "Henüz bir şey gönderilmedi.",
+  "Incidents, last 24 hours": "Olaylar, son 24 saat",
+  "Blocked connections that belong together, the most serious first.": "Birbiriyle ilgili engellenen bağlantılar, en ciddileri önce.",
+  "See these connections": "Bu bağlantıları göster",
+  "Serious": "Ciddi",
+  "Show all {0}": "Tümünü göster ({0})",
+  "{0} tried to reach a known bad address": "{0} bilinen zararlı bir adrese ulaşmaya çalıştı",
+  "{0} tried many ports of this PC": "{0} bu bilgisayarın birçok bağlantı noktasını denedi",
+  "{0} is blocked as a threat and kept trying to connect": "{0} tehdit olarak engellendi ve bağlanmayı denemeyi sürdürdü",
+  "{0} kept trying to connect": "{0} tekrar tekrar bağlanmaya çalıştı",
+  "{0} was blocked again and again": "{0} tekrar tekrar engellendi",
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "Engellenen: {0} · Adres: {1} · Bağlantı noktası: {2}"
 }

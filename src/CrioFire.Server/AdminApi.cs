@@ -383,6 +383,11 @@ internal static class AdminApi
                     problems.Add($"{r.ChangedPrograms} allowed program(s) changed since they were allowed.");
                 }
 
+                if (r.SeriousIncidents > 0)
+                {
+                    problems.Add($"{r.SeriousIncidents} time(s) in 24 hours a program tried to reach a known bad address. It was blocked; ask for its activity to see which.");
+                }
+
                 if (shared.Contains(d.Computer))
                 {
                     problems.Add("Another enrolled PC has the same name. Remove the one that is not yours or no longer exists.");

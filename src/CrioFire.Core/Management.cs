@@ -17,7 +17,7 @@ public sealed record EnrollRequest(string Token, string Computer, string? OsVers
 
 public sealed record EnrollResponse(string DeviceId, string Secret, string ServerName);
 
-/// <summary>What a PC reports at every check-in: its state only, a few hundred bytes.</summary>
+/// <summary>What a PC reports at every check-in: its state only, a few hundred bytes. No program or address: those go only when an administrator asks.</summary>
 public sealed record CheckinReport
 {
     public string Computer { get; init; } = string.Empty;
@@ -41,6 +41,9 @@ public sealed record CheckinReport
     public int ChangedPrograms { get; init; }
 
     public bool RequireAdmin { get; init; }
+
+    /// <summary>In the last 24 hours: programs that tried to reach a known bad address (how many times it happened, not which).</summary>
+    public int SeriousIncidents { get; init; }
 
     public string License { get; init; } = "none";
 
@@ -74,7 +77,7 @@ public sealed record CheckinResponse(
 public sealed record ActivityRequest(string RequestId, string Kind, int Hours, int Limit, DateTime RequestedUtc);
 
 /// <summary>The PC's answer to an <see cref="ActivityRequest"/>.</summary>
-public sealed record ActivityUpload(string RequestId, DateTime CreatedUtc, TrafficPage Page);
+public sealed record ActivityUpload(string RequestId, DateTime CreatedUtc, TrafficPage Page, List<Incident>? Incidents = null);
 
 /// <summary>This PC's link to a CrioFire Server: %ProgramData%\criofire\server.json (administrators and the service only).</summary>
 /// <param name="Fingerprint">SHA-256 of the server's certificate, when it is pinned (the server's own self-signed certificate).</param>
@@ -328,6 +331,25 @@ public static class CheckinReports
         return true;
     }
 
+    /// <summary>How many serious incidents the last 24 hours had; 0 when the history cannot be read (the check-in matters more).</summary>
+    public static int SeriousIncidents(TrafficLog? blockedLog, DateTime nowUtc)
+    {
+        if (blockedLog is null)
+        {
+            return 0;
+        }
+
+        try
+        {
+            var from = nowUtc.AddHours(-24);
+            return Incidents.Find(TrafficHistory.Read(blockedLog, from), from).Count(i => i.Severity == "high");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
+    }
+
     /// <summary>The connections an administrator asked for, from this PC's own logs, grouped and most frequent first.</summary>
     public static ActivityUpload Activity(ActivityRequest request, TrafficLog? blockedLog, TrafficLog? allowedLog, DateTime nowUtc)
     {
@@ -346,7 +368,8 @@ public static class CheckinReports
         }
 
         var page = TrafficQuery.Run(TrafficHistory.Read(logs, from), new TrafficFilter(kind, from, Sort: "count", Limit: Math.Clamp(request.Limit, 1, TrafficFilter.MaxLimit)));
-        return new ActivityUpload(request.RequestId, nowUtc, page);
+        var incidents = kind == "allowed" || blockedLog is null ? null : Incidents.Find(TrafficHistory.Read(blockedLog, from), from);
+        return new ActivityUpload(request.RequestId, nowUtc, page, incidents);
     }
 }
 

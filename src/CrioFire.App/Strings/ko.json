@@ -880,5 +880,16 @@
   "Where logs are sent was changed.": "로그를 보내는 곳이 변경되었습니다.",
   "Could not be sent: {0}": "보낼 수 없습니다: {0}",
   "Last sent {0}.": "마지막 전송: {0}.",
-  "Nothing sent yet.": "아직 보낸 것이 없습니다."
+  "Nothing sent yet.": "아직 보낸 것이 없습니다.",
+  "Incidents, last 24 hours": "인시던트, 최근 24시간",
+  "Blocked connections that belong together, the most serious first.": "서로 관련된 차단된 연결을 가장 심각한 것부터 표시합니다.",
+  "See these connections": "이 연결 보기",
+  "Serious": "심각",
+  "Show all {0}": "모두 표시({0})",
+  "{0} tried to reach a known bad address": "{0}: 알려진 악성 주소에 연결하려고 했습니다",
+  "{0} tried many ports of this PC": "{0}: 이 PC의 여러 포트에 연결을 시도했습니다",
+  "{0} is blocked as a threat and kept trying to connect": "{0}: 위협으로 차단되었지만 계속 연결을 시도했습니다",
+  "{0} kept trying to connect": "{0}: 계속해서 연결을 시도했습니다",
+  "{0} was blocked again and again": "{0}: 반복해서 차단되었습니다",
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "차단: {0} · 주소: {1} · 포트: {2}"
 }
