@@ -288,6 +288,63 @@ public sealed class ModeTests : IDisposable
     }
 
     [Fact]
+    public void AChangedProgramIsNeverBlockedInLearningMode()
+    {
+        // Ask mode blocks an allowed program that another publisher replaced, until the user
+        // answers. Learning mode never blocks for that: the allow comes back and the question stays.
+        var engine = Engine;
+        var dir = Path.Combine(Path.GetTempPath(), "criofire-changed-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var app = Path.Combine(dir, "changing.exe");
+        File.Copy(Peer.ExePath, app);
+        File.SetLastWriteTimeUtc(app, DateTime.UtcNow.AddDays(-1));
+        var signatures = new Signatures();
+        signatures.Signers[app] = "Example Corp";
+        var guard = new IdentityGuard(new ProgramIdentityStore(Path.Combine(dir, "program-identities.json")), signatures);
+        RuleAction[] Actions() => [.. engine.ListFilters()
+            .Where(f => f.Rule is not null && string.Equals(f.Rule.AppPath, app, StringComparison.OrdinalIgnoreCase))
+            .Select(f => f.Rule!.Action).Distinct()];
+        try
+        {
+            engine.SetAppRule(app, RuleAction.Allow, TrafficDirection.Outbound);
+            Assert.NotNull(guard.Record(app, DateTime.UtcNow));
+            engine.SetMode(FirewallMode.Ask, RunningProgramsExceptPeer());
+
+            File.AppendAllText(app, "changed");
+            File.SetLastWriteTimeUtc(app, DateTime.UtcNow);
+            signatures.Signers[app] = "Someone Else";
+            var change = Assert.Single(guard.Enforce(engine, DateTime.UtcNow));
+            Assert.True(change.Blocked);
+            Assert.Equal(new[] { RuleAction.Block }, Actions());
+
+            engine.SetMode(FirewallMode.Learning);
+            Assert.Equal(1, guard.FollowMode(engine));
+            Assert.Equal(new[] { RuleAction.Allow }, Actions());
+            Assert.False(Assert.Single(guard.Store.Changed()).Blocked);   // still waiting for the user's answer
+            Assert.Empty(guard.Enforce(engine, DateTime.UtcNow.AddHours(1)));
+            Assert.Equal(new[] { RuleAction.Allow }, Actions());
+
+            engine.SetMode(FirewallMode.Ask, RunningProgramsExceptPeer());
+            Assert.Equal(1, guard.FollowMode(engine));
+            Assert.Equal(new[] { RuleAction.Block }, Actions());
+            Assert.Equal(0, guard.FollowMode(engine));   // nothing left to do
+        }
+        finally
+        {
+            engine.SetMode(FirewallMode.Learning);
+            engine.RemoveAppRules(app);
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    private sealed class Signatures : ISignatureReader
+    {
+        public Dictionary<string, string> Signers { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public string? Publisher(string path) => Signers.GetValueOrDefault(path);
+    }
+
+    [Fact]
     public void SwitchingModesReplacesTheCatchAllFilters()
     {
         var engine = Engine;

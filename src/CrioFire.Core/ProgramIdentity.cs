@@ -345,13 +345,72 @@ public sealed class IdentityGuard(ProgramIdentityStore store, ISignatureReader s
     }
 
     /// <summary>
+    /// Makes the changed programs still waiting for the user's answer follow the mode. In Learning
+    /// mode nothing is blocked for having changed: a program the guard blocked earlier (in Ask or
+    /// Allow-list mode) gets its allow rule back and keeps connecting, and the change stays listed
+    /// for the user to answer. In Ask and Allow-list mode a waiting program that is still allowed
+    /// is blocked until the user answers. Programs the user answered are not touched (answering
+    /// takes them off the list). Returns how many rules it changed.
+    /// </summary>
+    public int FollowMode(WfpEngine engine, TemporaryRuleStore? temporaryRules = null)
+    {
+        ArgumentNullException.ThrowIfNull(engine);
+        var waiting = Store.Changed();
+        if (waiting.Count == 0)
+        {
+            return 0;
+        }
+
+        var filters = engine.ListFilters();
+        var learning = (filters.FirstOrDefault(f => f.Kind == FilterKind.DefaultBlock)?.Mode ?? FirewallMode.Learning) == FirewallMode.Learning;
+        var changedRules = 0;
+        foreach (var program in waiting)
+        {
+            var rules = filters
+                .Where(f => !f.Managed && f.Kind == FilterKind.AppRule && f.Rule is not null && string.Equals(f.Rule.AppPath, program.App, StringComparison.OrdinalIgnoreCase))
+                .Select(f => f.Rule!)
+                .ToList();
+            if (rules.Count == 0)
+            {
+                continue;   // the rule was removed since: nothing to give back or take away
+            }
+
+            var direction = program.Direction switch
+            {
+                "in" => TrafficDirection.Inbound,
+                "both" => TrafficDirection.Both,
+                "out" => TrafficDirection.Outbound,
+                _ => rules.Select(r => r.Direction).Aggregate((x, y) => x | y),
+            };
+            var networks = rules[0].Networks;
+            if (learning && program.Blocked && rules.All(r => r.Action == RuleAction.Block))
+            {
+                engine.SetAppRule(program.App, RuleAction.Allow, direction, networks);
+                Store.MarkChanged(program with { Blocked = false });
+                changedRules++;
+            }
+            else if (!learning && !program.Blocked && rules.All(r => r.Action == RuleAction.Allow))
+            {
+                engine.SetAppRule(program.App, RuleAction.Block, direction, networks);
+                temporaryRules?.Remove(program.App);   // an expiring allow must not remove the block later
+                Store.MarkChanged(program with { Blocked = true });
+                changedRules++;
+            }
+        }
+
+        return changedRules;
+    }
+
+    /// <summary>
     /// Reviews the programs CrioFire allows and blocks the ones that changed, when the firewall
-    /// blocks programs without a rule (Ask and Allow-list mode). In Learning mode programs without
-    /// a rule may connect anyway, so a changed program is only reported. Returns the changes found.
+    /// blocks programs without a rule (Ask and Allow-list mode). In Learning mode a changed program
+    /// is never blocked: it is listed for the user to answer and keeps connecting (see
+    /// <see cref="FollowMode"/>). Returns the changes found.
     /// </summary>
     public IReadOnlyList<ChangedProgram> Enforce(WfpEngine engine, DateTime nowUtc, TemporaryRuleStore? temporaryRules = null)
     {
         ArgumentNullException.ThrowIfNull(engine);
+        FollowMode(engine, temporaryRules);
         var filters = engine.ListFilters();
         var allows = filters
             .Where(f => !f.Managed && f.Kind == FilterKind.AppRule && f.Rule is { Action: RuleAction.Allow })

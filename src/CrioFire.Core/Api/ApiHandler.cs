@@ -966,6 +966,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
 
         EnsureInstalled();
         engine.SetMode(mode, request.Apps);
+        identities?.FollowMode(engine, temporaryRules);   // Learning lifts the blocks on changed programs at once; Ask puts them back
         return new ApiResponse { Ok = true, Mode = FilterDescriptions.ModeText(engine.GetMode()) };
     }
 
