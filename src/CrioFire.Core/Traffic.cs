@@ -39,6 +39,7 @@ public sealed record TrafficItem(
         nameof(FilterKind.ServiceRule) => "Your service rule",
         nameof(FilterKind.DomainAddress) => "Your domain rule",
         nameof(FilterKind.Panic) => "Panic: block all",
+        nameof(FilterKind.Blocklist) => "Threat blocklist",
         _ => "Blocked",
     };
 }
@@ -71,7 +72,7 @@ public sealed record TrafficFilter(
 
 public static class TrafficQuery
 {
-    public static IReadOnlyList<string> WhyGroups { get; } = ["mine", "norule", "automatic", "loopback", "panic"];
+    public static IReadOnlyList<string> WhyGroups { get; } = ["mine", "norule", "automatic", "loopback", "panic", "threats"];
 
     public static TrafficPage Run(IEnumerable<LoggedEvent> events, TrafficFilter filter)
     {
@@ -164,7 +165,7 @@ public static class TrafficQuery
 
     private record struct Tally(DateTime First, DateTime Last, string? Local, int Count);
 
-    /// <summary>Is this reason one of the group's? Groups: mine, norule, automatic, loopback, panic.</summary>
+    /// <summary>Is this reason one of the group's? Groups: mine, norule, automatic, loopback, panic, threats.</summary>
     public static bool InGroup(TrafficItem item, string group)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -177,6 +178,7 @@ public static class TrafficQuery
             ("automatic", true) => item.Why is nameof(AllowReason.WindowsServices) or nameof(AllowReason.WindowsKernel) or nameof(AllowReason.LocalNetwork),
             ("loopback", true) => item.Why == nameof(AllowReason.Loopback),
             ("panic", false) => item.Why == nameof(FilterKind.Panic),
+            ("threats", false) => item.Why == nameof(FilterKind.Blocklist),
             ("panic", true) => item.Why == nameof(AllowReason.Paused),
             _ => false,
         };

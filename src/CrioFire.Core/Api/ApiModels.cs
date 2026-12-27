@@ -71,6 +71,12 @@ public static class ApiOps
     /// <summary>How much memory the service uses, and of what kind (all: true collects garbage first; administrators only).</summary>
     public const string Diagnostics = "diagnostics";
 
+    /// <summary>The threat blocklist: on or off, its age and the exceptions.</summary>
+    public const string Blocklist = "blocklist";
+
+    /// <summary>Turns the threat blocklist on or off (enabled), or changes its exceptions (addresses, with action add or remove).</summary>
+    public const string SetBlocklist = "setBlocklist";
+
     /// <summary>
     /// The programs Ask mode would block, from what connected in the last minutes (default a week)
     /// while no rule applied. To allow them and switch, send setMode with their paths as apps.
@@ -80,7 +86,7 @@ public static class ApiOps
     /// <summary>Operations that change the firewall and need an authorized client.</summary>
     public static bool IsWrite(string op) =>
         op is SetRule or RemoveRules or RemoveFilter or SetMode or Panic or AddNetRule or SetServiceRule or RemoveServiceRules or SetAutoRule or Trust or ImportRules or RestoreBackup or SetProtection or SetLicense
-            or SetDomainRule or RemoveDomainRule or SetLogs or ClearLogs or SetUpdateCheck or SetUpdateMode or InstallUpdate or Unlock;
+            or SetDomainRule or RemoveDomainRule or SetLogs or ClearLogs or SetUpdateCheck or SetUpdateMode or InstallUpdate or SetBlocklist or Unlock;
 
     /// <summary>The error code when a change needs administrator approval (tamper protection, or the setting itself).</summary>
     public const string ApprovalRequired = "approval-required";
@@ -242,7 +248,7 @@ public sealed record ApiRequest
     /// <summary>traffic: words that must all appear (program, service, address, port, reason).</summary>
     public string? Search { get; init; }
 
-    /// <summary>traffic: a reason group (mine, norule, automatic, loopback, panic).</summary>
+    /// <summary>traffic: a reason group (mine, norule, automatic, loopback, panic, threats).</summary>
     public string? Why { get; init; }
 
     /// <summary>traffic: recent (default) or count.</summary>
@@ -320,6 +326,9 @@ public sealed record ApiResponse
 
     /// <summary>update, checkUpdate, setUpdateCheck, setUpdateMode, installUpdate: the update check's setting and what it found.</summary>
     public UpdateState? Update { get; init; }
+
+    /// <summary>blocklist, setBlocklist: the threat blocklist.</summary>
+    public BlocklistInfo? Blocklist { get; init; }
 
     /// <summary>diagnostics: the service's memory.</summary>
     public MemoryInfo? Memory { get; init; }
@@ -421,7 +430,7 @@ public sealed record RuleInfo(
         return new RuleInfo(
             f.FilterId,
             f.Kind.ToString(),
-            f.Rule is null ? (f.Kind == FilterKind.DefaultBlock ? "block" : f.Kind == FilterKind.BuiltInAllow ? "allow" : null) : RuleDescription.ActionText(f.Rule.Action),
+            f.Rule is null ? (f.Kind is FilterKind.DefaultBlock or FilterKind.Blocklist ? "block" : f.Kind == FilterKind.BuiltInAllow ? "allow" : null) : RuleDescription.ActionText(f.Rule.Action),
             f.Rule is null ? null : RuleDescription.DirectionText(f.Rule.Direction),
             f.Rule?.AppPath ?? (f.Kind == FilterKind.BuiltInAllow
                 ? (f.BuiltIn?.ToLowerInvariant() switch

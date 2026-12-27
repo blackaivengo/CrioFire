@@ -171,7 +171,7 @@ public sealed record AddressRange(IPAddress Low, IPAddress High, string Text)
 
     internal static BigInteger ToNumber(IPAddress address) => new(address.GetAddressBytes(), isUnsigned: true, isBigEndian: true);
 
-    private static IPAddress FromNumber(BigInteger value, AddressFamily family)
+    internal static IPAddress FromNumber(BigInteger value, AddressFamily family)
     {
         var length = family == AddressFamily.InterNetwork ? 4 : 16;
         var bytes = value.ToByteArray(isUnsigned: true, isBigEndian: true);

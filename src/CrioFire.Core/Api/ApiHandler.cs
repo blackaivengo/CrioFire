@@ -25,6 +25,9 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     /// <summary>The connections Windows delivers to the service as they happen; null outside the service.</summary>
     public NetEventFeed? Feed { get; init; }
 
+    /// <summary>The threat blocklist's settings; null where not used (tests).</summary>
+    public BlocklistStore? Blocklist { get; init; }
+
     /// <summary>Installs newer versions; null outside the service.</summary>
     public UpdateInstaller? Installer { get; init; }
 
@@ -253,6 +256,18 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             }
         }
 
+        if (request.Op is ApiOps.Blocklist or ApiOps.SetBlocklist)
+        {
+            try
+            {
+                return ChangeBlocklist(request);
+            }
+            catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                return ApiResponse.Failure(ex.Message);
+            }
+        }
+
         if (request.Op is ApiOps.Logs or ApiOps.SetLogs or ApiOps.ClearLogs)
         {
             try
@@ -367,6 +382,29 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         return latest.Version;
     }
 
+    private ApiResponse ChangeBlocklist(ApiRequest request)
+    {
+        var store = Blocklist ?? throw new InvalidOperationException("The threat blocklist needs the criofire service.");
+        if (request.Op == ApiOps.SetBlocklist)
+        {
+            if (request.Enabled is { } enabled)
+            {
+                store.SetEnabled(enabled);   // the service sees it within seconds
+            }
+            else
+            {
+                store.ChangeExceptions(request.Addresses, request.Action?.ToLowerInvariant() switch
+                {
+                    "add" => true,
+                    "remove" => false,
+                    _ => throw new ArgumentException("Say enabled true or false, or give addresses with action add or remove."),
+                });
+            }
+        }
+
+        return new ApiResponse { Ok = true, Blocklist = store.Info() };
+    }
+
     /// <summary>
     /// update: the setting and the last result. checkUpdate: ask GitHub now (works with the check
     /// turned off too: the user asked). setUpdateCheck: turn the daily check on or off.
@@ -443,6 +481,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             FilterKind.NetRule => "port or address rule",
             FilterKind.ServiceRule => "service rule",
             FilterKind.DomainAddress => "domain rule address",
+            FilterKind.Blocklist => "threat blocklist",
             FilterKind.DefaultBlock => "catch-all block (Ask or Allow-list mode)",
             _ => "filter this version does not recognise",
         };
@@ -955,6 +994,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         if (action == "remove")
         {
             Backup("before-remove-all");
+            Blocklist?.SetEnabled(false);   // or the service would put it back
             var count = engine.RemoveAllFilters();
             temporaryRules?.Clear();
             identities?.Store.Clear();

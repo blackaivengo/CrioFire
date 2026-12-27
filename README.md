@@ -201,6 +201,15 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   program reach your own network in Ask and Allow-list modes: printers, file shares, casting, smart-home
   devices (private, link-local, multicast and broadcast addresses). It applies on home and work
   networks only, never on public ones, and a program you blocked stays blocked. Off until you turn it on.
+- **Threat blocklist** (off by default; Settings → Threat blocklist, or `criofire blocklist on`):
+  blocks connections to and from networks run by criminals, for every program and in every mode,
+  Learning too. It wins over allow rules; panic "allow everything" and an organization's own allow
+  rules win over it. The list is [Spamhaus DROP](https://www.spamhaus.org/blocklists/do-not-route-or-peer/)
+  by The Spamhaus Project: small, and made to be blocked outright. The service downloads it from
+  Spamhaus once a day, and only while the blocklist is on. A list that is incomplete or implausibly
+  large is refused, private networks are never blocked, and a list older than two weeks is no longer
+  used. Blocked connections show under Activity → *Threats*; *Allow* there, or
+  `criofire blocklist except <address>`, makes an exception.
 - **Data used per program**: Connections → *Data used* (or `criofire usage [today|7d|30d]`) shows how
   much each program sent and received today or over the last 7 or 30 days, most first. The service
   reads Windows' own network events (Microsoft-Windows-Kernel-Network: process id and byte count of

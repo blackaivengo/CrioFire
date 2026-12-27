@@ -47,6 +47,10 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
     private const byte ServiceRuleWeight = 11;   // a service rule beats a rule for all of svchost.exe
     private const byte BuiltInWeight = 5;
     private const byte DefaultBlockWeight = 0;
+    private const byte BlocklistWeight = 15;   // no allow rule opens a listed network: exceptions do
+
+    /// <summary>Addresses in one blocklist filter. Windows matches any of them; a few filters are quicker to replace than thousands.</summary>
+    private const int BlocklistChunk = 500;
 
     /// <summary>
     /// The panic filters' weight, a full 64-bit value above every other filter in the sublayer
@@ -901,6 +905,40 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
 
         tx.Commit();
         return added;
+    }
+
+    /// <summary>
+    /// Replaces the threat blocklist (empty: removes it), in one step so there is no moment
+    /// without it: connections to and from these addresses are blocked for every program, in
+    /// every mode. Panic "allow everything" and the organization's permits still win.
+    /// </summary>
+    public void SetBlocklist(IReadOnlyList<AddressRange> ranges)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(ranges);
+        var old = ListFilters().Where(f => f.Kind == FilterKind.Blocklist).ToList();
+        if (ranges.Count == 0 && old.Count == 0)
+        {
+            return;
+        }
+
+        var rule = new NetRule(RuleAction.Block, TrafficDirection.Both, NetProtocol.Any, string.Empty, string.Empty, null);
+        using var tx = BeginTransaction();
+        foreach (var filter in old)
+        {
+            DeleteFilter(filter.FilterId, ignoreMissing: true);
+        }
+
+        foreach (var layer in FilterLayers.All)
+        {
+            var v6 = layer == FilterLayers.ConnectV6 || layer == FilterLayers.RecvAcceptV6;
+            foreach (var chunk in ranges.Where(r => (r.Family == System.Net.Sockets.AddressFamily.InterNetworkV6) == v6).Chunk(BlocklistChunk))
+            {
+                AddNetFilter(layer, rule, [.. chunk], null, "CrioFire: threat blocklist (Spamhaus DROP)", FilterDescriptions.Blocklist, FwpActionType.FWP_ACTION_BLOCK, BlocklistWeight);
+            }
+        }
+
+        tx.Commit();
     }
 
     public IReadOnlyList<(ulong FilterId, DomainAddress Address)> ListDomainAddresses() =>

@@ -54,6 +54,9 @@ public static class ApprovalText
             ApiOps.SetUpdateMode => string.Equals(request.Mode, "automatic", StringComparison.OrdinalIgnoreCase)
                 ? "Install new CrioFire versions automatically." : "Install new CrioFire versions only when an administrator says so.",
             ApiOps.InstallUpdate => "Download the newest CrioFire, check that CrioSoft LLC signed it, and install it.",
+            ApiOps.SetBlocklist when request.Enabled is { } on => on ? "Turn the threat blocklist on." : "Turn the threat blocklist OFF: known criminal networks can then be reached.",
+            ApiOps.SetBlocklist => string.Equals(request.Action, "remove", StringComparison.OrdinalIgnoreCase)
+                ? $"Block {Clip(request.Addresses)} again if the threat blocklist names it." : $"Allow {Clip(request.Addresses)} although the threat blocklist may name it.",
             ApiOps.StopService => "Stop the CrioFire service.",
             ApiOps.Unlock => $"Let the CrioFire app change rules WITHOUT asking for {Math.Clamp(request.ExpiresMinutes ?? ApiHandler.DefaultUnlockMinutes, 1, ApiHandler.MaxUnlockMinutes)} minutes. During that time a program that steers the app could change them too.",
             _ => $"Carry out '{Clip(request.Op)}'.",

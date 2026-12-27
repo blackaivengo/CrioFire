@@ -85,6 +85,40 @@ public sealed class FirewallTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Loopbacks))]
+    public async Task TheThreatBlocklistBeatsAnAllowRuleInLearningMode(string loopback)
+    {
+        // The size of the real list, with this PC's own address standing in for a listed one.
+        var engine = Engine;
+        var address = IPAddress.Parse(loopback);
+        SkipIfNoIPv6(address);
+        using var listener = new LocalListener(address);
+        var ranges = Enumerable.Range(0, 2000).Select(i => $"203.{i / 256}.{i % 256}.0/25")
+            .Concat(Enumerable.Range(0, 100).Select(i => $"2001:db8:{i:x}::/48"))
+            .Append(loopback)
+            .Select(text => AddressRange.TryParse(text, out var range) ? range! : throw new InvalidOperationException(text))
+            .ToList();
+
+        engine.SetAppRule(Peer.ExePath, RuleAction.Allow, TrafficDirection.Both);
+        engine.SetBlocklist(ranges);
+        engine.SetBlocklist(ranges);   // replaced, not added again
+        var perDirection = (address.AddressFamily == AddressFamily.InterNetwork ? 5 : 4) + 1;   // 500 ranges per IPv4 filter, plus one filter for IPv6
+        Assert.Equal(2 * perDirection, engine.ListFilters().Count(f => f is { Kind: FilterKind.Blocklist, Blocks: true }));
+        var blocked = await Peer.ConnectAsync(address, listener.Port);
+        Assert.True(blocked.ExitCode != 0, $"A listed address should be blocked but got: {blocked.Output}");
+
+        engine.SetPanic(PanicState.AllowAll);
+        var paused = await Peer.ConnectAsync(address, listener.Port);
+        Assert.True(paused.ExitCode == 0, $"Panic 'allow everything' should pause the list too: {paused.Output}");
+        engine.SetPanic(PanicState.Off);
+
+        engine.SetBlocklist([]);
+        Assert.DoesNotContain(engine.ListFilters(), f => f.Kind == FilterKind.Blocklist);
+        var after = await Peer.ConnectAsync(address, listener.Port);
+        Assert.True(after.ExitCode == 0, $"Connection should work again without the list: {after.Output}");
+    }
+
+    [Theory]
+    [MemberData(nameof(Loopbacks))]
     public async Task ABlockRuleSparesConnectionsInsideThisPc(string loopback)
     {
         // As the product runs: blocking a program from the network must not cut it off from the

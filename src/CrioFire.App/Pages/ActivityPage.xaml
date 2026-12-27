@@ -43,6 +43,7 @@
           <RadioButton x:Name="WhyNoRule" Content="No rule" Tag="norule" GroupName="Why" Style="{StaticResource SegItem}" Click="OnFilterChanged" />
           <RadioButton x:Name="WhyAuto" Content="Automatic" Tag="automatic" GroupName="Why" Style="{StaticResource SegItem}" Click="OnFilterChanged" />
           <RadioButton x:Name="WhyLocal" Content="Local only" Tag="loopback" GroupName="Why" Style="{StaticResource SegItem}" Click="OnFilterChanged" />
+          <RadioButton x:Name="WhyThreats" Content="Threats" Tag="threats" GroupName="Why" Style="{StaticResource SegItem}" Click="OnFilterChanged" />
           <RadioButton x:Name="WhyPanic" Content="Panic" Tag="panic" GroupName="Why" Style="{StaticResource SegItem}" Click="OnFilterChanged" />
         </StackPanel>
       </Border>

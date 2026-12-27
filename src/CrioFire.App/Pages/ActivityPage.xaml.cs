@@ -66,7 +66,7 @@ public partial class ActivityPage : UserControl, IPage
 
     private string WindowText => Minutes switch { 60 => L.T("hour"), 10080 => L.T("7 days"), 43200 => L.T("30 days"), _ => L.T("24 hours") };
 
-    private string? WhyGroup => new[] { WhyMine, WhyNoRule, WhyAuto, WhyLocal, WhyPanic }.FirstOrDefault(r => r.IsChecked == true)?.Tag as string;
+    private string? WhyGroup => new[] { WhyMine, WhyNoRule, WhyAuto, WhyLocal, WhyThreats, WhyPanic }.FirstOrDefault(r => r.IsChecked == true)?.Tag as string;
 
     private string? DirectionFilter => DirOut.IsChecked == true ? "out" : DirIn.IsChecked == true ? "in" : null;
 
@@ -209,7 +209,7 @@ public partial class ActivityPage : UserControl, IPage
         WindowDay.IsChecked = q.Minutes is > 60 and <= 1440;
         WindowWeek.IsChecked = q.Minutes is > 1440 and <= 10080;
         WindowMonth.IsChecked = q.Minutes > 10080;
-        foreach (var r in new[] { WhyMine, WhyNoRule, WhyAuto, WhyLocal, WhyPanic })
+        foreach (var r in new[] { WhyMine, WhyNoRule, WhyAuto, WhyLocal, WhyThreats, WhyPanic })
         {
             r.IsChecked = q.Why is not null && (string)r.Tag == q.Why;
         }

@@ -108,6 +108,32 @@
 
     <ContentControl Style="{StaticResource Card}" Margin="0,0,0,22">
       <StackPanel>
+        <TextBlock Text="Threat blocklist" Style="{StaticResource H2}" />
+        <TextBlock x:Name="BlocklistText" Margin="0,6,0,6" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,14" FontSize="13" LineHeight="20" TextWrapping="Wrap"
+                   Text="Blocks connections to and from networks run by criminals, for every program and in every mode, Learning too. The list is Spamhaus DROP, by The Spamhaus Project. This PC downloads it from Spamhaus once a day." />
+        <CheckBox x:Name="BlocklistSwitch" Style="{StaticResource Switch}" Click="OnBlocklistSwitch" Margin="0,0,0,14">
+          <TextBlock Text="Block known criminal networks" />
+        </CheckBox>
+        <StackPanel x:Name="BlocklistExceptions" Margin="0,0,0,14">
+          <TextBlock Text="Allowed although listed" FontSize="13" Margin="0,0,0,6" />
+          <ItemsControl x:Name="BlocklistExceptionList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <DockPanel Margin="0,0,0,6">
+                  <Button DockPanel.Dock="Right" Content="Block again" Tag="{Binding}" Style="{StaticResource GhostButton}" MinHeight="32" Click="OnBlocklistRemove" />
+                  <TextBlock Text="{Binding}" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <Button Content="About the list" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Click="OnBlocklistPage" />
+      </StackPanel>
+    </ContentControl>
+
+    <ContentControl Style="{StaticResource Card}" Margin="0,0,0,22">
+      <StackPanel>
         <TextBlock Text="Connection history" Style="{StaticResource H2}" />
         <TextBlock x:Name="LogsText" Margin="0,6,0,6" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,14" FontSize="13" LineHeight="20" TextWrapping="Wrap"

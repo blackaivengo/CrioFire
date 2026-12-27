@@ -29,6 +29,13 @@ OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Spamhaus DROP
+
+The optional threat blocklist uses the Don't Route Or Peer (DROP) lists by **The Spamhaus Project**,
+(c) The Spamhaus Project SLU. The lists are not part of CrioFire and are not passed on with it: each PC
+downloads them from spamhaus.org, under https://www.spamhaus.org/drop/terms/. CrioFire is not affiliated
+with or endorsed by The Spamhaus Project.
+
 ## Microsoft .NET
 
 The .NET runtime and libraries are included with the self-contained programs under the MIT licence,

@@ -5,6 +5,7 @@ namespace CrioFire.Cli;
 public enum CommandKind
 {
     Help,
+    Blocklist,
     WouldBlock,
     Version,
     Status,
@@ -141,6 +142,10 @@ internal static class CommandLine
                                                Change it: days to keep, MB each log may use,
                                                whether allowed connections are recorded
           criofire logs --clear                Forget every connection in the history
+          criofire blocklist [on|off]         Block known criminal networks (Spamhaus DROP) in every mode;
+                                               off by default, updated once a day
+          criofire blocklist except|unexcept <address,...>
+                                               Keep an address reachable although the list names it
           criofire version [--check]           This version; --check asks GitHub for a newer one
           criofire updates on|off              Look for a newer CrioFire once a day (on by default)
           criofire updates manual|automatic    Install a newer version only when you say so (the default),
@@ -481,6 +486,20 @@ internal static class CommandLine
             case "request" when rest.Length == 2:
                 // Used by the app: one API request, approved by the user (UAC). Not in the usage text.
                 return new Command(CommandKind.Request, AppPath: rest[0], FilePath: rest[1]);
+            case "blocklist":
+                switch (rest.Length == 0 ? "show" : rest[0].ToLowerInvariant())
+                {
+                    case "show" when rest.Length == 0:
+                        return new Command(CommandKind.Blocklist);
+                    case "on" or "off" when rest.Length == 1:
+                        return new Command(CommandKind.Blocklist, UpdateAction: rest[0].ToLowerInvariant());
+                    case "except" or "unexcept" when rest.Length == 2:
+                        return new Command(CommandKind.Blocklist, UpdateAction: rest[0].ToLowerInvariant(), FilePath: rest[1]);
+                    default:
+                        error = "Usage: criofire blocklist [on|off|except <address>|unexcept <address>]";
+                        return new Command(CommandKind.Help);
+                }
+
             case "logs":
                 return ParseLogs(rest, out error);
             case "usage":

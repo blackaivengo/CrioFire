@@ -33,12 +33,13 @@ public partial class SettingsPage : UserControl, IPage
     private IReadOnlyList<ConnectedNetwork>? _networks;
     private LogsInfo? _logs;
     private UpdateState? _update;
+    private BlocklistInfo? _blocklist;
     private bool _loaded;
 
     public async Task LoadAsync()
     {
-        (_backups, _license, _management, _networks, _logs, _update) = await Task.Run(() =>
-            (AppModel.Backups(), AppModel.License(), AppModel.Management(), NetworkList.Current(), AppModel.Logs(), AppModel.UpdateState()));
+        (_backups, _license, _management, _networks, _logs, _update, _blocklist) = await Task.Run(() =>
+            (AppModel.Backups(), AppModel.License(), AppModel.Management(), NetworkList.Current(), AppModel.Logs(), AppModel.UpdateState(), AppModel.Blocklist()));
         _loaded = true;
     }
 
@@ -85,8 +86,10 @@ public partial class SettingsPage : UserControl, IPage
             : L.Current.Name;
         ShowLogs(_loaded ? _logs : AppModel.Logs());
         ShowUpdate(_loaded ? _update : AppModel.UpdateState());
+        ShowBlocklist(_loaded ? _blocklist : AppModel.Blocklist());
         _logs = null;
         _update = null;
+        _blocklist = null;
         _loaded = false;
 
         // The same panic choices as the sidebar, without "remove all rules": nothing here deletes a rule.
@@ -275,6 +278,56 @@ public partial class SettingsPage : UserControl, IPage
 
         Refresh();
     }
+
+    private void ShowBlocklist(BlocklistInfo? list)
+    {
+        var on = list?.Settings.Enabled == true;
+        var culture = CultureInfo.CurrentCulture;
+        BlocklistSwitch.IsChecked = on;
+        BlocklistSwitch.IsEnabled = list is not null;
+        BlocklistText.Text = list is null ? L.T("The CrioFire service is not running, or is too old to have a blocklist.")
+            : !on ? L.T("Off.")
+            : list.State.UpdatedUtc is { } updated && list.State.Ranges > 0
+                ? L.T($"On: {Fmt.Count(list.State.Ranges)} address ranges are blocked. Updated {updated.ToLocalTime().ToString("g", culture)}.")
+            : list.State.Error is null ? L.T("On. The list is being downloaded...") : L.T("On, but there is no list yet.");
+        if (on && list!.State.Error is { } problem)
+        {
+            BlocklistText.Text += " " + L.T($"The last update failed: {problem}");
+        }
+
+        BlocklistExceptionList.ItemsSource = list?.Settings.Exceptions;
+        BlocklistExceptions.Visibility = list?.Settings.Exceptions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void OnBlocklistSwitch(object sender, RoutedEventArgs e)
+    {
+        var on = BlocklistSwitch.IsChecked == true;
+        var changed = _model.ChangeBlocklist(new ApiRequest { Op = ApiOps.SetBlocklist, Enabled = on });
+        ShowBlocklist(await Task.Run(AppModel.Blocklist));   // what is really in force, also when it was not approved
+        for (var i = 0; changed && on && i < 10; i++)
+        {
+            // The service loads the list within seconds: show it when it is there.
+            await Task.Delay(TimeSpan.FromSeconds(2));
+            var list = await Task.Run(AppModel.Blocklist);
+            ShowBlocklist(list);
+            if (list is not { Settings.Enabled: true, State: { Ranges: 0, Error: null } })
+            {
+                break;
+            }
+        }
+    }
+
+    private async void OnBlocklistRemove(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string address })
+        {
+            _model.ChangeBlocklist(new ApiRequest { Op = ApiOps.SetBlocklist, Addresses = address, Action = "remove" });
+            ShowBlocklist(await Task.Run(AppModel.Blocklist));
+        }
+    }
+
+    private void OnBlocklistPage(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo(DropList.Page) { UseShellExecute = true })?.Dispose();
 
     private void ShowUpdate(UpdateState? state)
     {

@@ -371,6 +371,37 @@ static int Run(Backend api, Command command)
             return 0;
         }
 
+        case CommandKind.Blocklist:
+        {
+            var change = command.UpdateAction switch
+            {
+                "on" or "off" => new ApiRequest { Op = ApiOps.SetBlocklist, Enabled = command.UpdateAction == "on" },
+                "except" => new ApiRequest { Op = ApiOps.SetBlocklist, Addresses = command.FilePath, Action = "add" },
+                "unexcept" => new ApiRequest { Op = ApiOps.SetBlocklist, Addresses = command.FilePath, Action = "remove" },
+                _ => new ApiRequest { Op = ApiOps.Blocklist },
+            };
+            if (api.Call(change).Blocklist is not { } list)
+            {
+                return 0;
+            }
+
+            var culture = CultureInfo.CurrentCulture;
+            Console.WriteLine($"Threat blocklist:  {(list.Settings.Enabled ? "on" : "off")}");
+            if (list.Settings.Enabled)
+            {
+                Console.WriteLine($"Blocked now:       {list.State.Ranges.ToString("N0", culture)} address ranges, in every mode");
+                Console.WriteLine($"Last update:       {(list.State.UpdatedUtc is { } updated ? updated.ToLocalTime().ToString("g", culture) : "not yet (takes a few seconds; the criofire service must be running)")}");
+                if (list.State.Error is { } problem)
+                {
+                    Console.WriteLine($"Last try failed:   {problem}");
+                }
+            }
+
+            Console.WriteLine($"Exceptions:        {(list.Settings.Exceptions.Count == 0 ? "none" : string.Join(", ", list.Settings.Exceptions))}");
+            Console.WriteLine($"Source:            {DropList.Source}, by The Spamhaus Project. {list.State.Copyright}");
+            return 0;
+        }
+
         case CommandKind.DataUsed when command.Replace:
             api.Call(new ApiRequest { Op = ApiOps.ResetUsage });
             Console.WriteLine("Data counts cleared (the service starts again from zero within a few seconds).");
@@ -972,7 +1003,10 @@ internal sealed class Backend : IDisposable
             new DataUsageStore(DataUsageStore.DefaultPath),
             new LogSettingsStore(LogSettingsStore.DefaultPath),
             new UpdateStore(UpdateStore.DefaultFolder),
-            new SelfProtection(AppContext.BaseDirectory, AuthenticodeSignatures.Describe));
+            new SelfProtection(AppContext.BaseDirectory, AuthenticodeSignatures.Describe))
+        {
+            Blocklist = new BlocklistStore(BlocklistStore.DefaultFolder),
+        };
         Description = "direct, administrator";
     }
 
