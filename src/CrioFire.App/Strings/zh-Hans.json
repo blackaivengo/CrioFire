@@ -869,5 +869,16 @@
   "On. Addresses blocked now: {0}.": "已开启。目前被阻止的地址：{0}。",
   "{0} failed sign-ins within {1} minutes block an address for {2} hours.": "在 {1} 分钟内登录失败 {0} 次的地址将被阻止 {2} 小时。",
   "Mail server logs found: {0}.": "找到的邮件服务器日志：{0}。",
-  "{0}. Blocked until {1}.": "{0}。阻止至 {1}。"
+  "{0}. Blocked until {1}.": "{0}。阻止至 {1}。",
+  "Logs for other systems": "供其他系统使用的日志",
+  "Sends blocked connections, and who changed CrioFire's rules and settings, to the Windows Event Log or to a syslog server (SIEM).": "将被阻止的连接，以及谁更改了 CrioFire 的规则和设置，发送到 Windows 事件日志或 syslog 服务器（SIEM）。",
+  "Write to the Windows Event Log": "写入 Windows 事件日志",
+  "Syslog server": "syslog 服务器",
+  "Save": "保存",
+  "Its name or address, and the port if it is not the usual one, e.g. siem.example.com:6514. Leave empty for none.": "其名称或地址；如果不是常用端口，请加上端口，例如 siem.example.com:6514。留空表示不使用。",
+  "TLS": "TLS",
+  "Where logs are sent was changed.": "日志的发送位置已更改。",
+  "Could not be sent: {0}": "无法发送：{0}",
+  "Last sent {0}.": "上次发送：{0}。",
+  "Nothing sent yet.": "尚未发送任何内容。"
 }

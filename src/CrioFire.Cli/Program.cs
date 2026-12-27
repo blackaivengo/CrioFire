@@ -410,6 +410,42 @@ static int Run(Backend api, Command command)
             return 0;
         }
 
+        case CommandKind.Changes:
+        {
+            var changes = api.Call(new ApiRequest { Op = ApiOps.Changes, Minutes = (command.OffenderHours ?? 7 * 24) * 60 }).Changes ?? [];
+            foreach (var c in Enumerable.Reverse(changes))
+            {
+                Console.WriteLine($"{c.TimeUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}  {c.User,-24} {c.Via,-13} {c.Text}");
+            }
+
+            Console.WriteLine(changes.Count == 0 ? "No changes in that time." : $"{changes.Count} changes.");
+            return 0;
+        }
+
+        case CommandKind.LogExport:
+        {
+            var info = api.Call(new ApiRequest { Op = ApiOps.LogExport }).LogExport!;
+            if (command.LogExport is { } edit)
+            {
+                info = api.Call(new ApiRequest { Op = ApiOps.SetLogExport, LogExport = edit(info.Settings) }).LogExport!;
+            }
+
+            var to = info.Settings;
+            Console.WriteLine($"Windows Event Log:  {(to.EventLog ? "on (Application log, source criofire)" : "off")}");
+            Console.WriteLine($"Syslog server:      {(to.Host is null ? "none" : $"{to.Host}, port {to.Port}, {to.Protocol}")}");
+            Console.WriteLine($"Blocked connections {(to.Blocked ? "are" : "are not")} sent, changes {(to.Changes ? "are" : "are not")} sent.");
+            if (to.Host is not null)
+            {
+                Console.WriteLine(info.State.Error is { } problem ? $"Last try failed:    {problem}" : $"Last sent:          {(info.State.LastSentUtc is { } sent ? sent.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) : "nothing yet")}");
+                if (info.State.Lost > 0)
+                {
+                    Console.WriteLine($"Lost while the server could not be reached: {info.State.Lost}");
+                }
+            }
+
+            return 0;
+        }
+
         case CommandKind.Offenders:
         {
             var changesSettings = command.UpdateAction is "on" or "off" || command.OffenderFailures is not null || command.OffenderMinutes is not null || command.OffenderHours is not null || command.MailLogs is not null;
@@ -1072,6 +1108,8 @@ internal sealed class Backend : IDisposable
         {
             Blocklist = new BlocklistStore(BlocklistStore.DefaultFolder),
             Offenders = new OffenderStore(OffenderStore.DefaultFolder),
+            Journal = new ChangeJournal(ChangeJournal.DefaultPath),
+            LogExport = new LogExportStore(LogExportStore.DefaultFolder),
         };
         Description = "direct, administrator";
     }

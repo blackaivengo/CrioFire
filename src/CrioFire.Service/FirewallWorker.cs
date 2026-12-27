@@ -10,7 +10,7 @@ namespace CrioFire.Service;
 /// the reason, summed per minute to allowed.log. WFP filters are persistent, so blocking keeps
 /// working even while this service is stopped.
 /// </summary>
-internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, NetEventFeed feed) : BackgroundService
+internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, NetEventFeed feed, SecurityEvents security) : BackgroundService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan Overlap = TimeSpan.FromSeconds(10);
@@ -171,6 +171,7 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                     if (blocked.Count > 0)
                     {
                         log.Append(blocked);
+                        security.Add(blocked);
                         LogBlocked(logger, blocked.Count);
                     }
 
@@ -368,12 +369,14 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                 policies.Save(policy);
                 links.Save(link with { PolicyId = policy.Id, PolicyVersion = policy.Version });
                 LogPolicyApplied(logger, policy.Name, policy.Version, rules);
+                new ChangeJournal(ChangeJournal.DefaultPath).Add(new ChangeEntry(now, "CrioFire Server", "server", "policy", $"The organization's policy {policy.Name}, version {policy.Version}, was applied: {rules} rules."));
             }
             else if (outcome.PolicyId is null && link.PolicyId is not null)
             {
                 ManagedPolicies.Clear(engine, policies, new DomainRuleStore(DomainRuleStore.DefaultPath));
                 links.Save(link with { PolicyId = null, PolicyVersion = 0 });
                 LogPolicyRemoved(logger);
+                new ChangeJournal(ChangeJournal.DefaultPath).Add(new ChangeEntry(now, "CrioFire Server", "server", "policy", "The organization's policy was removed."));
             }
         }
         catch (Exception ex) when (ex is WfpException or ArgumentException or IOException or InvalidOperationException)

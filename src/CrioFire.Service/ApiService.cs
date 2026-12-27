@@ -33,6 +33,9 @@ internal sealed partial class ApiService(ILogger<ApiService> logger, SelfProtect
             {
                 Feed = feed,
                 Installer = installer,
+                Journal = new ChangeJournal(ChangeJournal.DefaultPath),
+                UserName = session => session is { } id && UserSession.Name(id) is { } name ? name : "unknown",
+                LogExport = new LogExportStore(LogExportStore.DefaultFolder),
                 Blocklist = new BlocklistStore(BlocklistStore.DefaultFolder),
                 Offenders = new OffenderStore(OffenderStore.DefaultFolder),
             });

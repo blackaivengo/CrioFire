@@ -869,5 +869,16 @@
   "On. Addresses blocked now: {0}.": "Bật. Địa chỉ đang bị chặn: {0}.",
   "{0} failed sign-ins within {1} minutes block an address for {2} hours.": "{0} lần đăng nhập thất bại trong {1} phút sẽ chặn một địa chỉ trong {2} giờ.",
   "Mail server logs found: {0}.": "Đã tìm thấy nhật ký máy chủ thư: {0}.",
-  "{0}. Blocked until {1}.": "{0}. Bị chặn đến {1}."
+  "{0}. Blocked until {1}.": "{0}. Bị chặn đến {1}.",
+  "Logs for other systems": "Nhật ký cho hệ thống khác",
+  "Sends blocked connections, and who changed CrioFire's rules and settings, to the Windows Event Log or to a syslog server (SIEM).": "Gửi các kết nối bị chặn, và ai đã thay đổi quy tắc và cài đặt của CrioFire, đến Nhật ký sự kiện Windows hoặc máy chủ syslog (SIEM).",
+  "Write to the Windows Event Log": "Ghi vào Nhật ký sự kiện Windows",
+  "Syslog server": "Máy chủ syslog",
+  "Save": "Lưu",
+  "Its name or address, and the port if it is not the usual one, e.g. siem.example.com:6514. Leave empty for none.": "Tên hoặc địa chỉ, và cổng nếu không phải cổng thông thường, ví dụ siem.example.com:6514. Để trống nếu không dùng.",
+  "TLS": "TLS",
+  "Where logs are sent was changed.": "Đã thay đổi nơi gửi nhật ký.",
+  "Could not be sent: {0}": "Không thể gửi: {0}",
+  "Last sent {0}.": "Gửi lần cuối {0}.",
+  "Nothing sent yet.": "Chưa gửi gì."
 }

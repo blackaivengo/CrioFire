@@ -869,5 +869,16 @@
   "On. Addresses blocked now: {0}.": "مفعّلة. العناوين المحظورة الآن: {0}.",
   "{0} failed sign-ins within {1} minutes block an address for {2} hours.": "يؤدي {0} من محاولات تسجيل الدخول الفاشلة خلال {1} دقيقة إلى حظر العنوان لمدة {2} ساعة.",
   "Mail server logs found: {0}.": "سجلات خوادم البريد التي عُثر عليها: {0}.",
-  "{0}. Blocked until {1}.": "{0}. محظور حتى {1}."
+  "{0}. Blocked until {1}.": "{0}. محظور حتى {1}.",
+  "Logs for other systems": "سجلات للأنظمة الأخرى",
+  "Sends blocked connections, and who changed CrioFire's rules and settings, to the Windows Event Log or to a syslog server (SIEM).": "يرسل الاتصالات المحظورة، ومَن غيّر قواعد CrioFire وإعداداته، إلى سجل أحداث Windows أو إلى خادم syslog (SIEM).",
+  "Write to the Windows Event Log": "الكتابة في سجل أحداث Windows",
+  "Syslog server": "خادم syslog",
+  "Save": "حفظ",
+  "Its name or address, and the port if it is not the usual one, e.g. siem.example.com:6514. Leave empty for none.": "اسمه أو عنوانه، والمنفذ إن لم يكن المعتاد، مثل siem.example.com:6514. اتركه فارغًا لعدم الاستخدام.",
+  "TLS": "TLS",
+  "Where logs are sent was changed.": "تم تغيير وجهة إرسال السجلات.",
+  "Could not be sent: {0}": "تعذّر الإرسال: {0}",
+  "Last sent {0}.": "آخر إرسال {0}.",
+  "Nothing sent yet.": "لم يُرسل شيء بعد."
 }

@@ -869,5 +869,16 @@
   "On. Addresses blocked now: {0}.": "آن۔ ابھی بلاک ایڈریس: {0}۔",
   "{0} failed sign-ins within {1} minutes block an address for {2} hours.": "{1} منٹ میں {0} ناکام سائن ان ہونے پر ایڈریس {2} گھنٹے کے لیے بلاک ہو جاتا ہے۔",
   "Mail server logs found: {0}.": "ملے ہوئے میل سرور لاگز: {0}۔",
-  "{0}. Blocked until {1}.": "{0}۔ {1} تک بلاک۔"
+  "{0}. Blocked until {1}.": "{0}۔ {1} تک بلاک۔",
+  "Logs for other systems": "دوسرے سسٹمز کے لیے لاگز",
+  "Sends blocked connections, and who changed CrioFire's rules and settings, to the Windows Event Log or to a syslog server (SIEM).": "بلاک شدہ کنکشن، اور CrioFire کے اصول اور ترتیبات کس نے بدلیں، یہ Windows ایونٹ لاگ یا syslog سرور (SIEM) کو بھیجتا ہے۔",
+  "Write to the Windows Event Log": "Windows ایونٹ لاگ میں لکھیں",
+  "Syslog server": "syslog سرور",
+  "Save": "محفوظ کریں",
+  "Its name or address, and the port if it is not the usual one, e.g. siem.example.com:6514. Leave empty for none.": "اس کا نام یا ایڈریس، اور معمول کی پورٹ نہ ہو تو پورٹ بھی، مثلاً siem.example.com:6514۔ کوئی نہیں تو خالی چھوڑیں۔",
+  "TLS": "TLS",
+  "Where logs are sent was changed.": "لاگز بھیجنے کی جگہ بدل دی گئی۔",
+  "Could not be sent: {0}": "بھیجا نہیں جا سکا: {0}",
+  "Last sent {0}.": "آخری بار {0} کو بھیجا گیا۔",
+  "Nothing sent yet.": "ابھی تک کچھ نہیں بھیجا گیا۔"
 }

@@ -7,6 +7,8 @@ public enum CommandKind
     Help,
     Blocklist,
     Offenders,
+    Changes,
+    LogExport,
     WouldBlock,
     Version,
     Status,
@@ -98,7 +100,8 @@ public sealed record Command(
     int? OffenderFailures = null,
     int? OffenderMinutes = null,
     int? OffenderHours = null,
-    string? MailLogs = null);
+    string? MailLogs = null,
+    Func<LogExportSettings, LogExportSettings>? LogExport = null);
 
 /// <summary>Parses criofire.exe arguments. Pure logic, no Windows calls, so it is unit-tested.</summary>
 internal static class CommandLine
@@ -164,6 +167,11 @@ internal static class CommandLine
           criofire offenders --mail-logs <folder>|default
                                                Where the mail server's logs are, if they were moved
           criofire offenders unblock <address>
+          criofire changes [--days <n>]        Who changed CrioFire's rules and settings, and when
+          criofire siem [--event-log on|off] [--syslog <server[:port]>|off] [--protocol udp|tcp|tls]
+                        [--blocked on|off] [--changes on|off]
+                                               Send blocked connections and changes to the Windows Event
+                                               Log or a syslog server; 'criofire siem off' ends it
           criofire version [--check]           This version; --check asks GitHub for a newer one
           criofire updates on|off              Look for a newer CrioFire once a day (on by default)
           criofire updates manual|automatic    Install a newer version only when you say so (the default),
@@ -273,6 +281,56 @@ internal static class CommandLine
                 error = "Usage: criofire blocklist [on|off [drop|feodo] | add <https address|file> [--in] | remove <list> | except|unexcept <address>]";
                 return new Command(CommandKind.Help);
         }
+    }
+
+    private static Command ParseSiem(string[] rest, out string? error)
+    {
+        error = null;
+        if (rest.Length == 0)
+        {
+            return new Command(CommandKind.LogExport);
+        }
+
+        if (rest is [var only] && only.Equals("off", StringComparison.OrdinalIgnoreCase))
+        {
+            return new Command(CommandKind.LogExport, LogExport: _ => new LogExportSettings());
+        }
+
+        Func<LogExportSettings, LogExportSettings> change = s => s;
+        var protocol = "udp";
+        for (var i = 0; i + 1 < rest.Length; i += 2)
+        {
+            if (rest[i].Equals("--protocol", StringComparison.OrdinalIgnoreCase))
+            {
+                protocol = rest[i + 1].ToLowerInvariant();
+            }
+        }
+
+        for (var i = 0; i < rest.Length; i += 2)
+        {
+            var value = i + 1 < rest.Length ? rest[i + 1] : string.Empty;
+            bool? on = value.ToLowerInvariant() switch { "on" => true, "off" => false, _ => null };
+            var before = change;
+            Func<LogExportSettings, LogExportSettings>? next = rest[i].ToLowerInvariant() switch
+            {
+                "--event-log" when on is { } b => s => before(s) with { EventLog = b },
+                "--blocked" when on is { } b => s => before(s) with { Blocked = b },
+                "--changes" when on is { } b => s => before(s) with { Changes = b },
+                "--syslog" when on == false => s => before(s) with { Host = null },
+                "--syslog" when LogExportSettings.TryParseServer(value, protocol, out var host, out var port) => s => before(s) with { Host = host, Port = port, Protocol = protocol },
+                "--protocol" when protocol is "udp" or "tcp" or "tls" => s => before(s) with { Protocol = protocol },
+                _ => null,
+            };
+            if (next is null)
+            {
+                error = "Usage: criofire siem [off] [--event-log on|off] [--syslog <server[:port]>|off] [--protocol udp|tcp|tls] [--blocked on|off] [--changes on|off]";
+                return new Command(CommandKind.Help);
+            }
+
+            change = next;
+        }
+
+        return new Command(CommandKind.LogExport, LogExport: change);
     }
 
     private static Command ParseOffenders(string[] rest, out string? error)
@@ -560,6 +618,17 @@ internal static class CommandLine
                 return new Command(CommandKind.Request, AppPath: rest[0], FilePath: rest[1]);
             case "blocklist":
                 return ParseBlocklist(rest, out error);
+            case "changes":
+                if (rest.Length == 0 || (rest.Length == 2 && rest[0].Equals("--days", StringComparison.OrdinalIgnoreCase)
+                    && int.TryParse(rest[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var changeDays) && changeDays is > 0 and <= 3650))
+                {
+                    return new Command(CommandKind.Changes, OffenderHours: rest.Length == 0 ? null : 24 * int.Parse(rest[1], System.Globalization.CultureInfo.InvariantCulture));
+                }
+
+                error = "Usage: criofire changes [--days <n>]";
+                return new Command(CommandKind.Help);
+            case "siem":
+                return ParseSiem(rest, out error);
             case "offenders":
                 return ParseOffenders(rest, out error);
             case "logs":

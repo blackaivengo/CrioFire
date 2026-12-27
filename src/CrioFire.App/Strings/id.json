@@ -869,5 +869,16 @@
   "On. Addresses blocked now: {0}.": "Aktif. Alamat yang diblokir sekarang: {0}.",
   "{0} failed sign-ins within {1} minutes block an address for {2} hours.": "{0} kegagalan masuk dalam {1} menit memblokir alamat selama {2} jam.",
   "Mail server logs found: {0}.": "Log server email yang ditemukan: {0}.",
-  "{0}. Blocked until {1}.": "{0}. Diblokir sampai {1}."
+  "{0}. Blocked until {1}.": "{0}. Diblokir sampai {1}.",
+  "Logs for other systems": "Log untuk sistem lain",
+  "Sends blocked connections, and who changed CrioFire's rules and settings, to the Windows Event Log or to a syslog server (SIEM).": "Mengirim koneksi yang diblokir, dan siapa yang mengubah aturan dan pengaturan CrioFire, ke Log Peristiwa Windows atau ke server syslog (SIEM).",
+  "Write to the Windows Event Log": "Tulis ke Log Peristiwa Windows",
+  "Syslog server": "Server syslog",
+  "Save": "Simpan",
+  "Its name or address, and the port if it is not the usual one, e.g. siem.example.com:6514. Leave empty for none.": "Nama atau alamatnya, dan port jika bukan yang biasa, mis. siem.example.com:6514. Kosongkan jika tidak ada.",
+  "TLS": "TLS",
+  "Where logs are sent was changed.": "Tujuan pengiriman log telah diubah.",
+  "Could not be sent: {0}": "Tidak dapat dikirim: {0}",
+  "Last sent {0}.": "Terakhir dikirim {0}.",
+  "Nothing sent yet.": "Belum ada yang dikirim."
 }

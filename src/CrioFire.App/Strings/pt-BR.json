@@ -869,5 +869,16 @@
   "On. Addresses blocked now: {0}.": "Ativada. Endereços bloqueados agora: {0}.",
   "{0} failed sign-ins within {1} minutes block an address for {2} hours.": "{0} falhas de entrada em {1} minutos bloqueiam um endereço por {2} horas.",
   "Mail server logs found: {0}.": "Logs de servidores de e-mail encontrados: {0}.",
-  "{0}. Blocked until {1}.": "{0}. Bloqueado até {1}."
+  "{0}. Blocked until {1}.": "{0}. Bloqueado até {1}.",
+  "Logs for other systems": "Logs para outros sistemas",
+  "Sends blocked connections, and who changed CrioFire's rules and settings, to the Windows Event Log or to a syslog server (SIEM).": "Envia as conexões bloqueadas, e quem alterou as regras e configurações do CrioFire, ao Log de Eventos do Windows ou a um servidor syslog (SIEM).",
+  "Write to the Windows Event Log": "Gravar no Log de Eventos do Windows",
+  "Syslog server": "Servidor syslog",
+  "Save": "Salvar",
+  "Its name or address, and the port if it is not the usual one, e.g. siem.example.com:6514. Leave empty for none.": "O nome ou endereço, e a porta se não for a usual, p. ex. siem.example.com:6514. Deixe vazio para nenhum.",
+  "TLS": "TLS",
+  "Where logs are sent was changed.": "O destino dos logs foi alterado.",
+  "Could not be sent: {0}": "Não foi possível enviar: {0}",
+  "Last sent {0}.": "Último envio: {0}.",
+  "Nothing sent yet.": "Nada enviado ainda."
 }

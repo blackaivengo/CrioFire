@@ -843,6 +843,12 @@ internal sealed class AppModel
 
     public Task<bool> ChangeBlocklistAsync(ApiRequest request) => ChangeAsync(request, L.T("The threat blocklists were changed."));
 
+    /// <summary>Where logs are sent; null when the service is not running (or too old).</summary>
+    public static LogExportInfo? LogExport() => Service.Call(new ApiRequest { Op = ApiOps.LogExport }, out _)?.LogExport;
+
+    public Task<bool> ChangeLogExportAsync(LogExportSettings settings) =>
+        ChangeAsync(new ApiRequest { Op = ApiOps.SetLogExport, LogExport = settings }, L.T("Where logs are sent was changed."));
+
     public Task<bool> ChangeOffendersAsync(ApiRequest request) => ChangeAsync(request, L.T("Attack protection was changed."));
 
     /// <summary>Off the UI thread: Windows' approval prompt can stay open for a while.</summary>

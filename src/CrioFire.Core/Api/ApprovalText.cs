@@ -66,6 +66,9 @@ public static class ApprovalText
             ApiOps.SetOffenders => request.Addresses is not null ? $"Let {Clip(request.Addresses)} connect again although it kept failing to sign in."
                 : (request.OffenderSettings?.Enabled ?? request.Enabled) == false ? "Turn attack protection OFF: addresses that keep failing to sign in are no longer blocked."
                 : "Block addresses that keep failing to sign in to this PC.",
+            ApiOps.SetLogExport => request.LogExport is { Any: true } to
+                ? $"Send {(to.Blocked ? "blocked connections" : string.Empty)}{(to is { Blocked: true, Changes: true } ? " and " : string.Empty)}{(to.Changes ? "changes" : string.Empty)} to {(to.EventLog ? "the Windows Event Log" : string.Empty)}{(to is { EventLog: true, Host: not null } ? " and " : string.Empty)}{(to.Host is null ? string.Empty : $"the syslog server {Clip(to.Host)}, port {to.Port}")}."
+                : "Stop sending blocked connections and changes to other logs.",
             ApiOps.StopService => "Stop the CrioFire service.",
             ApiOps.Unlock => $"Let the CrioFire app change rules WITHOUT asking for {Math.Clamp(request.ExpiresMinutes ?? ApiHandler.DefaultUnlockMinutes, 1, ApiHandler.MaxUnlockMinutes)} minutes. During that time a program that steers the app could change them too.",
             _ => $"Carry out '{Clip(request.Op)}'.",

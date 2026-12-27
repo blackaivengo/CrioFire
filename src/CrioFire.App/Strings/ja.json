@@ -869,5 +869,16 @@
   "On. Addresses blocked now: {0}.": "オン。現在ブロックしているアドレス: {0}。",
   "{0} failed sign-ins within {1} minutes block an address for {2} hours.": "{1} 分以内に {0} 回サインインに失敗したアドレスを {2} 時間ブロックします。",
   "Mail server logs found: {0}.": "見つかったメール サーバーのログ: {0}。",
-  "{0}. Blocked until {1}.": "{0}。{1} までブロック。"
+  "{0}. Blocked until {1}.": "{0}。{1} までブロック。",
+  "Logs for other systems": "ほかのシステム向けのログ",
+  "Sends blocked connections, and who changed CrioFire's rules and settings, to the Windows Event Log or to a syslog server (SIEM).": "ブロックした接続と、CrioFire のルールや設定を変更した人の記録を、Windows イベント ログまたは syslog サーバー (SIEM) に送信します。",
+  "Write to the Windows Event Log": "Windows イベント ログに書き込む",
+  "Syslog server": "syslog サーバー",
+  "Save": "保存",
+  "Its name or address, and the port if it is not the usual one, e.g. siem.example.com:6514. Leave empty for none.": "名前またはアドレス。通常と異なる場合はポートも指定します (例: siem.example.com:6514)。使わない場合は空のままにします。",
+  "TLS": "TLS",
+  "Where logs are sent was changed.": "ログの送信先を変更しました。",
+  "Could not be sent: {0}": "送信できませんでした: {0}",
+  "Last sent {0}.": "前回の送信: {0}。",
+  "Nothing sent yet.": "まだ何も送信していません。"
 }

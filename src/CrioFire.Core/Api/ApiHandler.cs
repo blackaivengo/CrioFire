@@ -28,6 +28,9 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     /// <summary>The threat blocklists' settings; null where not used (tests).</summary>
     public BlocklistStore? Blocklist { get; init; }
 
+    /// <summary>Where events are sent; null where not used (tests).</summary>
+    public LogExportStore? LogExport { get; init; }
+
     /// <summary>Attack protection's settings; null where not used (tests).</summary>
     public OffenderStore? Offenders { get; init; }
 
@@ -56,6 +59,12 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
 
     [ThreadStatic]
     private static uint? _session;
+
+    /// <summary>Where changes are recorded; null: nowhere (tests).</summary>
+    public ChangeJournal? Journal { get; init; }
+
+    /// <summary>Whom to name in the journal, for a client in a Windows session (null: this process).</summary>
+    public Func<uint?, string> UserName { get; init; } = _ => $"{Environment.UserDomainName}\\{Environment.UserName}";
 
     /// <summary>For the service: <paramref name="session"/> is the Windows session the client runs in.</summary>
     public ApiResponse Handle(ApiRequest request, ClientRights rights, uint? session)
@@ -139,6 +148,18 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     public ApiResponse Handle(ApiRequest request, ClientRights rights)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var response = Answer(request, rights);
+        if (response.Ok && Journal is not null
+            && ChangeJournal.For(request, UserName(_session), _session is null ? "command line" : rights == ClientRights.Administrator ? "administrator" : "app", DateTime.UtcNow) is { } change)
+        {
+            Journal.Add(change);
+        }
+
+        return response;
+    }
+
+    private ApiResponse Answer(ApiRequest request, ClientRights rights)
+    {
         if (request.Op == ApiOps.Lock)
         {
             // Asking again is always safe, so the app may do it; other programs have no say in it.
@@ -252,6 +273,38 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                 return updates is null
                     ? ApiResponse.Failure("The update check needs the criofire service.")
                     : Update(request, updates);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
+            {
+                return ApiResponse.Failure(ex.Message);
+            }
+        }
+
+        if (request.Op == ApiOps.Changes)
+        {
+            // Names people: not for every program that runs on the PC.
+            return rights == ClientRights.ReadOnly ? ApiResponse.Failure("Not allowed: the list of changes needs the CrioFire app or an administrator prompt.")
+                : Journal is null ? ApiResponse.Failure("Changes are not recorded here.")
+                : new ApiResponse { Ok = true, Changes = [.. Journal.Read(DateTime.UtcNow.AddMinutes(-(request.Minutes ?? 7 * 24 * 60)))] };
+        }
+
+        if (request.Op is ApiOps.LogExport or ApiOps.SetLogExport)
+        {
+            if (rights != ClientRights.Administrator && request.Op == ApiOps.SetLogExport)
+            {
+                // Where a record of this PC's connections is sent is the administrator's decision, with tamper protection off too.
+                return ApiResponse.Failure("Sending logs elsewhere needs administrator approval.", ApiOps.ApprovalRequired);
+            }
+
+            try
+            {
+                var store = LogExport ?? throw new InvalidOperationException("Sending logs needs the criofire service.");
+                if (request.Op == ApiOps.SetLogExport)
+                {
+                    store.Save(request.LogExport ?? throw new ArgumentException("Give the settings."));
+                }
+
+                return new ApiResponse { Ok = true, LogExport = store.Info() };
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
             {

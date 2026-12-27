@@ -81,6 +81,15 @@ public static class ApiOps
     /// </summary>
     public const string SetBlocklist = "setBlocklist";
 
+    /// <summary>Who changed what in the last minutes (7 days without a number).</summary>
+    public const string Changes = "changes";
+
+    /// <summary>Where blocked connections and changes are sent (Event Log, syslog), and how that goes.</summary>
+    public const string LogExport = "logExport";
+
+    /// <summary>Changes that (logExport); administrators only.</summary>
+    public const string SetLogExport = "setLogExport";
+
     /// <summary>Attack protection: its settings and the addresses blocked now.</summary>
     public const string Offenders = "offenders";
 
@@ -96,7 +105,7 @@ public static class ApiOps
     /// <summary>Operations that change the firewall and need an authorized client.</summary>
     public static bool IsWrite(string op) =>
         op is SetRule or RemoveRules or RemoveFilter or SetMode or Panic or AddNetRule or SetServiceRule or RemoveServiceRules or SetAutoRule or Trust or ImportRules or RestoreBackup or SetProtection or SetLicense
-            or SetDomainRule or RemoveDomainRule or SetLogs or ClearLogs or SetUpdateCheck or SetUpdateMode or InstallUpdate or SetBlocklist or SetOffenders or Unlock;
+            or SetDomainRule or RemoveDomainRule or SetLogs or ClearLogs or SetUpdateCheck or SetUpdateMode or InstallUpdate or SetBlocklist or SetOffenders or SetLogExport or Unlock;
 
     /// <summary>The error code when a change needs administrator approval (tamper protection, or the setting itself).</summary>
     public const string ApprovalRequired = "approval-required";
@@ -225,6 +234,9 @@ public sealed record ApiRequest
     /// <summary>importRules: the rules to import.</summary>
     public RuleSet? RuleSet { get; init; }
 
+    /// <summary>setLogExport: the new settings.</summary>
+    public LogExportSettings? LogExport { get; init; }
+
     /// <summary>setOffenders: the new settings.</summary>
     public OffenderSettings? OffenderSettings { get; init; }
 
@@ -342,6 +354,12 @@ public sealed record ApiResponse
 
     /// <summary>blocklist, setBlocklist: the threat blocklists.</summary>
     public BlocklistInfo? Blocklist { get; init; }
+
+    /// <summary>changes: latest first.</summary>
+    public List<ChangeEntry>? Changes { get; init; }
+
+    /// <summary>logExport, setLogExport.</summary>
+    public LogExportInfo? LogExport { get; init; }
 
     /// <summary>offenders, setOffenders: attack protection.</summary>
     public OffenderInfo? Offenders { get; init; }

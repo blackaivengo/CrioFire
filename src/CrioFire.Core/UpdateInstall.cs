@@ -557,11 +557,44 @@ internal static partial class MsiFile
 }
 
 /// <summary>Starts a program on a signed-in user's desktop, as that user (only SYSTEM can).</summary>
-internal static partial class UserSession
+public static partial class UserSession
 {
+    /// <summary>DOMAIN\name of the person signed in to a session; null when nobody is.</summary>
+    public static string? Name(uint session)
+    {
+        const int userName = 5, domainName = 7;
+        return OperatingSystem.IsWindows() && Query(session, userName) is { Length: > 0 } user ? $"{Query(session, domainName)}\\{user}" : null;
+    }
+
+    private static string? Query(uint session, int what)
+    {
+        if (!WTSQuerySessionInformation(0, session, what, out var text, out _))
+        {
+            return null;
+        }
+
+        try
+        {
+            return Marshal.PtrToStringUni(text);
+        }
+        finally
+        {
+            WTSFreeMemory(text);
+        }
+    }
+
+    [LibraryImport("wtsapi32.dll", EntryPoint = "WTSQuerySessionInformationW", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool WTSQuerySessionInformation(nint server, uint session, int what, out nint text, out uint bytes);
+
+    [LibraryImport("wtsapi32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static partial void WTSFreeMemory(nint memory);
+
     private const uint CreateUnicodeEnvironment = 0x400;
 
-    public static unsafe bool Start(uint session, string program, string commandLine)
+    internal static unsafe bool Start(uint session, string program, string commandLine)
     {
         if (!OperatingSystem.IsWindows() || !File.Exists(program) || !WTSQueryUserToken(session, out var token))
         {

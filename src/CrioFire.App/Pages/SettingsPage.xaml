@@ -189,6 +189,30 @@
 
     <ContentControl Style="{StaticResource Card}" Margin="0,0,0,22">
       <StackPanel>
+        <TextBlock Text="Logs for other systems" Style="{StaticResource H2}" />
+        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,14" FontSize="13" LineHeight="20" TextWrapping="Wrap"
+                   Text="Sends blocked connections, and who changed CrioFire's rules and settings, to the Windows Event Log or to a syslog server (SIEM)." />
+        <CheckBox x:Name="ExportEventLog" Style="{StaticResource Switch}" Click="OnExportEventLog" Margin="0,0,0,14">
+          <TextBlock Text="Write to the Windows Event Log" />
+        </CheckBox>
+        <TextBlock Text="Syslog server" FontSize="13" Margin="0,0,0,6" />
+        <DockPanel Margin="0,0,0,8">
+          <Button DockPanel.Dock="Right" Content="Save" Style="{StaticResource OutlineIceButton}" Margin="10,0,0,0" Click="OnExportSave" />
+          <TextBox x:Name="ExportServer" Style="{StaticResource Field}" ToolTip="Its name or address, and the port if it is not the usual one, e.g. siem.example.com:6514. Leave empty for none." />
+        </DockPanel>
+        <Border Style="{StaticResource SegGroup}" HorizontalAlignment="Left" Margin="0,0,0,8">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="ExportUdp" Content="UDP" Tag="udp" GroupName="ExportProtocol" Style="{StaticResource SegItem}" />
+            <RadioButton x:Name="ExportTcp" Content="TCP" Tag="tcp" GroupName="ExportProtocol" Style="{StaticResource SegItem}" />
+            <RadioButton x:Name="ExportTls" Content="TLS" Tag="tls" GroupName="ExportProtocol" Style="{StaticResource SegItem}" />
+          </StackPanel>
+        </Border>
+        <TextBlock x:Name="ExportText" Style="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" />
+      </StackPanel>
+    </ContentControl>
+
+    <ContentControl Style="{StaticResource Card}" Margin="0,0,0,22">
+      <StackPanel>
         <TextBlock Text="Connection history" Style="{StaticResource H2}" />
         <TextBlock x:Name="LogsText" Margin="0,6,0,6" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,14" FontSize="13" LineHeight="20" TextWrapping="Wrap"

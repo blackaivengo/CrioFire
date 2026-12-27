@@ -230,6 +230,19 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   keep your own fixed address from ever being blocked, add it as an exception first: `criofire
   blocklist except <address>`. Windows records failed sign-ins only when *Audit Logon: Failure* is on:
   the default on Windows Server, not on Windows 10 and 11.
+- **Record of changes**: every change to the rules and settings is kept with who made it and when:
+  `criofire changes`. Clearing the connection history does not touch it.
+- **Logs for a SIEM** (off by default; Settings → Logs for other systems, or `criofire siem`): sends
+  blocked connections, addresses blocked after failed sign-ins, and changes
+  - to the **Windows Event Log** (`--event-log on`): Application log, source `criofire`, event IDs
+    1001 (blocked), 1002 (changed), 1003 (address blocked after failed sign-ins), 1004 (more blocked
+    connections than reported one by one);
+  - to a **syslog server** (`--syslog siem.example.com --protocol tls`): RFC 5424 with the event in
+    ArcSight CEF, over UDP, TCP or TLS (whose certificate this PC must trust). While the server can't
+    be reached the latest 10,000 events are kept, in memory.
+
+  Repeats within 5 seconds are one event with a count. Only an administrator can change this. An
+  administrator of the PC could alter the record on it: send it elsewhere where that matters.
 - **Data used per program**: Connections → *Data used* (or `criofire usage [today|7d|30d]`) shows how
   much each program sent and received today or over the last 7 or 30 days, most first. The service
   reads Windows' own network events (Microsoft-Windows-Kernel-Network: process id and byte count of

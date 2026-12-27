@@ -35,12 +35,13 @@ public partial class SettingsPage : UserControl, IPage
     private UpdateState? _update;
     private BlocklistInfo? _blocklist;
     private OffenderInfo? _offenders;
+    private LogExportInfo? _export;
     private bool _loaded;
 
     public async Task LoadAsync()
     {
-        (_backups, _license, _management, _networks, _logs, _update, _blocklist, _offenders) = await Task.Run(() =>
-            (AppModel.Backups(), AppModel.License(), AppModel.Management(), NetworkList.Current(), AppModel.Logs(), AppModel.UpdateState(), AppModel.Blocklist(), AppModel.Offenders()));
+        (_backups, _license, _management, _networks, _logs, _update, _blocklist, _offenders, _export) = await Task.Run(() =>
+            (AppModel.Backups(), AppModel.License(), AppModel.Management(), NetworkList.Current(), AppModel.Logs(), AppModel.UpdateState(), AppModel.Blocklist(), AppModel.Offenders(), AppModel.LogExport()));
         _loaded = true;
     }
 
@@ -89,10 +90,12 @@ public partial class SettingsPage : UserControl, IPage
         ShowUpdate(_loaded ? _update : AppModel.UpdateState());
         ShowBlocklist(_loaded ? _blocklist : AppModel.Blocklist());
         ShowOffenders(_loaded ? _offenders : AppModel.Offenders());
+        ShowExport(_loaded ? _export : AppModel.LogExport());
         _logs = null;
         _update = null;
         _blocklist = null;
         _offenders = null;
+        _export = null;
         _loaded = false;
 
         // The same panic choices as the sidebar, without "remove all rules": nothing here deletes a rule.
@@ -413,6 +416,55 @@ public partial class SettingsPage : UserControl, IPage
         if (sender is Button { Tag: string address })
         {
             await ChangeOffendersAsync(new ApiRequest { Op = ApiOps.SetOffenders, Addresses = address });
+        }
+    }
+
+    private LogExportSettings _exportSettings = new();
+
+    private void ShowExport(LogExportInfo? info)
+    {
+        var s = _exportSettings = info?.Settings ?? new LogExportSettings();
+        ExportEventLog.IsEnabled = ExportServer.IsEnabled = info is not null;
+        ExportEventLog.IsChecked = s.EventLog;
+        if (!ExportServer.IsKeyboardFocusWithin)
+        {
+            var host = s.Host?.Contains(':', StringComparison.Ordinal) == true ? $"[{s.Host}]" : s.Host;
+            ExportServer.Text = host is null ? string.Empty : s.Port == (s.Protocol == "tls" ? 6514 : 514) ? host : $"{host}:{s.Port}";
+            foreach (var p in new[] { ExportUdp, ExportTcp, ExportTls })
+            {
+                p.IsChecked = (string)p.Tag == s.Protocol;
+            }
+        }
+
+        ExportText.Text = s.Host is null ? string.Empty
+            : info!.State.Error is { } problem ? L.T($"Could not be sent: {problem}")
+            : info.State.LastSentUtc is { } sent ? L.T($"Last sent {sent.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)}.")
+            : L.T("Nothing sent yet.");
+    }
+
+    private async Task ChangeExportAsync(LogExportSettings settings)
+    {
+        await _model.ChangeLogExportAsync(settings);
+        ShowExport(await Task.Run(AppModel.LogExport));
+    }
+
+    private async void OnExportEventLog(object sender, RoutedEventArgs e) =>
+        await ChangeExportAsync(_exportSettings with { EventLog = ExportEventLog.IsChecked == true });
+
+    private async void OnExportSave(object sender, RoutedEventArgs e)
+    {
+        var protocol = new[] { ExportTcp, ExportTls }.FirstOrDefault(p => p.IsChecked == true)?.Tag as string ?? "udp";
+        if (string.IsNullOrWhiteSpace(ExportServer.Text))
+        {
+            await ChangeExportAsync(_exportSettings with { Host = null });
+        }
+        else if (LogExportSettings.TryParseServer(ExportServer.Text, protocol, out var host, out var port))
+        {
+            await ChangeExportAsync(_exportSettings with { Host = host, Port = port, Protocol = protocol });
+        }
+        else
+        {
+            _model.Say(new LogExportSettings(Host: "?").Problem()!);
         }
     }
 

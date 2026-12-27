@@ -9,7 +9,7 @@ namespace CrioFire.Service;
 /// (Windows, Remote Desktop, OpenSSH, SQL Server, Exchange) and the logs of other mail servers, and blocks incoming connections from addresses
 /// that keep failing, for a while. Off by default. Uses its own filtering-engine session.
 /// </summary>
-internal sealed partial class OffenderService(ILogger<OffenderService> logger) : BackgroundService
+internal sealed partial class OffenderService(ILogger<OffenderService> logger, SecurityEvents security) : BackgroundService
 {
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan LogsAgain = TimeSpan.FromMinutes(10);
@@ -58,6 +58,7 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger) :
                     {
                         foreach (var offender in keeper.Tick(failures, DateTime.UtcNow))
                         {
+                            security.Add(offender);
                             LogBlocked(logger, offender.Address, offender.Failures, offender.Reason, offender.UntilUtc.ToLocalTime());
                         }
 

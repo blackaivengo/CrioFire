@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting.WindowsServices;
 // UsageService counts data used per program; UpdateService looks for a newer CrioFire once a day
 // and installs it if the administrator chose that; BlocklistService blocks the addresses on threat
 // blocklists and OffenderService those that keep failing to sign in (both off by default);
+// LogExportService sends blocked connections and changes to the Event Log or a syslog server, if wanted;
 // ProtectionService guards the service itself: its files, its permissions and unexpected stops.
 WfpEngine.BlockLocalByDefault = DiagnosticSwitches.Has(DiagnosticSwitches.BlockLocal);   // normally off: block rules spare connections inside this PC
 var builder = Host.CreateApplicationBuilder(args);
@@ -18,6 +19,7 @@ builder.Services.AddWindowsService(options => options.ServiceName = "criofire");
 builder.Logging.ClearProviders();
 builder.Services.AddSingleton<ILoggerProvider, SafeEventLogProvider>();
 builder.Logging.AddFilter<SafeEventLogProvider>(level => level >= LogLevel.Warning);
+builder.Logging.AddFilter<SafeEventLogProvider>(LogExportService.Category, LogLevel.Information);   // only written when an administrator turned it on
 if (!WindowsServiceHelpers.IsWindowsService())
 {
     builder.Logging.AddConsole();
@@ -26,6 +28,7 @@ if (!WindowsServiceHelpers.IsWindowsService())
 builder.Services.AddSingleton(new SelfProtection(
     AppContext.BaseDirectory, AuthenticodeSignatures.Describe, SelfProtection.DefaultMarkerPath));
 builder.Services.AddSingleton<NetEventFeed>();
+builder.Services.AddSingleton<SecurityEvents>();
 var updates = new UpdateStore(UpdateStore.DefaultFolder);
 builder.Services.AddSingleton(updates);
 builder.Services.AddSingleton(new UpdateInstaller(updates, new WindowsUpdateSystem(), UpdateCheck.CurrentVersion));
@@ -37,6 +40,7 @@ builder.Services.AddHostedService<UsageService>();
 builder.Services.AddHostedService<UpdateService>();
 builder.Services.AddHostedService<BlocklistService>();
 builder.Services.AddHostedService<OffenderService>();
+builder.Services.AddHostedService<LogExportService>();
 
 var host = builder.Build();
 

@@ -873,5 +873,16 @@
   "On. Addresses blocked now: {0}.": "Включено. Сейчас заблокировано адресов: {0}.",
   "{0} failed sign-ins within {1} minutes block an address for {2} hours.": "Неудачных входов: {0} за {1} мин. — и адрес блокируется на {2} ч.",
   "Mail server logs found: {0}.": "Найдены журналы почтовых серверов: {0}.",
-  "{0}. Blocked until {1}.": "{0}. Заблокирован до {1}."
+  "{0}. Blocked until {1}.": "{0}. Заблокирован до {1}.",
+  "Logs for other systems": "Журналы для других систем",
+  "Sends blocked connections, and who changed CrioFire's rules and settings, to the Windows Event Log or to a syslog server (SIEM).": "Отправляет заблокированные соединения и сведения о том, кто менял правила и настройки CrioFire, в журнал событий Windows или на сервер syslog (SIEM).",
+  "Write to the Windows Event Log": "Записывать в журнал событий Windows",
+  "Syslog server": "Сервер syslog",
+  "Save": "Сохранить",
+  "Its name or address, and the port if it is not the usual one, e.g. siem.example.com:6514. Leave empty for none.": "Имя или адрес и порт, если он не обычный, например siem.example.com:6514. Оставьте пустым, если сервера нет.",
+  "TLS": "TLS",
+  "Where logs are sent was changed.": "Место отправки журналов изменено.",
+  "Could not be sent: {0}": "Не удалось отправить: {0}",
+  "Last sent {0}.": "Последняя отправка: {0}.",
+  "Nothing sent yet.": "Пока ничего не отправлено."
 }

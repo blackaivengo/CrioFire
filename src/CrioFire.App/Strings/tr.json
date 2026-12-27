@@ -869,5 +869,16 @@
   "On. Addresses blocked now: {0}.": "Açık. Şu anda engellenen adresler: {0}.",
   "{0} failed sign-ins within {1} minutes block an address for {2} hours.": "{1} dakika içinde {0} başarısız oturum açma, adresi {2} saat engeller.",
   "Mail server logs found: {0}.": "Bulunan e-posta sunucusu günlükleri: {0}.",
-  "{0}. Blocked until {1}.": "{0}. {1} tarihine kadar engelli."
+  "{0}. Blocked until {1}.": "{0}. {1} tarihine kadar engelli.",
+  "Logs for other systems": "Diğer sistemler için günlükler",
+  "Sends blocked connections, and who changed CrioFire's rules and settings, to the Windows Event Log or to a syslog server (SIEM).": "Engellenen bağlantıları ve CrioFire kurallarını ve ayarlarını kimin değiştirdiğini Windows Olay Günlüğü'ne veya bir syslog sunucusuna (SIEM) gönderir.",
+  "Write to the Windows Event Log": "Windows Olay Günlüğü'ne yaz",
+  "Syslog server": "Syslog sunucusu",
+  "Save": "Kaydet",
+  "Its name or address, and the port if it is not the usual one, e.g. siem.example.com:6514. Leave empty for none.": "Adı veya adresi ve her zamanki bağlantı noktası değilse bağlantı noktası, örn. siem.example.com:6514. Kullanmamak için boş bırakın.",
+  "TLS": "TLS",
+  "Where logs are sent was changed.": "Günlüklerin gönderildiği yer değiştirildi.",
+  "Could not be sent: {0}": "Gönderilemedi: {0}",
+  "Last sent {0}.": "Son gönderim: {0}.",
+  "Nothing sent yet.": "Henüz bir şey gönderilmedi."
 }

@@ -869,5 +869,16 @@
   "On. Addresses blocked now: {0}.": "켜짐. 지금 차단된 주소: {0}.",
   "{0} failed sign-ins within {1} minutes block an address for {2} hours.": "{1}분 안에 로그인에 {0}번 실패하면 주소를 {2}시간 동안 차단합니다.",
   "Mail server logs found: {0}.": "찾은 메일 서버 로그: {0}.",
-  "{0}. Blocked until {1}.": "{0}. {1}까지 차단됨."
+  "{0}. Blocked until {1}.": "{0}. {1}까지 차단됨.",
+  "Logs for other systems": "다른 시스템용 로그",
+  "Sends blocked connections, and who changed CrioFire's rules and settings, to the Windows Event Log or to a syslog server (SIEM).": "차단된 연결과 CrioFire의 규칙 및 설정을 누가 변경했는지를 Windows 이벤트 로그 또는 syslog 서버(SIEM)로 보냅니다.",
+  "Write to the Windows Event Log": "Windows 이벤트 로그에 기록",
+  "Syslog server": "syslog 서버",
+  "Save": "저장",
+  "Its name or address, and the port if it is not the usual one, e.g. siem.example.com:6514. Leave empty for none.": "이름 또는 주소와, 일반 포트가 아니면 포트를 입력하세요. 예: siem.example.com:6514. 사용하지 않으려면 비워 두세요.",
+  "TLS": "TLS",
+  "Where logs are sent was changed.": "로그를 보내는 곳이 변경되었습니다.",
+  "Could not be sent: {0}": "보낼 수 없습니다: {0}",
+  "Last sent {0}.": "마지막 전송: {0}.",
+  "Nothing sent yet.": "아직 보낸 것이 없습니다."
 }
