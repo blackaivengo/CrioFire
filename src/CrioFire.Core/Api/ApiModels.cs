@@ -21,6 +21,9 @@ public static class ApiOps
     public const string AddNetRule = "addNetRule";
     public const string Allowed = "allowed";
     public const string Traffic = "traffic";
+
+    /// <summary>Connections and attacks of the last minutes (a day unless given) by country, or with a country's two letters as name by address.</summary>
+    public const string Map = "map";
     public const string SetServiceRule = "setServiceRule";
     public const string RemoveServiceRules = "removeServiceRules";
     public const string SetAutoRule = "setAutoRule";
@@ -354,6 +357,9 @@ public sealed record ApiResponse
 
     /// <summary>traffic: one page of grouped blocked and/or allowed connections.</summary>
     public TrafficPage? Traffic { get; init; }
+
+    /// <summary>map: countries, or one country's addresses (the first 500), the most hostile first.</summary>
+    public List<Geo.CountryTraffic>? Map { get; init; }
 
     /// <summary>allowed: connections allowed in the window, grouped.</summary>
     public List<AllowedGroup>? Allowed { get; init; }

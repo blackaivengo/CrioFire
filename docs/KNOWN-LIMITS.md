@@ -33,6 +33,8 @@ has not had an independent security audit. Keep Windows Firewall and your antivi
 
 - **Domain rules** work on the addresses Windows looks up. Other sites on the same address are blocked too,
   and lookups an application makes itself (a browser's secure DNS) are not seen.
+- **Countries on the map** are where an address is registered or hosted. An attacker using a rented server or a
+  VPN shows up there. The table is as old as the release.
 - **Changed programs** are noticed by looking at their files every 2 seconds, not at the moment of the change.
 - **Attack protection** reads failed sign-ins from Windows' and the servers' logs, so an attacker always gets
   a few tries first. Blocking an address, or the network it is in, can also shut out somebody who shares it.

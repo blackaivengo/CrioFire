@@ -229,6 +229,41 @@ public sealed class TrafficIndex : IDisposable
         }
     }
 
+    /// <summary>Connections since a time, added up by remote address.</summary>
+    public List<Geo.CountryTraffic> Remotes(DateTime fromUtc)
+    {
+        var view = Current();
+        var tallies = ArrayPool<Tally>.Shared.Rent(Math.Max(1, view.RowCount));
+        try
+        {
+            Array.Clear(tallies, 0, view.RowCount);
+            AddUp(view.Blocked, fromUtc.Ticks, long.MaxValue, tallies);
+            AddUp(view.Allowed, fromUtc.Ticks, long.MaxValue, tallies);
+            var sums = new Dictionary<int, Geo.CountryTraffic>();
+            for (var i = 0; i < view.RowCount; i++)
+            {
+                var (row, tally) = (view.Rows[i], tallies[i]);
+                if (tally.Count == 0 || row.Remote == 0)
+                {
+                    continue;
+                }
+
+                var (count, incoming) = (tally.Count, view.Texts[row.Direction] == "in");
+                var one = new Geo.CountryTraffic(view.Texts[row.Remote], LastUtc: new DateTime(tally.Last, DateTimeKind.Utc));
+                one = row.Allowed ? (incoming ? one with { AllowedIn = count } : one with { AllowedOut = count })
+                    : incoming ? one with { BlockedIn = count }
+                    : one with { BlockedOut = count, Threats = view.Texts[row.Why] == nameof(FilterKind.Blocklist) ? count : 0 };
+                sums[row.Remote] = sums.TryGetValue(row.Remote, out var sum) ? sum.Plus(one) : one;
+            }
+
+            return [.. sums.Values];
+        }
+        finally
+        {
+            ArrayPool<Tally>.Shared.Return(tallies);
+        }
+    }
+
     /// <summary>The connections since a time, for reports and incidents: blocked ones first, each kind as it was logged.</summary>
     public IEnumerable<LoggedEvent> Events(bool blocked, bool allowed, DateTime fromUtc)
     {

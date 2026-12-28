@@ -41,6 +41,26 @@ public sealed class TrafficIndexTests : IDisposable
     }
 
     [Fact]
+    public void ConnectionsAreAddedUpByAddress()
+    {
+        _blocked.AppendLines(
+        [
+            BlockedLine(_now.AddMinutes(-5), @"C:\Apps\1.exe", "203.0.113.5:4000", "in"),
+            BlockedLine(_now.AddMinutes(-4), @"C:\Apps\2.exe", "203.0.113.5:4001", "in", kind: "Offender"),
+            BlockedLine(_now.AddMinutes(-3), @"C:\Apps\1.exe", "203.0.113.5:443", kind: "Blocklist"),
+            BlockedLine(_now.AddMinutes(-2), @"C:\Apps\1.exe", "[2001:db8::1]:443"),
+            BlockedLine(_now.AddDays(-3), @"C:\Apps\1.exe", "203.0.113.9:443"),
+        ]);
+        Allow(_now.AddMinutes(-1), @"C:\Apps\1.exe", "203.0.113.5", 7);
+        using var index = Index();
+        var remotes = index.Remotes(_now.AddDays(-1)).OrderBy(r => r.Name, StringComparer.Ordinal).ToList();
+        Assert.Equal(["2001:db8::1", "203.0.113.5"], remotes.Select(r => r.Name));
+        Assert.Equal((2, 1, 1, 7, 3), ((int)remotes[1].BlockedIn, (int)remotes[1].BlockedOut, (int)remotes[1].Threats, (int)remotes[1].AllowedOut, (int)remotes[1].Hostile));
+        Assert.Equal(_now.AddMinutes(-1), remotes[1].LastUtc);
+        Assert.Equal((0, 1), ((int)remotes[0].BlockedIn, (int)remotes[0].BlockedOut));
+    }
+
+    [Fact]
     public void EveryQuestionIsAnsweredAsFromTheFiles()
     {
         FillAtRandom(2000);

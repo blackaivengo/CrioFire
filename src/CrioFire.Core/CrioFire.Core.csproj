@@ -13,6 +13,8 @@
     <InternalsVisibleTo Include="CrioFire.Tests" />
     <!-- CrioSoft's public key for checking license keys (see docs/LICENSE-KEYS.md). -->
     <EmbeddedResource Include="LicensePublicKey.pem" LogicalName="CrioFire.Core.LicensePublicKey.pem" />
+    <!-- The Map page: which country an address is in, and the outlines (build/make-geo.py). -->
+    <EmbeddedResource Include="Geo\*.bin" LogicalName="CrioFire.Core.Geo.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

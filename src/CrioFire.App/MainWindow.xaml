@@ -59,6 +59,7 @@
             <RadioButton x:Name="NavRules" Content="Rules" Tag="{StaticResource IconRules}" Style="{StaticResource NavItem}" Checked="OnNav" />
             <RadioButton x:Name="NavConnections" Content="Connections" Tag="{StaticResource IconConnections}" Style="{StaticResource NavItem}" Checked="OnNav" />
             <RadioButton x:Name="NavAddresses" Content="Blocked addresses" Tag="{StaticResource IconBlocked}" Style="{StaticResource NavItem}" Checked="OnNav" />
+            <RadioButton x:Name="NavMap" Content="Map" Tag="{StaticResource IconMap}" Style="{StaticResource NavItem}" Checked="OnNav" />
             <RadioButton x:Name="NavReports" Content="Reports" Tag="{StaticResource IconReports}" Style="{StaticResource NavItem}" Checked="OnNav" />
             <RadioButton x:Name="NavSettings" Content="Settings" Tag="{StaticResource IconSettings}" Style="{StaticResource NavItem}" Checked="OnNav" />
           </StackPanel>

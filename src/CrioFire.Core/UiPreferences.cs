@@ -74,6 +74,13 @@ public sealed class UiPreferences
         set => _values["autostartAsked"] = value ? "true" : "false";
     }
 
+    /// <summary>The country the user said this PC is in, for the map (two letters); null: found by itself.</summary>
+    public string? MapHome
+    {
+        get => Get("mapHome") is { Length: 2 } code ? code : null;
+        set => Set("mapHome", value);
+    }
+
     /// <summary>The newer version whose banner the user closed with "Not now"; it stays hidden until a later one.</summary>
     public string? DismissedUpdate
     {

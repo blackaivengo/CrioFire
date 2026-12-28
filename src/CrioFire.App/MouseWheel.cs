@@ -42,6 +42,11 @@ internal static class MouseWheel
     {
         for (var d = source; d is not null; d = d is Visual or Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
         {
+            if (d is GlobeControl)
+            {
+                return null;   // zooms
+            }
+
             if (d is ScrollViewer { ScrollableHeight: > 0 } view && (up ? view.VerticalOffset > 0 : view.VerticalOffset < view.ScrollableHeight))
             {
                 return view;

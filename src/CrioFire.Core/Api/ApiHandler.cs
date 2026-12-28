@@ -379,7 +379,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             }
         }
 
-        if (request.Op is ApiOps.Report or ApiOps.Allowed or ApiOps.Traffic or ApiOps.Usage or ApiOps.ResetUsage or ApiOps.WouldBlock or ApiOps.Incidents)
+        if (request.Op is ApiOps.Report or ApiOps.Allowed or ApiOps.Traffic or ApiOps.Map or ApiOps.Usage or ApiOps.ResetUsage or ApiOps.WouldBlock or ApiOps.Incidents)
         {
             // Reads the log files, which can take seconds: other clients (the app asks for the
             // status and the rules every 2 seconds) must not wait for it.
@@ -389,6 +389,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                 {
                     ApiOps.Report => Remembered(request, () => Report(request), request.Period is ReportBuilder.Week or ReportBuilder.Month ? TimeSpan.FromMinutes(2) : TimeSpan.FromSeconds(20)),
                     ApiOps.Allowed => Remembered(request, () => Allowed(request)),
+                    ApiOps.Map => Remembered(request, () => Map(request), TimeSpan.FromSeconds(20)),
                     ApiOps.Usage => Usage(request, DateOnly.FromDateTime(DateTime.Now)),
                     ApiOps.ResetUsage => ResetUsage(),
                     ApiOps.WouldBlock => WouldBlock(request),
@@ -831,6 +832,19 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         var (from, to, _) = ReportBuilder.Window(period, now, TimeZoneInfo.Local);
         var events = _index.Events(blocked: true, allowed: true, from - (to - from));   // the period before, for the comparison
         return new ApiResponse { Ok = true, Report = ReportBuilder.Build(events, period, now) };
+    }
+
+    private ApiResponse Map(ApiRequest request)
+    {
+        if (trafficLog is null)
+        {
+            throw new InvalidOperationException("The map needs the criofire service, which keeps the traffic log.");
+        }
+
+        const int most = 500;
+        var from = DateTime.UtcNow.AddMinutes(-Math.Clamp(request.Minutes ?? 1440, 1, 30 * 1440));
+        var country = string.IsNullOrWhiteSpace(request.Name) ? null : request.Name.Trim().ToUpperInvariant();
+        return new ApiResponse { Ok = true, Map = [.. Geo.CountryTraffic.Add(_index.Remotes(from), Offenders?.All() ?? [], from, country).Take(most)] };
     }
 
     private ApiResponse Allowed(ApiRequest request)

@@ -303,6 +303,12 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   that a threat blocklist named stays blocked, also when the list no longer names it (a setting). A
   blocklist's addresses appear once they were stopped, not all of them at once. The list holds up to
   20,000 addresses; beyond that, those not blocked at the moment go first.
+- **Map**: a globe (or a flat map) that shows which countries attacks come from, where allowed connections go to and
+  come from, over the last 24 hours, 7 or 30 days, and what is open now. Countries are ranked by how much is hostile:
+  stopped connections from there, connections to known bad addresses, and failed sign-ins. Click one for its addresses,
+  and right-click those to look into them or block them. Countries are looked up on the PC in a table that comes with
+  CrioFire; no address is sent anywhere. A country is where an address is registered or hosted, not always where the
+  attacker is. IP Geolocation by [DB-IP](https://db-ip.com).
 - **Incidents**: hundreds of blocked connections become a few entries, on the Overview page and with
   `criofire incidents`: a program that tried to reach a known bad address (serious, even once), an
   address that tried many ports, one blocked as a threat that keeps coming back, or a program blocked
@@ -368,7 +374,7 @@ Urdu, German, Japanese, Turkish, Korean, Vietnamese), else English; **Settings â
 another. The command line and the service stay in English. See [docs/TRANSLATING.md](docs/TRANSLATING.md).
 
 Everything works from the keyboard and with screen readers (Narrator, NVDA, JAWS), and a Windows
-contrast theme replaces the app's colors with its own. Ctrl+1 to Ctrl+7 open the pages, F5
+contrast theme replaces the app's colors with its own. Ctrl+1 to Ctrl+8 open the pages, F5
 reloads, Ctrl+F searches. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
 - **Dashboard**: the protection ring and mode (Learning / Ask / Allow-list), blocked connections

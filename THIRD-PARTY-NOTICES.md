@@ -41,6 +41,16 @@ with or endorsed by The Spamhaus Project.
 Another optional blocklist is **Feodo Tracker** by abuse.ch (CC0, https://abuse.ch/terms-of-use/), also
 downloaded by each PC from its publisher.
 
+## DB-IP and Natural Earth
+
+The app's Map page finds the country of an address with the **IP to Country Lite** database by
+[DB-IP](https://db-ip.com), licensed under the Creative Commons Attribution 4.0 International License
+(https://creativecommons.org/licenses/by/4.0/), here converted to a compact form (`build/make-geo.py`).
+IP Geolocation by DB-IP.
+
+The outlines of the countries are from **Natural Earth** (public domain, https://www.naturalearthdata.com), as
+packed by world-atlas (ISC, Copyright 2013-2019 Michael Bostock).
+
 ## Microsoft .NET
 
 The .NET runtime and libraries are included with the self-contained programs under the MIT licence,

@@ -12,7 +12,8 @@ and how to keep it that way.
 | Enter, Space | Press the focused button, or open the focused Dashboard panel or row |
 | Arrow keys | Move within a table, a menu or a set of choices (mode, filters) |
 | Shift+F10 or the Menu key | The right-click menu of the selected row |
-| Ctrl+1 … Ctrl+7 | Dashboard, Activity, Rules, Connections, Blocked addresses, Reports, Settings |
+| Ctrl+1 … Ctrl+8 | Dashboard, Activity, Rules, Connections, Blocked addresses, Map, Reports, Settings |
+| Arrow keys, + and - | On the Map page's globe: turn it, closer, farther. The list next to it has the same countries and numbers |
 | F5 | Reload the open page |
 | Ctrl+F | The search box (Activity, Rules) |
 | Escape | Close a dialog or the durations list of an alert |

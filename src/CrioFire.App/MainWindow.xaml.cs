@@ -127,7 +127,7 @@ public partial class MainWindow : Window
     internal async Task CheckPagesAsync()
     {
         var opened = new HashSet<Type>();
-        foreach (var nav in new[] { NavDashboard, NavActivity, NavRules, NavConnections, NavAddresses, NavReports, NavSettings })
+        foreach (var nav in new[] { NavDashboard, NavActivity, NavRules, NavConnections, NavAddresses, NavMap, NavReports, NavSettings })
         {
             var name = PageOf(nav);
             nav.IsChecked = true;
@@ -155,6 +155,11 @@ public partial class MainWindow : Window
             if (_pages[name] is AddressesPage addresses)
             {
                 addresses.CheckMenu();
+            }
+
+            if (_pages[name] is MapPage map)
+            {
+                map.CheckDrawing();
             }
 
             PageCheck.BuildTemplates((DependencyObject)_pages[name]);
@@ -268,17 +273,17 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Ctrl+1 to Ctrl+7 open the pages in sidebar order, F5 reloads the open page, Ctrl+F goes to
+    /// Ctrl+1 to Ctrl+8 open the pages in sidebar order, F5 reloads the open page, Ctrl+F goes to
     /// its search box (Activity, Rules).
     /// </summary>
     private void OnShortcut(object sender, KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         var modifiers = Keyboard.Modifiers;
-        if (modifiers == ModifierKeys.Control && key is >= Key.D1 and <= Key.D7 or >= Key.NumPad1 and <= Key.NumPad7)
+        if (modifiers == ModifierKeys.Control && key is >= Key.D1 and <= Key.D8 or >= Key.NumPad1 and <= Key.NumPad8)
         {
             var index = key >= Key.NumPad1 ? key - Key.NumPad1 : key - Key.D1;
-            var target = new[] { NavDashboard, NavActivity, NavRules, NavConnections, NavAddresses, NavReports, NavSettings }[index];
+            var target = new[] { NavDashboard, NavActivity, NavRules, NavConnections, NavAddresses, NavMap, NavReports, NavSettings }[index];
             target.IsChecked = true;
             target.Focus();
             e.Handled = true;
@@ -297,7 +302,7 @@ public partial class MainWindow : Window
     /// <summary>The page a sidebar button opens. Not by its text: that is translated.</summary>
     private string PageOf(RadioButton nav) =>
         nav == NavActivity ? "Activity" : nav == NavRules ? "Rules" : nav == NavConnections ? "Connections"
-        : nav == NavAddresses ? "Blocked addresses" : nav == NavReports ? "Reports" : nav == NavSettings ? "Settings" : "Dashboard";
+        : nav == NavAddresses ? "Blocked addresses" : nav == NavMap ? "Map" : nav == NavReports ? "Reports" : nav == NavSettings ? "Settings" : "Dashboard";
 
     private void GoTo(string page)
     {
@@ -307,6 +312,7 @@ public partial class MainWindow : Window
             "Rules" => NavRules,
             "Connections" => NavConnections,
             "Blocked addresses" => NavAddresses,
+            "Map" => NavMap,
             "Reports" => NavReports,
             "Settings" => NavSettings,
             _ => NavDashboard,
@@ -348,6 +354,7 @@ public partial class MainWindow : Window
                     "Rules" => new RulesPage(_model),
                     "Connections" => new ConnectionsPage(_model),
                     "Blocked addresses" => new AddressesPage(_model),
+                    "Map" => new MapPage(_model),
                     "Reports" => new ReportsPage(_model),
                     "Settings" => new SettingsPage(_model),
                     _ => (IPage)new DashboardPage(_model),
