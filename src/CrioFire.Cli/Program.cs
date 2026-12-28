@@ -191,7 +191,7 @@ static int Run(Backend api, Command command)
                 return 1;
             }
 
-            Console.WriteLine($"All {result.Files} files are the installed ones{(result.Signed ? ", and CrioFire's programs carry the publisher's signature" : " (this build is not signed, so signatures were not compared)")}.");
+            Console.WriteLine($"All {result.Files} files are the installed ones{(result.IsSigned ? ", and CrioFire's programs carry the publisher's signature" : " (this build is not signed, so signatures were not compared)")}.");
             return 0;
         }
 

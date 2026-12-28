@@ -453,8 +453,9 @@ public sealed record IntegrityFinding(string Kind, string Path);
 
 /// <param name="State">ok, problems or unchecked (<see cref="IntegrityStates"/>).</param>
 /// <param name="Files">How many files the build's list holds.</param>
-/// <param name="Signed">The install is a signed one, so signatures were compared too.</param>
-public sealed record IntegrityInfo(string State, DateTime CheckedUtc, int Files, List<IntegrityFinding> Findings, bool Signed);
+/// <param name="IsSigned">The install is a signed one, so signatures were compared too.</param>
+public sealed record IntegrityInfo(string State, DateTime CheckedUtc, int Files, List<IntegrityFinding> Findings,
+    [property: JsonPropertyName("signed")] bool IsSigned);
 
 /// <param name="Name">svchost or system.</param>
 /// <param name="Enabled">Switched on (the saved choice).</param>

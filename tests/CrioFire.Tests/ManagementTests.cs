@@ -103,7 +103,7 @@ public sealed class ManagementTests : IDisposable
         audit.Record(Now.AddMinutes(2), null, "Signed out", null, null);
 
         var entries = new AuditLog(_dir).Latest(10);
-        Assert.Equal(new[] { "Signed out", "Signed in", "Created a policy" }, entries.Select(e => e.What).ToArray());
+        Assert.Equal(["Signed out", "Signed in", "Created a policy"], entries.Select(e => e.What));
         Assert.Equal("-", entries[0].Who);
         Assert.False(entries[1].Ok);
         Assert.DoesNotContain('\n', entries[1].Who);   // a name cannot forge a second line

@@ -42,7 +42,7 @@ public sealed class OffenderTests : IDisposable
         Assert.Equal(target, failure?.Target);
     }
 
-    private OffenderKeeper Keeper(OffenderStore store, string exceptions, List<string> blocked) => new(store,
+    private static OffenderKeeper Keeper(OffenderStore store, string exceptions, List<string> blocked) => new(store,
         () => AddressRange.TryParseList(exceptions, out var r, out _) ? r : [],
         (signIns, _) =>
         {
@@ -330,7 +330,7 @@ public sealed class OffenderTests : IDisposable
         Assert.Equal((0, 1), after[^1]);   // blocked by hand: stays
         Assert.Equal(3, again.All().Count);
 
-        AddressRange.TryParse("203.0.113.0/24", out var trusted);
+        Assert.True(AddressRange.TryParse("203.0.113.0/24", out var trusted));
         exceptions.Add(trusted!);
         keeper.Tick(Attack("203.0.113.6"), Now.AddMinutes(1));
         Assert.Equal((1, 0), applied[^1]);

@@ -27,7 +27,8 @@ internal sealed partial class BlocklistService(ILogger<BlocklistService> logger)
                 {
                     if (engine.IsInstalled() && await keeper.TickAsync(DateTime.UtcNow, stoppingToken).ConfigureAwait(false) is { } states)
                     {
-                        LogApplied(logger, states.Values.Sum(s => s.Ranges));
+                        var ranges = states.Values.Sum(s => s.Ranges);
+                        LogApplied(logger, ranges);
                         var problems = string.Join(" ", states.Where(s => s.Value.Error is not null).Select(s => $"{s.Key}: {s.Value.Error}"));
                         if (problems.Length > 0 && problems != reported)
                         {

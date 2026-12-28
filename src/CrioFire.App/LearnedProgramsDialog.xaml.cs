@@ -64,7 +64,7 @@ public partial class LearnedProgramsDialog : Window
 
     internal bool AlsoAllowRunning => AlsoRunning.IsChecked == true;
 
-    private FrameworkElement Row(WouldBlockProgram program)
+    private Border Row(WouldBlockProgram program)
     {
         var body = new StackPanel { Margin = new Thickness(6, 0, 0, 0) };
         body.Children.Add(new TextBlock

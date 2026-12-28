@@ -101,9 +101,9 @@ internal sealed class ColumnSorter<T>
             (null, null) => 0,
             (null, _) => -1,
             (_, null) => 1,
-            (string a, string b) => string.Compare(a, b, StringComparison.CurrentCultureIgnoreCase),
+            (string a, string b) => StringComparer.CurrentCultureIgnoreCase.Compare(a, b),
             (IComparable a, { } b) when a.GetType() == b.GetType() => a.CompareTo(b),
-            ({ } a, { } b) => string.Compare(a.ToString(), b.ToString(), StringComparison.CurrentCultureIgnoreCase),
+            ({ } a, { } b) => StringComparer.CurrentCultureIgnoreCase.Compare(a.ToString(), b.ToString()),
         };
     }
 }

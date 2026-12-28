@@ -45,7 +45,7 @@ public static class AskPreview
             return false;
         }
 
-        IPAddress.TryParse(e.Remote, out var address);
+        var address = IPAddress.TryParse(e.Remote, out var remote) ? remote : null;
         if (address is not null && IPAddress.IsLoopback(address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address))
         {
             return false;

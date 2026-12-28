@@ -40,7 +40,7 @@ public sealed class SelfProtectionTests : IDisposable
         Assert.Equal(IntegrityStates.Ok, result.State);
         Assert.Empty(result.Findings);
         Assert.Equal(5, result.Files);
-        Assert.False(result.Signed);
+        Assert.False(result.IsSigned);
     }
 
     [Fact]
@@ -98,13 +98,13 @@ public sealed class SelfProtectionTests : IDisposable
         // Not signed at all (a build from source): signatures are not compared.
         var result = FileIntegrity.Verify(_folder, manifest, Now, _ => unsigned);
         Assert.Equal(IntegrityStates.Ok, result.State);
-        Assert.False(result.Signed);
+        Assert.False(result.IsSigned);
 
         // Signed: all three CrioFire programs by the same publisher; the runtime is not asked about.
         var asked = new List<string>();
         result = FileIntegrity.Verify(_folder, manifest, Now, p => { asked.Add(Path.GetFileName(p)); return Signed("CrioSoft LLC"); });
         Assert.Equal(IntegrityStates.Ok, result.State);
-        Assert.True(result.Signed);
+        Assert.True(result.IsSigned);
         Assert.DoesNotContain("System.Runtime.dll", asked);
 
         // One of them signed by someone else, one not signed.

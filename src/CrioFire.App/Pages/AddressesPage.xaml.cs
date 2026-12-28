@@ -210,7 +210,7 @@ public partial class AddressesPage : UserControl, IPage
     // ---- actions ----
 
     /// <summary>The right-click menu: for the row under the mouse, or for all selected ones when it is among them.</summary>
-    private void FillMenu(ContextMenu menu, Window owner, IReadOnlyList<AddressRow> rows)
+    private void FillMenu(ContextMenu menu, Window owner, List<AddressRow> rows)
     {
         List<string> addresses = [.. rows.Select(r => r.Address)];
         menu.Items.Add(RowMenu.Heading(rows.Count == 1 ? addresses[0] : L.T($"{rows.Count} selected rows")));
