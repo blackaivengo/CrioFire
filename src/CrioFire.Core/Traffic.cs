@@ -143,7 +143,7 @@ public static class TrafficQuery
         var connections = 0L;
         foreach (var row in rows)
         {
-            if ((filter.IncludeLoopback || filter.Why == "loopback" || !(row.Allowed && row.Why == nameof(AllowReason.Loopback))) && Matches(row, filter, words))
+            if (Shown(row, filter, words, row.Local))
             {
                 found.Add(row);
                 connections += row.Count;
@@ -185,7 +185,12 @@ public static class TrafficQuery
         };
     }
 
-    private static bool Matches(TrafficItem i, TrafficFilter f, string[] words)
+    /// <summary>Is the row one of those the filter asks for? Its times and count do not matter here.</summary>
+    internal static bool Shown(TrafficItem row, TrafficFilter filter, string[] words, string? local) =>
+        (filter.IncludeLoopback || filter.Why == "loopback" || !(row.Allowed && row.Why == nameof(AllowReason.Loopback)))
+        && Matches(row, filter, words, local);
+
+    private static bool Matches(TrafficItem i, TrafficFilter f, string[] words, string? local)
     {
         if (f.Why is { Length: > 0 } group && !InGroup(i, group))
         {
@@ -211,7 +216,7 @@ public static class TrafficQuery
         foreach (var word in words)
         {
             var hit = Has(i.App, word) || Has(i.Service, word) || Has(i.Remote, word) || Has(i.Protocol, word)
-                || Has(i.WhyLabel, word) || Has(i.Local, word) || i.Port.ToString(CultureInfo.InvariantCulture) == word.TrimStart(':');
+                || Has(i.WhyLabel, word) || Has(local, word) || i.Port.ToString(CultureInfo.InvariantCulture) == word.TrimStart(':');
             if (!hit)
             {
                 return false;

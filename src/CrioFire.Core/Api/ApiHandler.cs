@@ -356,7 +356,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                     ApiOps.ResetUsage => ResetUsage(),
                     ApiOps.WouldBlock => WouldBlock(request),
                     ApiOps.Incidents => Remembered(request, () => FindIncidents(request), TimeSpan.FromMinutes(1)),
-                    _ => Traffic(request),   // keeps its own rows, see TrafficViews
+                    _ => Traffic(request),
                 };
             }
             catch (Exception ex) when (ex is WfpException or IOException or InvalidOperationException or ArgumentException or UnauthorizedAccessException)
@@ -663,7 +663,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     // the same question every few seconds; on a quiet PC nothing was written in between, and
     // reading days of history again would only make garbage.
     private readonly Dictionary<string, (string State, DateTime BuiltUtc, ApiResponse Response)> _answers = new(StringComparer.Ordinal);
-    private readonly TrafficViews _views = new();
+    private readonly TrafficIndex _index = new(trafficLog, allowedLog);
 
     /// <param name="reuse">Give the same answer for this long even though the history grew: a report over days hardly changes in a minute, and takes a second to add up.</param>
     private ApiResponse Remembered(ApiRequest request, Func<ApiResponse> build, TimeSpan reuse = default)
@@ -718,7 +718,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         }
 
         var from = DateTime.UtcNow.AddMinutes(-Math.Clamp(request.Minutes ?? 1440, 1, 30 * 1440));
-        return new ApiResponse { Ok = true, Incidents = Incidents.Find(TrafficHistory.Read(trafficLog, from), from) };
+        return new ApiResponse { Ok = true, Incidents = Incidents.Find(_index.Events(blocked: true, allowed: false, from), from) };
     }
 
     private ApiResponse Report(ApiRequest request)
@@ -736,7 +736,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
 
         var now = DateTime.UtcNow;
         var (from, to, _) = ReportBuilder.Window(period, now, TimeZoneInfo.Local);
-        var events = TrafficHistory.Read([trafficLog, allowedLog], from - (to - from));   // the period before, for the comparison
+        var events = _index.Events(blocked: true, allowed: true, from - (to - from));   // the period before, for the comparison
         return new ApiResponse { Ok = true, Report = ReportBuilder.Build(events, period, now) };
     }
 
@@ -748,7 +748,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         }
 
         var minutes = request.Minutes is > 0 and <= 43200 ? request.Minutes.Value : 60;
-        var events = TrafficHistory.Read(allowedLog, DateTime.UtcNow.AddMinutes(-minutes));
+        var events = _index.Events(blocked: false, allowed: true, DateTime.UtcNow.AddMinutes(-minutes));
         return new ApiResponse { Ok = true, Allowed = AllowedGroup.From(events, request.IncludeLoopback == true) };
     }
 
@@ -761,7 +761,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         }
 
         var minutes = request.Minutes is > 0 and <= 43200 ? request.Minutes.Value : 7 * 24 * 60;
-        var events = TrafficHistory.Read(allowedLog, DateTime.UtcNow.AddMinutes(-minutes));
+        var events = _index.Events(blocked: false, allowed: true, DateTime.UtcNow.AddMinutes(-minutes));
         IReadOnlyList<CrioFireFilter> filters;
         string mode;
         lock (_gate)   // only while asking the engine, not while reading a week of history
@@ -794,22 +794,10 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
 
         var minutes = request.Minutes is > 0 and <= 43200 ? request.Minutes.Value : 60;
         var from = DateTime.UtcNow.AddMinutes(-minutes);
-        var logs = new List<TrafficLog?>();
-        if (kind != "allowed")
-        {
-            logs.Add(trafficLog);
-        }
-
-        if (kind != "blocked")
-        {
-            logs.Add(allowedLog);
-        }
-
         var filter = new TrafficFilter(
             kind, from, request.Search, request.Why, request.Direction, request.App, request.Service,
             request.IncludeLoopback == true, request.Sort, request.Offset ?? 0, request.Limit ?? 100);
-        var rows = _views.Rows(kind, minutes, ApiJson.Serialize(request), HistoryState(), () => TrafficQuery.Group(TrafficHistory.Read(logs, from), kind, from));
-        return new ApiResponse { Ok = true, Traffic = TrafficQuery.Page(rows, filter) };
+        return new ApiResponse { Ok = true, Traffic = _index.Page(filter, request.UntilUtc) };
     }
 
     private ApiResponse SetServiceRule(ApiRequest request)
@@ -932,7 +920,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                 }
             }
 
-            _views.Clear();
+            _index.Clear();
             lock (_answers)
             {
                 _answers.Clear();

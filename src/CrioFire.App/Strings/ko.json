@@ -892,5 +892,6 @@
   "{0} kept trying to connect": "{0}: 계속해서 연결을 시도했습니다",
   "{0} was blocked again and again": "{0}: 반복해서 차단되었습니다",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "차단: {0} · 주소: {1} · 포트: {2}",
-  "This page could not be opened: {0}": "이 페이지를 열 수 없습니다: {0}"
+  "This page could not be opened: {0}": "이 페이지를 열 수 없습니다: {0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "광채와 그림자. 자동을 선택하면 앱이 느려지는 환경(원격 데스크톱, 그래픽 카드가 없는 PC)에서는 표시하지 않습니다."
 }

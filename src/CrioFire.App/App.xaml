@@ -8,6 +8,8 @@
         <!-- Index 0 is the theme; ThemeManager swaps it between Dark.xaml and Light.xaml. -->
         <ResourceDictionary Source="Themes/Dark.xaml" />
         <ResourceDictionary Source="Themes/Styles.xaml" />
+        <!-- Index 2 is the glow; ThemeManager swaps it between Glow.xaml and NoGlow.xaml. -->
+        <ResourceDictionary Source="Themes/Glow.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

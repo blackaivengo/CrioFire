@@ -286,6 +286,9 @@ public sealed record ApiRequest
     public int? Offset { get; init; }
 
     public int? Limit { get; init; }
+
+    /// <summary>traffic: leaves out what came later, so the next page continues the first one.</summary>
+    public DateTime? UntilUtc { get; init; }
 }
 
 /// <summary>A domain rule as the app and command line show it.</summary>

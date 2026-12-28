@@ -82,11 +82,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="ContentControl">
           <Grid>
-            <Border Margin="26,36,26,-12" CornerRadius="20" Background="{TemplateBinding Tag}" IsHitTestVisible="False">
-              <Border.Effect>
-                <BlurEffect Radius="40" />
-              </Border.Effect>
-            </Border>
+            <Border Margin="26,36,26,-12" CornerRadius="20" Background="{TemplateBinding Tag}" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" Effect="{DynamicResource Blur40}" />
             <Border CornerRadius="16" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
               <ContentPresenter />
             </Border>
@@ -110,11 +106,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="ContentControl">
           <Grid>
-            <Border Margin="40,40,40,-16" CornerRadius="24" Background="{DynamicResource VioletGlowBrush}" IsHitTestVisible="False">
-              <Border.Effect>
-                <BlurEffect Radius="56" />
-              </Border.Effect>
-            </Border>
+            <Border Margin="40,40,40,-16" CornerRadius="24" Background="{DynamicResource VioletGlowBrush}" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" Effect="{DynamicResource Blur56}" />
             <Border CornerRadius="20" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}" ClipToBounds="True">
               <ContentPresenter />
             </Border>
@@ -143,11 +135,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
           <Grid>
-            <Border x:Name="glow" CornerRadius="10" Margin="12,8" Background="{DynamicResource IceGlowBrush}" Opacity="0" IsHitTestVisible="False">
-              <Border.Effect>
-                <BlurEffect Radius="20" />
-              </Border.Effect>
-            </Border>
+            <Border x:Name="glow" CornerRadius="10" Margin="12,8" Background="{DynamicResource IceGlowBrush}" Opacity="0" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" Effect="{DynamicResource Blur20}" />
             <Border x:Name="bd" CornerRadius="10" Background="Transparent" Padding="14,11">
               <StackPanel Orientation="Horizontal">
                 <Viewbox Width="18" Height="18">
@@ -200,11 +188,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
           <Grid>
-            <Border x:Name="glow" CornerRadius="9" Margin="6,10,6,-4" Background="{TemplateBinding Background}" Opacity="0" IsHitTestVisible="False">
-              <Border.Effect>
-                <BlurEffect Radius="14" />
-              </Border.Effect>
-            </Border>
+            <Border x:Name="glow" CornerRadius="9" Margin="6,10,6,-4" Background="{TemplateBinding Background}" Opacity="0" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" Effect="{DynamicResource Blur14}" />
             <Border x:Name="bd" CornerRadius="9" Background="Transparent" Padding="{TemplateBinding Padding}" MinHeight="{TemplateBinding MinHeight}"
                     BorderBrush="Transparent" BorderThickness="1" TextElement.Foreground="{DynamicResource NavTextBrush}">
               <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
@@ -288,11 +272,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Grid x:Name="root">
-            <Border CornerRadius="10" Margin="8,12,8,-4" Background="{TemplateBinding Background}" Opacity="0.5" IsHitTestVisible="False">
-              <Border.Effect>
-                <BlurEffect Radius="16" />
-              </Border.Effect>
-            </Border>
+            <Border CornerRadius="10" Margin="8,12,8,-4" Background="{TemplateBinding Background}" Opacity="0.5" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" Effect="{DynamicResource Blur16}" />
             <Border x:Name="bd" CornerRadius="10" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" MinHeight="{TemplateBinding MinHeight}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -383,11 +363,7 @@
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Grid VerticalAlignment="Top" Margin="0,1,0,0">
-              <Border x:Name="glow" CornerRadius="12" Margin="4,8,4,-4" Background="{DynamicResource IceGlowBrush}" Opacity="0" IsHitTestVisible="False">
-                <Border.Effect>
-                  <BlurEffect Radius="12" />
-                </Border.Effect>
-              </Border>
+              <Border x:Name="glow" CornerRadius="12" Margin="4,8,4,-4" Background="{DynamicResource IceGlowBrush}" Opacity="0" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" Effect="{DynamicResource Blur12}" />
               <Border x:Name="track" Width="46" Height="26" CornerRadius="13" Background="{DynamicResource TrackBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                 <Ellipse x:Name="thumb" Width="18" Height="18" Margin="3,0" HorizontalAlignment="Left" Fill="{DynamicResource Text2Brush}" />
               </Border>
@@ -588,10 +564,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="ContextMenu">
           <Border Background="{DynamicResource CardSolidBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
-                  CornerRadius="10" Padding="4" Margin="0,0,10,10" MinWidth="220">
-            <Border.Effect>
-              <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.35" />
-            </Border.Effect>
+                  CornerRadius="10" Padding="4" Margin="0,0,10,10" MinWidth="220" Effect="{DynamicResource ShadowMenu}">
             <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
           </Border>
         </ControlTemplate>

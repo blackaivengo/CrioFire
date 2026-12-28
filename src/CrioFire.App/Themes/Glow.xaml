@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Glow and soft shadows. ThemeManager uses NoGlow.xaml instead where drawing them is slow. -->
+  <Visibility x:Key="GlowVisibility">Visible</Visibility>
+  <BlurEffect x:Key="Blur12" Radius="12" />
+  <BlurEffect x:Key="Blur14" Radius="14" />
+  <BlurEffect x:Key="Blur16" Radius="16" />
+  <BlurEffect x:Key="Blur20" Radius="20" />
+  <BlurEffect x:Key="Blur22" Radius="22" />
+  <BlurEffect x:Key="Blur40" Radius="40" />
+  <BlurEffect x:Key="Blur44" Radius="44" />
+  <BlurEffect x:Key="Blur56" Radius="56" />
+  <DropShadowEffect x:Key="ShadowMessage" BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.35" />
+  <DropShadowEffect x:Key="ShadowMenu" BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.35" />
+  <DropShadowEffect x:Key="GlowRing" Color="#B9A8FF" BlurRadius="20" ShadowDepth="0" Opacity="0.6" />
+  <DropShadowEffect x:Key="GlowDonut" Color="#FF4A32" BlurRadius="14" ShadowDepth="0" Opacity="0.45" />
+</ResourceDictionary>

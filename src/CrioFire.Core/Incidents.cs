@@ -127,7 +127,7 @@ public static class Incidents
                 burst.Remotes[remote.Address] = burst.Remotes.GetValueOrDefault(remote.Address) + 1;
             }
 
-            var port = inbound ? PortOf(e.Local) : remote.Port;
+            var port = inbound ? e.LocalPort ?? PortOf(e.Local) : e.RemotePort ?? remote.Port;
             if (port > 0 && burst.Ports.Count < MostCounted)
             {
                 burst.Ports.Add(port);

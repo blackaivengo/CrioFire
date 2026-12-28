@@ -8,9 +8,9 @@
   <Grid ClipToBounds="True">
     <!-- Ambient ice and fire light behind the glass panels. -->
     <Ellipse Width="780" Height="780" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-230,-300,0,0"
-             Fill="{DynamicResource BlobIceBrush}" IsHitTestVisible="False" />
+             Fill="{DynamicResource BlobIceBrush}" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" />
     <Ellipse Width="840" Height="840" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-280,-340"
-             Fill="{DynamicResource BlobFireBrush}" IsHitTestVisible="False" />
+             Fill="{DynamicResource BlobFireBrush}" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" />
 
     <Grid>
       <Grid.ColumnDefinitions>
@@ -195,10 +195,7 @@
         <!-- Messages ("Allowed Chat.exe.", service errors) slide in at the bottom. -->
         <Border x:Name="MessageBar" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,22"
                 CornerRadius="12" Padding="18,11" Background="{DynamicResource CardSolidBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
-                Visibility="Collapsed" MaxWidth="720">
-          <Border.Effect>
-            <DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.35" />
-          </Border.Effect>
+                Visibility="Collapsed" MaxWidth="720" Effect="{DynamicResource ShadowMessage}">
           <TextBlock x:Name="MessageText" FontSize="13" TextWrapping="Wrap" />
         </Border>
       </Grid>

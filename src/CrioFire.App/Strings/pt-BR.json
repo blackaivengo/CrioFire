@@ -892,5 +892,6 @@
   "{0} kept trying to connect": "{0} tentou se conectar várias vezes",
   "{0} was blocked again and again": "{0} foi bloqueado várias vezes",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "Bloqueadas: {0} · Endereços: {1} · Portas: {2}",
-  "This page could not be opened: {0}": "Não foi possível abrir esta página: {0}"
+  "This page could not be opened: {0}": "Não foi possível abrir esta página: {0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "Brilho e sombras. Automático os omite onde deixam o app lento: pela Área de Trabalho Remota e em PCs sem placa de vídeo."
 }

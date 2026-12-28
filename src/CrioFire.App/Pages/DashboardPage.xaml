@@ -25,10 +25,7 @@
         </Grid.ColumnDefinitions>
         <Grid Width="168" Height="168" Margin="0,0,32,0">
           <Ellipse Margin="6" Stroke="{DynamicResource TrackBrush}" StrokeThickness="12" />
-          <Path x:Name="Ring" Stroke="{StaticResource BrandDiagonalBrush}" StrokeThickness="12" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
-            <Path.Effect>
-              <DropShadowEffect Color="#B9A8FF" BlurRadius="20" ShadowDepth="0" Opacity="0.6" />
-            </Path.Effect>
+          <Path x:Name="Ring" Stroke="{StaticResource BrandDiagonalBrush}" StrokeThickness="12" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Effect="{DynamicResource GlowRing}">
           </Path>
           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
             <Viewbox Width="30" Height="30">

@@ -27,6 +27,11 @@ public sealed record LoggedEvent(
 {
     /// <summary>Stopped by the mode's catch-all block (the program had no rule) rather than by a rule.</summary>
     public bool ByMode => Kind == nameof(FilterKind.DefaultBlock);
+
+    /// <summary>Blocked connections from <see cref="TrafficIndex"/>: the ports, with <see cref="Remote"/> then the address alone.</summary>
+    public int? RemotePort { get; init; }
+
+    public int? LocalPort { get; init; }
 }
 
 /// <summary>Reads blocked.log and blocked.1.log back. Tolerates partial and malformed lines.</summary>
@@ -165,6 +170,20 @@ public static class TrafficHistory
         return made;
     }
 
+    /// <summary>
+    /// The whole lines of a file from where the stream stands, each with the position after it; null
+    /// for a damaged line. A last line still being written is left for the next time.
+    /// </summary>
+    internal static IEnumerable<(LoggedEvent? Event, long Next)> ReadWhole(Stream stream, long position, Dictionary<string, string> pool)
+    {
+        var lines = new LineReader(stream);
+        while (lines.Next() && lines.Whole)
+        {
+            position += lines.Taken;
+            yield return (Parse(lines.Line, pool), position);
+        }
+    }
+
     /// <summary>Events at or after <paramref name="fromUtc"/> from several logs (e.g. blocked and allowed).</summary>
     public static IEnumerable<LoggedEvent> Read(IEnumerable<TrafficLog?> logs, DateTime fromUtc)
     {
@@ -251,6 +270,12 @@ public static class TrafficHistory
 
         public ReadOnlySpan<byte> Line => _buffer.AsSpan(_lineStart, _lineLength);
 
+        /// <summary>The line had its line break.</summary>
+        public bool Whole { get; private set; }
+
+        /// <summary>Bytes the line took in the file.</summary>
+        public int Taken { get; private set; }
+
         public bool Next()
         {
             var searched = 0;
@@ -297,6 +322,7 @@ public static class TrafficHistory
             _lineStart = _start;
             _lineLength = length > 0 && _buffer[_start + length - 1] == (byte)'\r' ? length - 1 : length;
             _start += length + skip;
+            (Whole, Taken) = (skip > 0, length + skip);
         }
     }
 
@@ -562,10 +588,9 @@ public static class ReportBuilder
             programs.TryGetValue(app, out var p);
             programs[app] = (p.Count + 1, p.ByRule + (e.ByMode ? 0 : 1), time > p.Last ? time : p.Last);
 
-            if (e.Remote is not null && IPEndPoint.TryParse(e.Remote, out var remote))
+            if (e.Remote is not null && Endpoint(e) is { } end)
             {
-                var key = (remote.Address.ToString(), remote.Port);
-                destinations[key] = destinations.GetValueOrDefault(key) + 1;
+                destinations[end] = destinations.GetValueOrDefault(end) + 1;
             }
         }
 
@@ -682,6 +707,10 @@ public static class ReportBuilder
             Last = time > Last ? time : Last;
         }
     }
+
+    private static (string, int)? Endpoint(LoggedEvent e) =>
+        e.RemotePort is { } port ? (e.Remote!, port)
+            : IPEndPoint.TryParse(e.Remote!, out var remote) ? (remote.Address.ToString(), remote.Port) : null;
 
     private static int BucketIndex(List<DateTime> starts, DateTime time)
     {

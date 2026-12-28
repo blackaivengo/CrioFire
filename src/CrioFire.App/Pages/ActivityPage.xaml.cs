@@ -21,6 +21,7 @@ public partial class ActivityPage : UserControl, IPage
     private readonly AppModel _model;
     private readonly DispatcherTimer _searchDelay = new() { Interval = TimeSpan.FromMilliseconds(350) };
     private int _offset;
+    private DateTime? _firstPageUtc;   // when page 1 was read: the next pages continue it, whatever came in since
     private string? _app;
     private string? _service;
     private bool _quiet;
@@ -80,9 +81,15 @@ public partial class ActivityPage : UserControl, IPage
         _loaded = await Task.Run(() => Read(request));
     }
 
-    private static (ApiRequest Request, TrafficPage? Page, string? Error) Read(ApiRequest request)
+    private (ApiRequest Request, TrafficPage? Page, string? Error) Read(ApiRequest request)
     {
+        var asked = DateTime.UtcNow;
         var page = Service.Call(request, out var error)?.Traffic;
+        if (request.Offset == 0)
+        {
+            _firstPageUtc = asked;
+        }
+
         return (request, page, error);
     }
 
@@ -195,6 +202,7 @@ public partial class ActivityPage : UserControl, IPage
             IncludeLoopback = LocalSwitch.IsChecked == true,
             Sort = SortCount.IsChecked == true ? "count" : "recent",
             Offset = _offset,
+            UntilUtc = _offset == 0 ? null : _firstPageUtc,
             Limit = PageSize,
         };
     }

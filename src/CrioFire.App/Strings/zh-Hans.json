@@ -892,5 +892,6 @@
   "{0} kept trying to connect": "{0} 不断尝试连接",
   "{0} was blocked again and again": "{0} 被反复阻止",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "已阻止：{0} · 地址：{1} · 端口：{2}",
-  "This page could not be opened: {0}": "无法打开此页面：{0}"
+  "This page could not be opened: {0}": "无法打开此页面：{0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "光晕和阴影。选择“自动”时，会在它们导致应用变慢的情况下省略：通过远程桌面使用时，以及在没有显卡的电脑上。"
 }

@@ -892,5 +892,6 @@
   "{0} kept trying to connect": "{0} terus mencoba terhubung",
   "{0} was blocked again and again": "{0} diblokir berulang kali",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "Diblokir: {0} · Alamat: {1} · Port: {2}",
-  "This page could not be opened: {0}": "Halaman ini tidak dapat dibuka: {0}"
+  "This page could not be opened: {0}": "Halaman ini tidak dapat dibuka: {0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "Cahaya dan bayangan. Otomatis menghilangkannya jika membuat aplikasi lambat: melalui Desktop Jarak Jauh dan di PC tanpa kartu grafis."
 }

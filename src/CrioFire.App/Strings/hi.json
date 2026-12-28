@@ -892,5 +892,6 @@
   "{0} kept trying to connect": "{0} बार-बार कनेक्ट करने की कोशिश करता रहा",
   "{0} was blocked again and again": "{0} को बार-बार ब्लॉक किया गया",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "ब्लॉक किए गए: {0} · पते: {1} · पोर्ट: {2}",
-  "This page could not be opened: {0}": "यह पेज नहीं खोला जा सका: {0}"
+  "This page could not be opened: {0}": "यह पेज नहीं खोला जा सका: {0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "चमक और परछाइयाँ। स्वचालित में इन्हें वहाँ हटा दिया जाता है जहाँ ये ऐप को धीमा करती हैं: रिमोट डेस्कटॉप पर और बिना ग्राफ़िक्स कार्ड वाले PC पर।"
 }

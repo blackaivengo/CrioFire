@@ -892,5 +892,6 @@
   "{0} kept trying to connect": "{0} বারবার সংযোগের চেষ্টা করেছে",
   "{0} was blocked again and again": "{0} বারবার ব্লক করা হয়েছে",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "ব্লক করা: {0} · ঠিকানা: {1} · পোর্ট: {2}",
-  "This page could not be opened: {0}": "এই পৃষ্ঠাটি খোলা যায়নি: {0}"
+  "This page could not be opened: {0}": "এই পৃষ্ঠাটি খোলা যায়নি: {0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "আভা ও ছায়া। স্বয়ংক্রিয় থাকলে যেখানে এগুলো অ্যাপকে ধীর করে সেখানে বাদ দেওয়া হয়: রিমোট ডেস্কটপে এবং গ্রাফিক্স কার্ড ছাড়া PC-তে।"
 }

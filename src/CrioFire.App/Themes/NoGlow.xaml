@@ -1,0 +1,9 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Without a graphics card, or over Remote Desktop, Windows draws on the processor. A blur is then
+    calculated again for every change near it, which makes the whole app slow. The effects are not
+    defined here, so nothing has one, and the panels that only exist to be blurred are left out.
+  -->
+  <Visibility x:Key="GlowVisibility">Collapsed</Visibility>
+</ResourceDictionary>

@@ -6,11 +6,7 @@
         Topmost="True" ShowInTaskbar="True" WindowStartupLocation="Manual" ShowActivated="False"
         FontFamily="{StaticResource BodyFont}" Foreground="{DynamicResource TextBrush}">
   <Grid Margin="28">
-    <Border Margin="40,50,40,-10" CornerRadius="20" Background="{DynamicResource FireGlowBrush}" IsHitTestVisible="False">
-      <Border.Effect>
-        <BlurEffect Radius="44" />
-      </Border.Effect>
-    </Border>
+    <Border Margin="40,50,40,-10" CornerRadius="20" Background="{DynamicResource FireGlowBrush}" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" Effect="{DynamicResource Blur44}" />
     <Border CornerRadius="16" Background="{DynamicResource CardSolidBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Padding="22,18,22,22">
       <StackPanel>
         <DockPanel Margin="0,0,0,12">
@@ -30,11 +26,7 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Grid Width="48" Height="48" Margin="0,0,14,0" VerticalAlignment="Top">
-            <Border CornerRadius="12" Margin="4,8,4,-2" Background="{DynamicResource FireGlowBrush}" IsHitTestVisible="False">
-              <Border.Effect>
-                <BlurEffect Radius="16" />
-              </Border.Effect>
-            </Border>
+            <Border CornerRadius="12" Margin="4,8,4,-2" Background="{DynamicResource FireGlowBrush}" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" Effect="{DynamicResource Blur16}" />
             <Border CornerRadius="12" Background="{DynamicResource ChipFireBrush}">
               <Viewbox Width="24" Height="24">
                 <Canvas Width="24" Height="24">
@@ -75,11 +67,7 @@
             <Popup x:Name="DurationPopup" PlacementTarget="{Binding ElementName=TimedButton}" Placement="Top" VerticalOffset="-8"
                    AllowsTransparency="True" StaysOpen="True" PopupAnimation="Fade">
               <Grid Margin="14,14,14,20">
-                <Border Margin="10,16,10,-8" CornerRadius="14" Background="{DynamicResource IceGlowBrush}" IsHitTestVisible="False">
-                  <Border.Effect>
-                    <BlurEffect Radius="22" />
-                  </Border.Effect>
-                </Border>
+                <Border Margin="10,16,10,-8" CornerRadius="14" Background="{DynamicResource IceGlowBrush}" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" Effect="{DynamicResource Blur22}" />
                 <Border CornerRadius="12" Background="{DynamicResource CardSolidBrush}" BorderBrush="{DynamicResource OutlineIceBrush}" BorderThickness="1" Padding="6">
                   <StackPanel x:Name="DurationPanel" MinWidth="150" />
                 </Border>

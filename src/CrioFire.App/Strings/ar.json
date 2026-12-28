@@ -892,5 +892,6 @@
   "{0} kept trying to connect": "واصل {0} محاولة الاتصال",
   "{0} was blocked again and again": "تم حظر {0} مرارًا",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "المحظورة: {0} · العناوين: {1} · المنافذ: {2}",
-  "This page could not be opened: {0}": "تعذّر فتح هذه الصفحة: {0}"
+  "This page could not be opened: {0}": "تعذّر فتح هذه الصفحة: {0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "التوهج والظلال. يزيلها الوضع التلقائي حيث تُبطئ التطبيق: عبر سطح المكتب البعيد وعلى أجهزة الكمبيوتر بدون بطاقة رسومات."
 }

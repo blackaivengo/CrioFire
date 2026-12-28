@@ -189,10 +189,7 @@
             <StackPanel Orientation="Horizontal">
               <Grid Width="132" Height="132">
                 <Ellipse Margin="6" Stroke="{DynamicResource IceBrush}" StrokeThickness="16" />
-                <Path x:Name="DonutArc" Stroke="{DynamicResource FireBrush}" StrokeThickness="16">
-                  <Path.Effect>
-                    <DropShadowEffect Color="#FF4A32" BlurRadius="14" ShadowDepth="0" Opacity="0.45" />
-                  </Path.Effect>
+                <Path x:Name="DonutArc" Stroke="{DynamicResource FireBrush}" StrokeThickness="16" Effect="{DynamicResource GlowDonut}">
                 </Path>
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                   <TextBlock x:Name="OutShare" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" />

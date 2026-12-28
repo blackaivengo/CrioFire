@@ -892,5 +892,6 @@
   "{0} kept trying to connect": "{0} liên tục cố kết nối",
   "{0} was blocked again and again": "{0} bị chặn nhiều lần",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "Đã chặn: {0} · Địa chỉ: {1} · Cổng: {2}",
-  "This page could not be opened: {0}": "Không thể mở trang này: {0}"
+  "This page could not be opened: {0}": "Không thể mở trang này: {0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "Hiệu ứng phát sáng và đổ bóng. Tự động sẽ bỏ chúng ở nơi làm ứng dụng chậm: qua Remote Desktop và trên PC không có card đồ họa."
 }

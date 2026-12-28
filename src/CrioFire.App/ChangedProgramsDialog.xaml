@@ -5,11 +5,7 @@
         ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         FontFamily="{StaticResource BodyFont}" Foreground="{DynamicResource TextBrush}">
   <Grid Margin="28">
-    <Border Margin="40,50,40,-10" CornerRadius="20" Background="{DynamicResource FireGlowBrush}" IsHitTestVisible="False">
-      <Border.Effect>
-        <BlurEffect Radius="44" />
-      </Border.Effect>
-    </Border>
+    <Border Margin="40,50,40,-10" CornerRadius="20" Background="{DynamicResource FireGlowBrush}" IsHitTestVisible="False" Visibility="{DynamicResource GlowVisibility}" Effect="{DynamicResource Blur44}" />
     <Border CornerRadius="16" Background="{DynamicResource CardSolidBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Padding="28,24">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top">

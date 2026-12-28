@@ -896,5 +896,6 @@
   "{0} kept trying to connect": "{0}: многократные попытки подключиться",
   "{0} was blocked again and again": "{0}: многократная блокировка",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "Заблокировано: {0} · Адресов: {1} · Портов: {2}",
-  "This page could not be opened: {0}": "Не удалось открыть эту страницу: {0}"
+  "This page could not be opened: {0}": "Не удалось открыть эту страницу: {0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "Свечение и тени. В режиме «Автоматически» они отключаются там, где замедляют приложение: через удалённый рабочий стол и на компьютерах без видеокарты."
 }

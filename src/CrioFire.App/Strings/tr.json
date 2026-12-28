@@ -892,5 +892,6 @@
   "{0} kept trying to connect": "{0} tekrar tekrar bağlanmaya çalıştı",
   "{0} was blocked again and again": "{0} tekrar tekrar engellendi",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "Engellenen: {0} · Adres: {1} · Bağlantı noktası: {2}",
-  "This page could not be opened: {0}": "Bu sayfa açılamadı: {0}"
+  "This page could not be opened: {0}": "Bu sayfa açılamadı: {0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "Parlama ve gölgeler. Otomatik, uygulamayı yavaşlattıkları yerlerde bunları kaldırır: Uzak Masaüstü üzerinden ve ekran kartı olmayan bilgisayarlarda."
 }

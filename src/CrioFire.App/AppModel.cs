@@ -11,7 +11,14 @@ namespace CrioFire.App;
 /// <summary>Short-lived calls to the criofire service; failures become a message for the user.</summary>
 internal static class Service
 {
+    /// <summary>One request. On the thread that draws the window, the window stays alive while it waits.</summary>
     public static ApiResponse? Call(ApiRequest request, out string? error)
+    {
+        (var response, error) = UiWait.Run(() => (CallNow(request, out var problem), problem));
+        return response;
+    }
+
+    private static ApiResponse? CallNow(ApiRequest request, out string? error)
     {
         try
         {

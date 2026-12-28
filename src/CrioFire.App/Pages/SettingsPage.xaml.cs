@@ -50,6 +50,9 @@ public partial class SettingsPage : UserControl, IPage
         ThemeSystem.IsChecked = ThemeManager.Choice == ThemeManager.System;
         ThemeLight.IsChecked = ThemeManager.Choice == ThemeManager.Light;
         ThemeDark.IsChecked = ThemeManager.Choice == ThemeManager.Dark;
+        GlowAuto.IsChecked = Prefs.Current.Glow == "auto";
+        GlowOn.IsChecked = Prefs.Current.Glow == "on";
+        GlowOff.IsChecked = Prefs.Current.Glow == "off";
         AutostartSwitch.IsChecked = Autostart.IsEnabled;
         CloseToTraySwitch.IsChecked = Prefs.Current.CloseToTray;
 
@@ -118,6 +121,16 @@ public partial class SettingsPage : UserControl, IPage
         if (sender is RadioButton { Tag: string choice })
         {
             ThemeManager.Apply(choice);
+        }
+    }
+
+    private void OnGlow(object sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton { Tag: string choice })
+        {
+            Prefs.Current.Glow = choice;
+            Prefs.Save();
+            ThemeManager.ApplyGlow();
         }
     }
 

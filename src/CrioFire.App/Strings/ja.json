@@ -892,5 +892,6 @@
   "{0} kept trying to connect": "{0} が繰り返し接続を試みました",
   "{0} was blocked again and again": "{0} が繰り返しブロックされました",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "ブロック: {0} · アドレス: {1} · ポート: {2}",
-  "This page could not be opened: {0}": "このページを開けませんでした: {0}"
+  "This page could not be opened: {0}": "このページを開けませんでした: {0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "光彩と影。「自動」では、アプリが遅くなる環境 (リモート デスクトップ経由、グラフィックス カードのない PC) で表示しません。"
 }

@@ -22,6 +22,13 @@ public sealed class UiPreferences
         set => _values["theme"] = value;
     }
 
+    /// <summary>Glow and soft shadows: auto (not where they make drawing slow), on or off.</summary>
+    public string Glow
+    {
+        get => Get("glow") is "on" or "off" ? Get("glow")! : "auto";
+        set => Set("glow", value is "on" or "off" ? value : null);
+    }
+
     /// <summary>The app's language: "system" (follow Windows) or a code from <see cref="Languages"/>.</summary>
     public string Language
     {

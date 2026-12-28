@@ -892,5 +892,6 @@
   "{0} kept trying to connect": "{0} بار بار کنکشن کی کوشش کرتا رہا",
   "{0} was blocked again and again": "{0} کو بار بار بلاک کیا گیا",
   "Blocked: {0} · Addresses: {1} · Ports: {2}": "بلاک شدہ: {0} · ایڈریسز: {1} · پورٹس: {2}",
-  "This page could not be opened: {0}": "یہ صفحہ نہیں کھولا جا سکا: {0}"
+  "This page could not be opened: {0}": "یہ صفحہ نہیں کھولا جا سکا: {0}",
+  "Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card.": "چمک اور سائے۔ خودکار انہیں وہاں ہٹا دیتا ہے جہاں یہ ایپ کو سست کرتے ہیں: ریموٹ ڈیسک ٹاپ پر اور گرافکس کارڈ کے بغیر PC پر۔"
 }

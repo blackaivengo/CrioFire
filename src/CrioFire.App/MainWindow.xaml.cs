@@ -147,8 +147,13 @@ public partial class MainWindow : Window
             }
 
             PageCheck.BuildTemplates((DependencyObject)_pages[name]);
-            UpdateLayout();
-            await Task.Delay(300);   // drawn, with whatever that raises
+            foreach (var glow in new[] { "off", "on", "auto" })
+            {
+                Prefs.Current.Glow = glow;   // not saved
+                ThemeManager.ApplyGlow();
+                UpdateLayout();
+                await Task.Delay(100);   // drawn, with whatever that raises
+            }
         }
     }
 
@@ -539,7 +544,13 @@ public partial class MainWindow : Window
                 panel.Visibility = Visibility.Visible;
                 var spin = new RotateTransform();
                 spinner.RenderTransform = spin;
-                spin.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.9)) { RepeatBehavior = RepeatBehavior.Forever });
+                var turn = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.9)) { RepeatBehavior = RepeatBehavior.Forever };
+                if (!ThemeManager.HasGlow)
+                {
+                    Timeline.SetDesiredFrameRate(turn, 15);   // drawn on the processor, or sent over Remote Desktop
+                }
+
+                spin.BeginAnimation(RotateTransform.AngleProperty, turn);
             }
         }
 

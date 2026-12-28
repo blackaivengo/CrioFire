@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using Microsoft.Win32;
 
 namespace CrioFire.App;
@@ -24,11 +25,17 @@ internal static class ThemeManager
     /// <summary>A Windows contrast theme is on: its colors are used, whatever the choice.</summary>
     public static bool IsHighContrast => SystemParameters.HighContrast;
 
+    /// <summary>Glow and shadows are drawn now.</summary>
+    public static bool HasGlow { get; private set; } = true;
+
     public static event EventHandler? Changed;
 
     public static void Initialize()
     {
         Apply(Prefs.Current.Theme, save: false);
+        ApplyGlow();
+        RenderCapability.TierChanged += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() => ApplyGlow());
+        SystemEvents.SessionSwitch += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() => ApplyGlow());   // Remote Desktop began or ended
         SystemEvents.UserPreferenceChanged += (_, e) =>
         {
             if (Choice == System && e.Category == UserPreferenceCategory.General)
@@ -43,6 +50,25 @@ internal static class ThemeManager
                 Application.Current?.Dispatcher.BeginInvoke(() => Apply(Choice, save: false));
             }
         };
+    }
+
+    /// <summary>
+    /// Leaves glow and shadows out where Windows draws on the processor: without a graphics card
+    /// (most servers), or over Remote Desktop. There they make every change on screen slow.
+    /// </summary>
+    public static void ApplyGlow()
+    {
+        var glow = Prefs.Current.Glow switch
+        {
+            "on" => true,
+            "off" => false,
+            _ => RenderCapability.Tier >> 16 >= 2 && !SystemParameters.IsRemoteSession,
+        };
+        if (glow != HasGlow)
+        {
+            HasGlow = glow;
+            Application.Current.Resources.MergedDictionaries[2] = new ResourceDictionary { Source = new Uri($"pack://application:,,,/Themes/{(glow ? "Glow" : "NoGlow")}.xaml") };
+        }
     }
 
     public static void Toggle() => Apply(IsDark ? Light : Dark);

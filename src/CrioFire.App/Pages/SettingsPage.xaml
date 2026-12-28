@@ -13,6 +13,14 @@
             <RadioButton x:Name="ThemeDark" Content="Dark" Tag="dark" GroupName="Theme" Style="{StaticResource SegItem}" Click="OnTheme" />
           </StackPanel>
         </Border>
+        <TextBlock Text="Glow and shadows. Automatic leaves them out where they make the app slow: over Remote Desktop, and on PCs without a graphics card." Style="{StaticResource Muted}" Margin="0,18,0,10" TextWrapping="Wrap" />
+        <Border Style="{StaticResource SegGroup}" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="GlowAuto" Content="Automatic" Tag="auto" GroupName="Glow" Style="{StaticResource SegItem}" Click="OnGlow" />
+            <RadioButton x:Name="GlowOn" Content="On" Tag="on" GroupName="Glow" Style="{StaticResource SegItem}" Click="OnGlow" />
+            <RadioButton x:Name="GlowOff" Content="Off" Tag="off" GroupName="Glow" Style="{StaticResource SegItem}" Click="OnGlow" />
+          </StackPanel>
+        </Border>
       </StackPanel>
     </ContentControl>
 
