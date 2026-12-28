@@ -29,6 +29,8 @@ every organization under common control with it.
 A subscription per protected computer per year, cheaper per computer in larger tiers, with every
 update and email support included while it runs: US$5.50 per computer per year for up to 99
 computers and US$5.00 from 100, with 40% off the first year for orders placed by June 30, 2027.
+A license does not renew by itself: it ends unless you pay the next invoice. You can cancel your first
+order within 30 days for a full refund. A machine that runs only CrioFire Server needs no license.
 See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md) for prices and terms, or contact
 <support@criosoft.com>.
 

@@ -1,10 +1,6 @@
 # CrioSoft Commercial License Agreement
 
-**CrioFire Private Firewall** · Version 1.0 · Effective [DATE]
-
-> **Draft for review.** This is a working draft prepared for CrioSoft LLC. It is not legal advice and
-> has not been reviewed by a lawyer. Have counsel review it, fill in the bracketed items, and check
-> it against the laws where CrioSoft sells, before offering it to customers.
+**CrioFire Private Firewall** · Version 1.0 · Effective December 28, 2026
 
 ## Who needs this license
 
@@ -13,7 +9,7 @@ environmental organizations, for government institutions, and for small business
 more than three computers in total (see [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md)).
 
 Any other business or commercial use needs this license: one subscription for each computer that
-CrioFire protects, renewed every year.
+CrioFire protects, bought for a year at a time.
 
 | Computers | Price per computer per year | Pilot price, first year |
 | --- | --- | --- |
@@ -33,7 +29,7 @@ Buy or ask about licensing: <support@criosoft.com>.
 
 ## Terms
 
-These terms are an agreement between **CrioSoft LLC**, a [State] limited liability company
+These terms are an agreement between **CrioSoft LLC**, a New York limited liability company
 ("**CrioSoft**"), and the organization that accepts them ("**Customer**"). Customer accepts them by
 signing an Order, by completing an online purchase, or by using the Software under a subscription
 it has paid for. The individual who accepts them for Customer confirms that they have authority to
@@ -41,13 +37,13 @@ do so.
 
 ### 1. Definitions
 
-1.1 **Software** means CrioFire Private Firewall, in object code and source code form, its
+1.1 **Software** means CrioFire Private Firewall, including CrioFire Server, in object code and source code form, its
 documentation, and all updates and new versions CrioSoft makes available to Customer during the
 Subscription Term.
 
 1.2 **Computer** means each physical or virtual machine on which the Software is installed. Each
-virtual machine counts separately. A machine from which the Software has been uninstalled does not
-count.
+virtual machine counts separately. A machine from which the Software has been uninstalled, or that
+runs only CrioFire Server, does not count.
 
 1.3 **Licensed Computers** means the number of Computers stated in the Order.
 
@@ -55,7 +51,7 @@ count.
 has issued or accepted, and that states the Licensed Computers, the Subscription Term and the Fees.
 
 1.5 **Subscription Term** means the period stated in the Order, or twelve months from the start date
-if the Order states none, and each renewal period.
+if the Order states none, and each renewal period under section 6.1.
 
 1.6 **Affiliate** means an organization that controls, is controlled by, or is under common control
 with Customer, where control means owning more than half of the voting interests or having the power
@@ -112,23 +108,25 @@ the excess use began.
 
 ### 5. Fees and payment
 
-5.1 Fees are due in advance for each Subscription Term. Invoiced Fees are due within [thirty (30)]
+5.1 Fees are due in advance for each Subscription Term. Invoiced Fees are due within thirty (30)
 days of the invoice date.
 
 5.2 Fees do not include taxes. Customer pays all sales, use, value-added and similar taxes on the
 Fees, other than taxes on CrioSoft's income.
 
-5.3 CrioSoft may change its prices for a renewal by telling Customer at least [sixty (60)] days
-before the renewal date.
+5.3 CrioSoft may change its prices for a renewal by telling Customer at least sixty (60) days
+before the Subscription Term ends.
 
-5.4 Fees are non-refundable, except as sections 8.2, 9.2 and 11.3 say. [Optional: Within thirty (30)
-days of its first purchase, Customer may cancel and receive a full refund.]
+5.4 Within thirty (30) days of the date of its first Order, Customer may cancel that Order by writing
+to <support@criosoft.com> and receive a full refund of the Fees paid for it. Otherwise Fees are
+non-refundable, except as section 8.2 says or the law requires.
 
 ### 6. Term, renewal and termination
 
-6.1 Each Subscription Term renews automatically for twelve (12) months unless either party tells
-the other at least thirty (30) days before it ends that it will not renew, or the Order says
-otherwise.
+6.1 A Subscription Term does not renew automatically. CrioSoft may send Customer a renewal invoice
+before the term ends. If Customer pays it, the subscription renews for twelve (12) months, or the
+period the invoice states, from the end of the previous term. If Customer does not pay it, the
+subscription ends when the term ends, and Customer owes nothing for the renewal.
 
 6.2 Either party may end this Agreement if the other materially breaches it and does not fix the
 breach within thirty (30) days of written notice.
@@ -137,15 +135,16 @@ breach within thirty (30) days of written notice.
 Customer will then stop using the Software, except to the extent the public license in the
 [LICENSE](LICENSE) file permits.
 
-6.4 Sections 3, 5 (for Fees already due), 8.3, 9, 10, 12 and 13 continue after this Agreement ends.
+6.4 Sections 3, 5 (for Fees already due), 8.3, 8.4, 9, 10, 11 and 12 continue after this Agreement
+ends.
 
 ### 7. Updates and support
 
 7.1 During the Subscription Term, Customer receives every update and new version of the Software
 that CrioSoft releases.
 
-7.2 CrioSoft provides support by [email address] on business days, and aims to respond within [two
-(2)] business days. CrioSoft prioritizes fixes for security vulnerabilities.
+7.2 CrioSoft provides support by email at <support@criosoft.com> on business days, and aims to
+respond within two (2) business days. CrioSoft prioritizes fixes for security vulnerabilities.
 
 7.3 Support does not cover problems caused by changes Customer made to the Software, by use on
 unsupported versions of Windows, or by use against this Agreement.
@@ -191,50 +190,39 @@ obligation.
 10.3 Each party will keep the other's non-public business information it receives under this
 Agreement, including pricing, confidential, and use it only for this Agreement.
 
-### 11. [Optional: Intellectual property claims]
-
-[11.1 CrioSoft will defend Customer against a third-party claim that the unmodified Software, as
-CrioSoft delivered it, infringes that party's copyright or a United States patent, and will pay the
-damages and costs finally awarded or agreed in settlement, if Customer promptly tells CrioSoft about
-the claim, lets CrioSoft control the defense, and cooperates.]
-
-[11.2 This section does not apply to claims caused by changes Customer made, by combining the Software
-with other products, or by use against this Agreement.]
-
-[11.3 If such a claim is made or likely, CrioSoft may get the right for Customer to keep using the
-Software, change it so it no longer infringes, or end the license and refund the Fees paid for the
-remaining Subscription Term. This section states CrioSoft's entire obligation for such claims.]
-
-### 12. Privacy
+### 11. Privacy
 
 The Software runs on Customer's computers and does not send Customer's network traffic, connection
-logs or rules to CrioSoft. If a future version needs to contact CrioSoft, for example to check a
-license or for updates, CrioSoft will describe what it sends in the documentation for that version.
+logs, rules or license key to CrioSoft. It checks GitHub for new versions unless Customer turns that
+off, and can download threat blocklists from their publishers if Customer turns them on. The
+[privacy page](https://www.criofire.com/privacy/) describes what the Software sends and to whom.
 
-### 13. General
+### 12. General
 
-13.1 **Governing law.** The laws of the State of [State], without regard to its conflict-of-laws
-rules, govern this Agreement. The courts in [County, State] have exclusive jurisdiction, except that
-either party may seek urgent relief to protect its intellectual property in any court.
+12.1 **Governing law.** The laws of the State of New York, without regard to its conflict-of-laws
+rules, govern this Agreement. The state and federal courts located in Albany County, New York have
+exclusive jurisdiction, except that either party may seek urgent relief to protect its intellectual
+property in any court.
 
-13.2 **Government users.** The Software is commercial computer software and documentation, provided to
+12.2 **Government users.** The Software is commercial computer software and documentation, provided to
 government users only with the rights in this Agreement (FAR 12.212; DFARS 227.7202).
 
-13.3 **Assignment.** Neither party may assign this Agreement without the other's consent, except to a
+12.3 **Assignment.** Neither party may assign this Agreement without the other's consent, except to a
 successor in a merger, acquisition or sale of substantially all of its relevant business, with
 notice.
 
-13.4 **Notices.** Notices must be in writing and sent to the addresses in the Order, or for CrioSoft to
-[notice email / address]. Email notices are effective when sent.
+12.4 **Notices.** Notices must be in writing and sent to the addresses in the Order, or for CrioSoft to
+<support@criosoft.com> or CrioSoft LLC, 418 Broadway Ste N, Albany, NY 12207, United States. Email
+notices are effective when sent.
 
-13.5 **Force majeure.** Neither party is liable for delay caused by events beyond its reasonable
+12.5 **Force majeure.** Neither party is liable for delay caused by events beyond its reasonable
 control, other than payment obligations.
 
-13.6 **Order of precedence.** If an Order conflicts with these terms, the Order governs for that Order.
+12.6 **Order of precedence.** If an Order conflicts with these terms, the Order governs for that Order.
 Terms in Customer purchase orders or portals do not apply.
 
-13.7 **Entire agreement.** This Agreement and the Orders are the whole agreement about their subject
+12.7 **Entire agreement.** This Agreement and the Orders are the whole agreement about their subject
 and replace earlier discussions. Changes must be in writing and accepted by both parties.
 
-13.8 **Other.** If a part of this Agreement cannot be enforced, the rest remains in effect. Not
+12.8 **Other.** If a part of this Agreement cannot be enforced, the rest remains in effect. Not
 enforcing a right is not a waiver. The parties are independent contractors.

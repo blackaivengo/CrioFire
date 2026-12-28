@@ -23,7 +23,7 @@ projects and no outside contributions, and nothing has been released. So it can 
   computers. Not included: reselling, bundling into products, or managing clients' computers as a
   paid service.
 - **Commercial license:** a yearly subscription per protected computer, with volume tiers, updates
-  and email support (COMMERCIAL-LICENSE.md, a draft for counsel to review).
+  and email support (COMMERCIAL-LICENSE.md).
 - **Contributions:** a Contributor License Agreement (CLA.md) so CrioSoft can offer contributed code
   under both licenses.
 
