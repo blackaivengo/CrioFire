@@ -64,6 +64,18 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
                     }
 
                     RemoteDesktop.Default.Watch(settings.Enabled && settings.For(Defense.All.First(d => d.Name == RemoteDesktop.Name)).On ? settings.PortsOfRemoteDesktop() : []);
+                    if (RemoteDesktop.Default.Knocking)
+                    {
+                        try
+                        {
+                            RemoteDesktop.Default.Established(ConnectionTable.Read());
+                        }
+                        catch (System.ComponentModel.Win32Exception ex)
+                        {
+                            LogUnreadable(logger, ex);   // the next round reads it again
+                        }
+                    }
+
                     failures.AddRange(RemoteDesktop.Default.Take([.. failures], DateTime.UtcNow, out var signedIn));
                     signedIn.ForEach(keeper.SignedIn);
 
@@ -194,6 +206,10 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
             {
                 RemoteDesktop.Default.SignedIn(address, DateTime.UtcNow);
             }
+            else if (RemoteDesktop.ParseConnection(xml) is { } client)
+            {
+                RemoteDesktop.Default.Accepted(client, DateTime.UtcNow);
+            }
             else if (SignInFailure.Parse(xml) is { } failure)
             {
                 _failures.Writer.TryWrite(failure);
@@ -213,7 +229,7 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
     [LoggerMessage(Level = LogLevel.Warning, Message = "Blocked {Address}: {Failures} failed sign-ins ({Target}). Block number {Times}, {Until}.")]
     private static partial void LogBlocked(ILogger logger, string address, int failures, string target, int times, string until);
 
-    [LoggerMessage(Level = LogLevel.Debug, Message = "An event could not be read.")]
+    [LoggerMessage(Level = LogLevel.Debug, Message = "An event, or the PC's connections, could not be read.")]
     private static partial void LogUnreadable(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Attack protection could not change the firewall.")]

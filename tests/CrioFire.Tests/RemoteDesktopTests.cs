@@ -10,8 +10,17 @@ public class RemoteDesktopTests
 {
     private static readonly DateTime Now = new(2026, 12, 28, 12, 0, 0, DateTimeKind.Utc);
 
+    private static int _client = 40_000;
+
+    /// <summary>A first packet, and the connection that follows when the sender is real.</summary>
+    private static void Connect(RemoteDesktop rdp, AllowedConnection connection)
+    {
+        rdp.Connected(connection);
+        rdp.Established([new LiveConnection(ProtocolType.Tcp, connection.Local!, connection.Remote, "Established", 1, null)]);
+    }
+
     private static AllowedConnection To(int port, string from, double minutesAgo, TrafficDirection direction = TrafficDirection.Inbound, ProtocolType protocol = ProtocolType.Tcp) =>
-        new(Now.AddMinutes(-minutesAgo), "svchost.exe", protocol, new IPEndPoint(IPAddress.Parse("192.168.1.2"), port), new IPEndPoint(IPAddress.Parse(from), 50000), direction, false, 1, null);
+        new(Now.AddMinutes(-minutesAgo), "svchost.exe", protocol, new IPEndPoint(IPAddress.Parse("192.168.1.2"), port), new IPEndPoint(IPAddress.Parse(from), Interlocked.Increment(ref _client)), direction, false, 1, null);
 
     private static RemoteDesktop Watching(params int[] ports)
     {
@@ -26,35 +35,97 @@ public class RemoteDesktopTests
     public void ConnectionsWithoutASignInCount()
     {
         var rdp = Watching(3390);
-        rdp.Connected(To(3390, "203.0.113.5", 5));
-        rdp.Connected(To(3390, "203.0.113.5", 4));
-        rdp.Connected(To(3390, "203.0.113.6", 1));                                    // may still be typing the password
-        rdp.Connected(To(3389, "203.0.113.7", 5));                                    // another port
-        rdp.Connected(To(3390, "192.168.1.9", 5));                                    // the own network
-        rdp.Connected(To(3390, "203.0.113.8", 5, TrafficDirection.Outbound));
-        rdp.Connected(To(3390, "203.0.113.8", 5, protocol: ProtocolType.Udp));
+        Connect(rdp, To(3390, "203.0.113.5", 5));
+        Connect(rdp, To(3390, "203.0.113.5", 4));
+        Connect(rdp, To(3390, "203.0.113.6", 1));                                    // may still be typing the password
+        Connect(rdp, To(3389, "203.0.113.7", 5));                                    // another port
+        Connect(rdp, To(3390, "192.168.1.9", 5));                                    // the own network
+        Connect(rdp, To(3390, "203.0.113.8", 5, TrafficDirection.Outbound));
+        Connect(rdp, To(3390, "203.0.113.8", 5, protocol: ProtocolType.Udp));
         var found = rdp.Take([], Now, out _);
         Assert.Equal(["203.0.113.5", "203.0.113.5"], found.Select(f => f.Address.ToString()));
         Assert.All(found, f => Assert.Equal((RemoteDesktop.Name, true), (f.Target, f.AtUtc < Now)));
         Assert.Contains(Defense.All, d => d.Name == RemoteDesktop.Name);
         Assert.Equal(["203.0.113.6"], Take(rdp, Now.AddMinutes(3)));
         rdp.Watch([]);
-        rdp.Connected(To(3390, "203.0.113.5", 5));
+        Connect(rdp, To(3390, "203.0.113.5", 5));
         Assert.Empty(Take(rdp, Now));
+    }
+
+    [Fact]
+    public void AForgedPacketBlocksNobody()
+    {
+        var rdp = Watching(3390);
+        for (var i = 0; i < 50; i++)
+        {
+            rdp.Connected(To(3390, "203.0.113.5", 0));
+        }
+
+        Assert.True(rdp.Knocking);
+        rdp.Established([new LiveConnection(ProtocolType.Tcp, new IPEndPoint(IPAddress.Parse("192.168.1.2"), 3390), new IPEndPoint(IPAddress.Parse("203.0.113.5"), _client), "SynReceived", 1, null)]);
+        Assert.Empty(Take(rdp, Now));
+        Assert.Empty(Take(rdp, Now.AddMinutes(4)));
+        Assert.False(rdp.Knocking);
+    }
+
+    [Fact]
+    public void ABurstCountsAtOnce()
+    {
+        var rdp = Watching(3390);
+        for (var i = 1; i < RemoteDesktop.Burst; i++)
+        {
+            rdp.Accepted(new IPEndPoint(IPAddress.Parse("203.0.113.5"), i), Now);
+        }
+
+        Assert.Empty(Take(rdp, Now.AddSeconds(2)));
+        rdp.Accepted(new IPEndPoint(IPAddress.Parse("203.0.113.5"), 100), Now);
+        rdp.Accepted(new IPEndPoint(IPAddress.Parse("203.0.113.6"), 100), Now);
+        Assert.Equal(RemoteDesktop.Burst, Take(rdp, Now.AddSeconds(4)).Count);
+        Assert.Empty(Take(rdp, Now.AddSeconds(6)));                                    // each one once
+        Assert.Equal(["203.0.113.6"], Take(rdp, Now.AddMinutes(4)));
+    }
+
+    [Fact]
+    public void AConnectionReportedTwiceCountsOnce()
+    {
+        var rdp = Watching(3390);
+        var connection = To(3390, "203.0.113.5", 0);
+        rdp.Accepted(connection.Remote!, Now);
+        Connect(rdp, connection);
+        rdp.Accepted(new IPEndPoint(connection.Remote!.Address.MapToIPv6(), connection.Remote.Port), Now);
+        Assert.Single(Take(rdp, Now.AddMinutes(4)));
+        rdp.Watch([]);
+        rdp.Accepted(connection.Remote, Now);
+        Assert.Empty(Take(rdp, Now.AddMinutes(8)));
+    }
+
+    [Fact]
+    public void AcceptedConnectionsAreReadFromTheEventLog()
+    {
+        static string Event(int id, string type, string client, string provider = "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS") =>
+            $"""<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><Provider Name="{provider}"/><EventID>{id}</EventID></System><EventData><Data Name="ConnType">{type}</Data><Data Name="ClientIP">{client}</Data></EventData></Event>""";
+        Assert.Equal("203.0.113.5:50123", RemoteDesktop.ParseConnection(Event(131, "TCP", "203.0.113.5:50123"))?.ToString());
+        Assert.Equal("[2001:db8::5]:50123", RemoteDesktop.ParseConnection(Event(131, "TCP", "[2001:db8::5]:50123"))?.ToString());
+        Assert.Null(RemoteDesktop.ParseConnection(Event(131, "UDP", "203.0.113.5:50123")));
+        Assert.Null(RemoteDesktop.ParseConnection(Event(131, "TCP", "203.0.113.5")));
+        Assert.Null(RemoteDesktop.ParseConnection(Event(140, "TCP", "203.0.113.5:50123")));
+        Assert.Null(RemoteDesktop.ParseConnection(Event(131, "TCP", "203.0.113.5:50123", "Somebody else")));
+        Assert.Null(RemoteDesktop.ParseConnection("not xml"));
+        Assert.Null(SignInFailure.Parse(Event(131, "TCP", "203.0.113.5:50123")));
     }
 
     [Fact]
     public void WhoSignsInIsNotAnAttacker()
     {
         var rdp = Watching(3390);
-        rdp.Connected(To(3390, "203.0.113.5", 5));
-        rdp.Connected(To(3390, "203.0.113.5", 4));
+        Connect(rdp, To(3390, "203.0.113.5", 5));
+        Connect(rdp, To(3390, "203.0.113.5", 4));
         rdp.SignedIn(IPAddress.Parse("203.0.113.5"), Now);
         Assert.Empty(rdp.Take([], Now, out var signedIn));
         Assert.Equal(["203.0.113.5"], signedIn);
-        rdp.Connected(To(3390, "203.0.113.5", -600));   // the connection dropped, ten hours later
+        Connect(rdp, To(3390, "203.0.113.5", -600));   // the connection dropped, ten hours later
         Assert.Empty(Take(rdp, Now.AddHours(11)));
-        rdp.Connected(To(3390, "203.0.113.5", -2880));
+        Connect(rdp, To(3390, "203.0.113.5", -2880));
         Assert.Single(Take(rdp, Now.AddHours(49)));
     }
 
@@ -62,8 +133,8 @@ public class RemoteDesktopTests
     public void AFailureWindowsRecordedIsNotCountedTwice()
     {
         var rdp = Watching(3390);
-        rdp.Connected(To(3390, "203.0.113.5", 5));
-        rdp.Connected(To(3390, "203.0.113.5", 4));
+        Connect(rdp, To(3390, "203.0.113.5", 5));
+        Connect(rdp, To(3390, "203.0.113.5", 4));
         Assert.Single(Take(rdp, Now, new SignInFailure(IPAddress.Parse("203.0.113.5"), RemoteDesktop.Name)));
     }
 

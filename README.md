@@ -5,9 +5,9 @@ under your control. Built by CrioSoft LLC with C# and .NET 10. Source-available:
 use, non-profits, schools, government and businesses on up to 3 computers; other business use needs
 a yearly license per computer (see [LICENSING.md](LICENSING.md)).
 
-> **Status: pre-release.** The service, command line, desktop app and installer work end to end
-> through the Windows Filtering Platform (WFP), but there is no signed release yet. Do not rely on
-> it for protection yet.
+> **Status: release candidate.** Signed installers are on the
+> [Releases page](https://github.com/blackaivengo/CrioFire/releases). CrioFire is still young: keep
+> Windows Firewall on, use strong passwords and two-step sign-in, and don't make it your only protection.
 
 ## What's here
 
@@ -44,9 +44,9 @@ Businesses managing many PCs also install `criofire-server-<version>-x64.msi` on
 company server with a web console for policies, enrollment, status and the license
 (see [docs/SERVER.md](docs/SERVER.md)).
 
-## Try the prototype
+## The command line
 
-From an **administrator** terminal, in the published folder:
+From an **administrator** terminal, in the install folder (or the published one):
 
 ```powershell
 .\criofire.exe install                                   # register CrioFire with WFP
@@ -224,9 +224,11 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   (`criofire offenders set rdp --failures 5`). It reads:
   - the event logs of Windows (sign-ins over the network), Remote Desktop, OpenSSH, SQL Server and
     Exchange (SMTP);
-  - for Remote Desktop also its port, because Windows does not reliably record who failed to sign in:
-    connections from the internet that no sign-in follows within 3 minutes count as failed. The port is
-    the one set in Windows, or another one you give (`criofire offenders set rdp --port 3390`);
+  - for Remote Desktop also its connections, because Windows does not reliably record who failed to
+    sign in: those from the internet that no sign-in follows within 3 minutes count as failed, and 10
+    from one address within that time count at once. Only connections that were really made count, so
+    nobody can have another address blocked with forged packets. The port is the one set in Windows, or
+    another one you give (`criofire offenders set rdp --port 3390`);
   - the text logs of hMailServer (SMTP, POP3, IMAP), MailEnable (SMTP, IMAP) and SmarterMail (SMTP),
     in their usual folders or the one given in Settings or with `criofire offenders --mail-logs <folder>`. The mail
     server's own logging of SMTP conversations must be on. Signing in where it is not allowed, and
@@ -344,7 +346,7 @@ reloads, Ctrl+F searches. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
   a rule's Allow or Block chip to switch it; select several to switch or remove them at once; the
   right-click menu also changes the direction. Add program, network and service rules from the top.
 - **Connections**: live TCP and UDP connections with the program, and for svchost.exe the services,
-  that own each, every 3 seconds; allow or block the selected one. *Data used* lists how much each
+  that own each, every 5 seconds; allow or block the selected one. *Data used* lists how much each
   program sent and received today, in 7 days or in 30 days, with its share of the total.
 - **Reports**: the last 24 hours, 7 days or 30 days: totals compared with the period before,
   blocked connections per hour or day (your rules vs. no rule yet), the programs and destinations

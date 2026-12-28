@@ -153,7 +153,7 @@ public sealed record SignInFailure(IPAddress Address, string Target)
     public static IReadOnlyList<(string Log, string Query)> Logs { get; } =
     [
         ("Security", "*[System[EventID=4625]]"),
-        ("Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational", "*[System[EventID=140]]"),
+        (RemoteDesktop.ConnectionLog, RemoteDesktop.ConnectionQuery),   // failed ones, and connections
         (RemoteDesktop.SignInLog, RemoteDesktop.SignInQuery),   // successful ones, see RemoteDesktop
         ("OpenSSH/Operational", "*[System[EventID=4]]"),
         ("Application", "*[System[EventID=18456 or EventID=1035]]"),   // SQL Server, Exchange

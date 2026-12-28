@@ -46,6 +46,14 @@ protected, the limits and the latest addresses; the app shows all of them under 
 - `criofire offenders unblock <address>` lets an address in; `never` also keeps it from being blocked
   again; `block` blocks one by hand.
 
+Only connections that were really made count: forged packets block nobody. Ten from one address
+within 3 minutes, without a sign-in, count at once.
+
+**If your own address changes** (most home and mobile connections), an exception for it is of little use:
+it goes stale, and then protects whoever has the address next. The better way is a VPN (WireGuard or
+Tailscale, for example) with Remote Desktop open to the VPN only. Try it, and have the server's own
+console at hand, before closing the port to the internet.
+
 If you are locked out remotely, wait until the time is up or use the server's own console.
 
 Mail servers: Exchange is covered by the event log. hMailServer needs *Settings → Logging → SMTP* on
