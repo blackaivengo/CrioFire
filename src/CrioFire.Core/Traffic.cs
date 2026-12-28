@@ -40,7 +40,7 @@ public sealed record TrafficItem(
         nameof(FilterKind.DomainAddress) => "Your domain rule",
         nameof(FilterKind.Panic) => "Panic: block all",
         nameof(FilterKind.Blocklist) => "Threat blocklist",
-        nameof(FilterKind.Offender) => "Kept failing to sign in",
+        nameof(FilterKind.Offender) => "Blocked address",
         _ => "Blocked",
     };
 }

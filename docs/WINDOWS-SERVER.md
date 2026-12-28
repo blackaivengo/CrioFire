@@ -30,10 +30,17 @@ criofire offenders on
 criofire blocklist on
 ```
 
-`except` comes first, so mistyped passwords can't lock you out. Check with `criofire offenders`: it
-shows the blocked addresses and the mail server logs that were found. To let an address in again:
-`criofire offenders unblock <address>`. If you are locked out remotely, wait until the time is up
-or use the server's own console.
+`except` comes first, so mistyped passwords can't lock you out. `criofire offenders` shows what is
+protected, the limits and the latest addresses; the app shows all of them under *Blocked addresses*.
+
+- An address is blocked for 5 minutes, the next time for 30, then for 24 hours, and then until you
+  unblock it. Other times: `criofire offenders steps 10,60,1440`.
+- Each defense has its own limit: `criofire offenders set rdp --failures 5 --minutes 15`. Turn off
+  what you don't use: `criofire offenders set sql off`.
+- `criofire offenders unblock <address>` lets an address in; `never` also keeps it from being blocked
+  again; `block` blocks one by hand.
+
+If you are locked out remotely, wait until the time is up or use the server's own console.
 
 Mail servers: Exchange is covered by the event log. hMailServer needs *Settings → Logging → SMTP* on
 (POP3 and IMAP too, if they are open to the internet); MailEnable and SmarterMail need their SMTP
@@ -42,3 +49,8 @@ activity logs on. If the logs are in another folder: `criofire offenders --mail-
 An attack spread over thousands of addresses, each trying a few times, stays under any such limit.
 Strong passwords, two-step sign-in, and not exposing Remote Desktop to the internet at all remain the
 better protection.
+
+## The app over Remote Desktop
+
+Glow and shadows are left out over Remote Desktop and on servers without a graphics card, where they
+would make the app slow. Settings → Appearance turns them on or off yourself.

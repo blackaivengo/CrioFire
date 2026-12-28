@@ -461,24 +461,27 @@ static int Run(Backend api, Command command)
 
         case CommandKind.Offenders:
         {
-            var changesSettings = command.UpdateAction is "on" or "off" || command.OffenderFailures is not null || command.OffenderMinutes is not null || command.OffenderHours is not null || command.MailLogs is not null;
             var request = new ApiRequest { Op = ApiOps.Offenders };
-            if (command.UpdateAction == "unblock")
+            if (command.UpdateAction is "block" or "unblock" or "never")
             {
-                request = new ApiRequest { Op = ApiOps.SetOffenders, Addresses = command.FilePath };
+                request = new ApiRequest { Op = ApiOps.SetOffenders, Addresses = command.FilePath, Action = command.UpdateAction };
             }
-            else if (changesSettings && api.Call(request).Offenders?.Settings is { } now)
+            else if (command.UpdateAction is { } change && api.Call(request).Offenders?.Settings is { } now)
             {
                 request = new ApiRequest
                 {
                     Op = ApiOps.SetOffenders,
-                    OffenderSettings = now with
+                    OffenderSettings = change switch
                     {
-                        Enabled = command.UpdateAction is null ? now.Enabled : command.UpdateAction == "on",
-                        Failures = command.OffenderFailures ?? now.Failures,
-                        Minutes = command.OffenderMinutes ?? now.Minutes,
-                        Hours = command.OffenderHours ?? now.Hours,
-                        MailLogs = command.MailLogs is null ? now.MailLogs : command.MailLogs.Equals("default", StringComparison.OrdinalIgnoreCase) ? null : command.MailLogs,
+                        "on" or "off" => now with { Enabled = change == "on" },
+                        "steps" => now with { Steps = command.OffenderSteps },
+                        "mail-logs" => now with { MailLogs = command.MailLogs!.Equals("default", StringComparison.OrdinalIgnoreCase) ? null : command.MailLogs },
+                        _ => Defense.All.Where(d => command.FilePath == "all" || d.Id == command.FilePath).Aggregate(now, (s, d) => s.With(s.For(d) with
+                        {
+                            On = command.All ? command.Enabled : s.For(d).On,
+                            Failures = command.OffenderFailures ?? s.For(d).Failures,
+                            Minutes = command.OffenderMinutes ?? s.For(d).Minutes,
+                        })),
                     },
                 };
             }
@@ -489,28 +492,45 @@ static int Run(Backend api, Command command)
                 return 0;
             }
 
-            if (command.UpdateAction == "unblock")
+            switch (command.UpdateAction)
             {
-                Console.WriteLine(answer.Count > 0 ? "Unblocked. To never block it again: criofire blocklist except " + command.FilePath : "That address is not blocked.");
-                return 0;
+                case "block":
+                    Console.WriteLine($"Blocked until someone unblocks it: criofire offenders unblock {command.FilePath}");
+                    return 0;
+                case "unblock":
+                    Console.WriteLine(answer.Count > 0 ? "Unblocked. To never block it again: criofire offenders never " + command.FilePath : "That address is not on the list.");
+                    return 0;
+                case "never":
+                    Console.WriteLine($"It can connect, and is never blocked again. To undo that: criofire blocklist unexcept {command.FilePath}");
+                    return 0;
             }
 
-            var s = offenders.Settings;
-            Console.WriteLine($"Attack protection: {(s.Enabled ? "on" : "off")}");
-            Console.WriteLine($"An address with {s.Failures} failed sign-ins in {s.Minutes} minutes is blocked for {s.Hours} hours (incoming connections).");
-            if (s.Enabled)
+            static string Time(int minutes) => minutes % 1440 == 0 ? $"{minutes / 1440} d" : minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes} min";
+            var settings = offenders.Settings;
+            Console.WriteLine($"Attack protection: {(settings.Enabled ? "on" : "off")}");
+            foreach (var defense in Defense.All)
             {
-                Console.WriteLine($"Mail server logs:  {(offenders.MailServers.Count == 0 ? "none found" : string.Join(", ", offenders.MailServers))}");
+                var d = settings.For(defense);
+                Console.WriteLine($"  {defense.Id,-12} {(d.On ? $"{d.Failures} failed sign-ins in {d.Minutes} minutes" : "not protected")}{(defense.Mail && offenders.MailServers.Contains(defense.Name, StringComparer.OrdinalIgnoreCase) ? "  (its logs were found)" : string.Empty)}");
             }
 
-            foreach (var o in offenders.Blocked.OrderByDescending(o => o.SinceUtc))
+            Console.WriteLine($"Blocked for {string.Join(", then ", (settings.Steps ?? OffenderSettings.DefaultSteps).Select(Time).Append("until someone unblocks it"))}.");
+            if (settings.MailLogs is not null)
             {
-                Console.WriteLine($"  {o.Address,-28} {o.Reason,-15} until {o.UntilUtc.ToLocalTime():g}");
+                Console.WriteLine($"Mail server logs: {settings.MailLogs}");
             }
 
-            if (offenders.Blocked.Count == 0)
+            const int most = 100;
+            Console.WriteLine($"Addresses blocked now: {offenders.BlockedNow}; on the list: {offenders.Kept}.");
+            foreach (var o in api.Call(new ApiRequest { Op = ApiOps.Addresses, OffenderFilter = new OffenderFilter(Limit: most) }).OffenderPage?.Items ?? [])
             {
-                Console.WriteLine("No address is blocked now.");
+                var state = o.UntilUtc is not { } until ? "until unblocked" : o.BlockedAt(DateTime.UtcNow) ? $"until {until.ToLocalTime():g}" : $"time was up {until.ToLocalTime():g}";
+                Console.WriteLine($"  {o.Address,-28} {o.Reason,-17} {o.Times}x  {state}");
+            }
+
+            if (offenders.Kept > most)
+            {
+                Console.WriteLine($"  ... the latest {most}. All of them are in the app, under Blocked addresses.");
             }
 
             return 0;
@@ -1120,7 +1140,7 @@ internal sealed class Backend : IDisposable
             new SelfProtection(AppContext.BaseDirectory, AuthenticodeSignatures.Describe))
         {
             Blocklist = new BlocklistStore(BlocklistStore.DefaultFolder),
-            Offenders = new OffenderStore(OffenderStore.DefaultFolder),
+            Offenders = OffenderStore.Default,
             Journal = new ChangeJournal(ChangeJournal.DefaultPath),
             LogExport = new LogExportStore(LogExportStore.DefaultFolder),
         };

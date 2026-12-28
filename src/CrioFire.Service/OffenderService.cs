@@ -7,7 +7,8 @@ namespace CrioFire.Service;
 /// <summary>
 /// Attack protection, meant for servers: follows the event logs that record failed sign-ins
 /// (Windows, Remote Desktop, OpenSSH, SQL Server, Exchange) and the logs of other mail servers, and blocks incoming connections from addresses
-/// that keep failing, for a while. Off by default. Uses its own filtering-engine session.
+/// that keep failing, longer each time. Off by default. Also keeps the addresses blocked by hand and
+/// those a threat blocklist named. Uses its own filtering-engine session.
 /// </summary>
 internal sealed partial class OffenderService(ILogger<OffenderService> logger, SecurityEvents security) : BackgroundService
 {
@@ -23,7 +24,7 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
         try
         {
             using var engine = WfpEngine.Open();
-            var store = new OffenderStore(OffenderStore.DefaultFolder);
+            var store = OffenderStore.Default;
             var exceptions = new BlocklistStore(BlocklistStore.DefaultFolder);
             var keeper = new OffenderKeeper(store, exceptions.Exceptions, engine.SetOffenders);
             var lookForLogs = DateTime.MinValue;
@@ -59,7 +60,7 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
                         foreach (var offender in keeper.Tick(failures, DateTime.UtcNow))
                         {
                             security.Add(offender);
-                            LogBlocked(logger, offender.Address, offender.Failures, offender.Reason, offender.UntilUtc.ToLocalTime());
+                            LogBlocked(logger, offender.Address, offender.Failures, offender.Reason, offender.Times, offender.UntilUtc is { } until ? "until " + until.ToLocalTime().ToString(System.Globalization.CultureInfo.CurrentCulture) : "until someone unblocks it");
                         }
 
                         reported = null;
@@ -88,6 +89,14 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
         finally
         {
             StopWatching();
+            try
+            {
+                OffenderStore.Default.Flush(DateTime.UtcNow, now: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                LogFailed(logger, ex);
+            }
         }
     }
 
@@ -171,8 +180,8 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
     [LoggerMessage(Level = LogLevel.Information, Message = "Attack protection follows {Log}.")]
     private static partial void LogWatching(ILogger logger, string log);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Blocked {Address}: {Failures} failed sign-ins ({Target}). It is let in again at {Until}.")]
-    private static partial void LogBlocked(ILogger logger, string address, int failures, string target, DateTime until);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Blocked {Address}: {Failures} failed sign-ins ({Target}). Block number {Times}, {Until}.")]
+    private static partial void LogBlocked(ILogger logger, string address, int failures, string target, int times, string until);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "An event could not be read.")]
     private static partial void LogUnreadable(ILogger logger, Exception exception);

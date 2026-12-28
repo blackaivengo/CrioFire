@@ -152,7 +152,7 @@ public sealed record SecurityEvent(int Id, string Name, int Severity, DateTime T
             ("src", offender.Address.Split('/')[0]),
             ("app", offender.Reason),
             ("cnt", offender.Failures.ToString(CultureInfo.InvariantCulture)),
-            ("end", new DateTimeOffset(offender.UntilUtc).ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture)),
+            .. offender.UntilUtc is { } until ? new[] { ("end", new DateTimeOffset(until).ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture)) } : [],
         ]);
     }
 

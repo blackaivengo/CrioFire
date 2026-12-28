@@ -118,12 +118,14 @@ public sealed class FirewallTests : IDisposable
         Assert.True(after.ExitCode == 0, $"Connection should work again without the list: {after.Output}");
 
         // An address that kept failing to sign in: incoming connections only.
-        engine.SetOffenders(ranges);
+        engine.SetOffenders(ranges, []);
         Assert.Equal(perDirection, engine.ListFilters().Count(f => f is { Kind: FilterKind.Offender, Blocks: true }));
         Assert.All(engine.ListFilters().Where(f => f.Kind == FilterKind.Offender), f => Assert.Equal(TrafficDirection.Inbound, f.Layer!.Direction));
         var attack = await Peer.ConnectAsync(address, listener.Port);
         Assert.True(attack.ExitCode != 0, $"An offender's connection should be blocked but got: {attack.Output}");
-        engine.SetOffenders([]);
+        engine.SetOffenders([], ranges);   // blocked by hand: both ways
+        Assert.Equal(2 * perDirection, engine.ListFilters().Count(f => f is { Kind: FilterKind.Offender, Blocks: true }));
+        engine.SetOffenders([], []);
         var forgiven = await Peer.ConnectAsync(address, listener.Port);
         Assert.True(forgiven.ExitCode == 0, $"Connection should work again when the time is up: {forgiven.Output}");
     }

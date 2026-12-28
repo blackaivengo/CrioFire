@@ -96,7 +96,13 @@ public static class ApiOps
     /// <summary>Attack protection: its settings and the addresses blocked now.</summary>
     public const string Offenders = "offenders";
 
-    /// <summary>Changes attack protection's settings (offenderSettings, or just enabled), or unblocks addresses.</summary>
+    /// <summary>The list of blocked addresses, a page at a time (offenderFilter).</summary>
+    public const string Addresses = "addresses";
+
+    /// <summary>
+    /// Changes attack protection's settings (offenderSettings, or just enabled), or with addresses the
+    /// list: action unblock (the default), block (until someone unblocks them) or never (unblock, and make an exception).
+    /// </summary>
     public const string SetOffenders = "setOffenders";
 
     /// <summary>
@@ -243,6 +249,9 @@ public sealed record ApiRequest
     /// <summary>setOffenders: the new settings.</summary>
     public OffenderSettings? OffenderSettings { get; init; }
 
+    /// <summary>addresses: which ones, in which order.</summary>
+    public OffenderFilter? OffenderFilter { get; init; }
+
     /// <summary>setLogs: the new history settings.</summary>
     public LogSettings? LogSettings { get; init; }
 
@@ -372,6 +381,9 @@ public sealed record ApiResponse
 
     /// <summary>offenders, setOffenders: attack protection.</summary>
     public OffenderInfo? Offenders { get; init; }
+
+    /// <summary>addresses: one page of blocked addresses.</summary>
+    public OffenderPage? OffenderPage { get; init; }
 
     /// <summary>diagnostics: the service's memory.</summary>
     public MemoryInfo? Memory { get; init; }

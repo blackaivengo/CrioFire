@@ -63,8 +63,14 @@ public static class ApprovalText
                 "remove" => $"Block {Clip(request.Addresses)} again if a threat blocklist names it.",
                 _ => $"Allow {Clip(request.Addresses)} although a threat blocklist may name it, or it kept failing to sign in.",
             },
-            ApiOps.SetOffenders => request.Addresses is not null ? $"Let {Clip(request.Addresses)} connect again although it kept failing to sign in."
+            ApiOps.SetOffenders => request.Addresses is not null ? request.Action?.ToLowerInvariant() switch
+                {
+                    "block" => $"Block {Clip(request.Addresses)} until someone unblocks it.",
+                    "never" => $"Let {Clip(request.Addresses)} connect again, and never block it for failed sign-ins or for being on a threat blocklist.",
+                    _ => $"Let {Clip(request.Addresses)} connect again.",
+                }
                 : (request.OffenderSettings?.Enabled ?? request.Enabled) == false ? "Turn attack protection OFF: addresses that keep failing to sign in are no longer blocked."
+                : request.OffenderSettings is { } s ? $"Block addresses that keep failing to sign in to: {string.Join(", ", Defense.All.Where(d => s.For(d).On).Select(d => $"{d.Name} ({s.For(d).Failures} in {s.For(d).Minutes} min)"))}. Minutes blocked: {string.Join(", then ", (s.Steps ?? OffenderSettings.DefaultSteps).Select(m => m.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append("until unblocked"))}."
                 : "Block addresses that keep failing to sign in to this PC.",
             ApiOps.SetLogExport => request.LogExport is { Any: true } to
                 ? $"Send {(to.Blocked ? "blocked connections" : string.Empty)}{(to is { Blocked: true, Changes: true } ? " and " : string.Empty)}{(to.Changes ? "changes" : string.Empty)} to {(to.EventLog ? "the Windows Event Log" : string.Empty)}{(to is { EventLog: true, Host: not null } ? " and " : string.Empty)}{(to.Host is null ? string.Empty : $"the syslog server {Clip(to.Host)}, port {to.Port}")}."

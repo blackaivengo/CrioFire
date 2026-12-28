@@ -838,7 +838,7 @@ internal sealed class AppModel
             defaultIndex: 1,
             danger: true) == 0)
         {
-            _ = ChangeBlocklistAsync(new ApiRequest { Op = ApiOps.SetBlocklist, Addresses = string.Join(',', addresses), Action = "add" });
+            _ = ChangeAddressesAsync("never", string.Join(',', addresses));
         }
     }
 
@@ -855,6 +855,10 @@ internal sealed class AppModel
 
     public Task<bool> ChangeLogExportAsync(LogExportSettings settings) =>
         ChangeAsync(new ApiRequest { Op = ApiOps.SetLogExport, LogExport = settings }, L.T("Where logs are sent was changed."));
+
+    /// <param name="action">unblock, never (block again) or block.</param>
+    public Task<bool> ChangeAddressesAsync(string action, string addresses) =>
+        ChangeAsync(new ApiRequest { Op = ApiOps.SetOffenders, Action = action, Addresses = addresses }, action == "block" ? L.T("Blocked until you unblock it.") : L.T("Unblocked."));
 
     public Task<bool> ChangeOffendersAsync(ApiRequest request) => ChangeAsync(request, L.T("Attack protection was changed."));
 

@@ -918,11 +918,14 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
         ReplaceAddressBlocks(FilterKind.Blocklist, [.. lists.Select(l => ($"CrioFire: threat blocklist ({l.Name})", FilterDescriptions.Blocklist(l.Id), l.InboundOnly, l.Ranges))]);
     }
 
-    /// <summary>Replaces the addresses blocked for failing to sign in: incoming connections only.</summary>
-    public void SetOffenders(IReadOnlyList<AddressRange> ranges)
+    /// <summary>Replaces the addresses on the list of blocked addresses.</summary>
+    /// <param name="ranges">Those that kept failing to sign in: incoming connections only.</param>
+    /// <param name="bothWays">Those blocked by hand or for being on a threat blocklist.</param>
+    public void SetOffenders(IReadOnlyList<AddressRange> ranges, IReadOnlyList<AddressRange> bothWays)
     {
         ArgumentNullException.ThrowIfNull(ranges);
-        ReplaceAddressBlocks(FilterKind.Offender, [("CrioFire: kept failing to sign in", FilterDescriptions.Offender, true, ranges)]);
+        ArgumentNullException.ThrowIfNull(bothWays);
+        ReplaceAddressBlocks(FilterKind.Offender, [("CrioFire: kept failing to sign in", FilterDescriptions.Offender, true, ranges), ("CrioFire: blocked address", FilterDescriptions.Offender, false, bothWays)]);
     }
 
     private void ReplaceAddressBlocks(FilterKind kind, List<(string Name, string Description, bool InboundOnly, IReadOnlyList<AddressRange> Ranges)> blocks)

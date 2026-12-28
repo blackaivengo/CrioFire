@@ -172,6 +172,14 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                     {
                         log.Append(blocked);
                         security.Add(blocked);
+                        foreach (var stopped in blocked)
+                        {
+                            if (stopped is { Remote: { } remote, Rule.Kind: FilterKind.Blocklist or FilterKind.Offender })
+                            {
+                                OffenderStore.Default.Seen(remote.Address, stopped.Rule.Kind == FilterKind.Blocklist);
+                            }
+                        }
+
                         LogBlocked(logger, blocked.Count);
                     }
 

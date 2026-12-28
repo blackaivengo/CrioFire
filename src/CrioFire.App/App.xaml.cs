@@ -18,9 +18,9 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        if (e.Args is [PageCheck.Argument, var report])
+        if (e.Args is [PageCheck.Argument, var report, var language])
         {
-            PageCheck.Run(this, report);
+            PageCheck.Run(this, report, language);
             return;
         }
 

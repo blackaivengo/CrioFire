@@ -33,7 +33,7 @@ public sealed class OffenderTests : IDisposable
     [InlineData("OpenSSH", 4, """<Data Name="process">sshd</Data><Data Name="payload">Accepted password for root from 203.0.113.7 port 5555 ssh2</Data>""", null, null)]
     [InlineData("MSSQLSERVER", 18456, """<Data>sa</Data><Data> Reason: Password did not match.</Data><Data> [CLIENT: 203.0.113.8]</Data>""", "203.0.113.8", "SQL Server")]
     [InlineData("MSSQL$WEB", 18456, """<Data>sa</Data><Data> Reason.</Data><Data> [CLIENT: &lt;local machine&gt;]</Data>""", null, null)]
-    [InlineData("MSExchangeFrontEndTransport", 1035, """<Data>LogonDenied</Data><Data>Client Frontend MAIL</Data><Data>Login</Data><Data>203.0.113.9</Data>""", "203.0.113.9", "Mail")]
+    [InlineData("MSExchangeFrontEndTransport", 1035, """<Data>LogonDenied</Data><Data>Client Frontend MAIL</Data><Data>Login</Data><Data>203.0.113.9</Data>""", "203.0.113.9", "Exchange")]
     [InlineData("MSExchangeTransport", 1035, """<Data>UnexpectedExchangeAuthBlob</Data><Data>Default</Data><Data>ExchangeAuth</Data><Data>203.0.113.9</Data>""", null, null)]
     public void FailedSignInsAreFoundInTheEventLogs(string provider, int id, string data, string? address, string? target)
     {
@@ -92,94 +92,228 @@ public sealed class OffenderTests : IDisposable
     }
 
     [Fact]
-    public void TooManyFailuresInTheTimeBlock()
+    public void MailServersAreToldApart()
+    {
+        Assert.Equal("hMailServer", MailLogs.Parse("\"SMTPD\"\t4120\t37\t\"2026-12-27 12:00:00.123\"\t\"203.0.113.5\"\t\"SENT: 535 Authentication failed.\"")!.Target);
+        Assert.Equal("SmarterMail", MailLogs.Parse("08:34:54 [203.0.113.5][34836979] rsp: 535 Authentication failed")!.Target);
+        Assert.Equal("MailEnable", MailLogs.Parse("09/01/20 00:00:19\tSMTP-IN\t6468.MAI\t2816\t203.0.113.5\tAUTH\tdmNj\t535 Invalid Username or Password\t34\t14\tx")!.Target);
+        Assert.All(SignInFailureTargets, t => Assert.Contains(Defense.All, d => d.Name == t));
+    }
+
+    private static readonly string[] SignInFailureTargets = ["Windows", "Remote Desktop", "SSH", "SQL Server", "Exchange", "hMailServer", "SmarterMail", "MailEnable"];
+
+    [Fact]
+    public void TooManyFailuresInTheTimeCount()
     {
         var tracker = new OffenderTracker();
-        var settings = new OffenderSettings(true, Failures: 3, Minutes: 10, Hours: 2);
-        var failure = new SignInFailure(IPAddress.Parse("203.0.113.5"), "Mail");
-        Assert.Null(tracker.Observe(failure, settings, Now));
-        Assert.Null(tracker.Observe(failure, settings, Now.AddMinutes(1)));
-        Assert.Null(tracker.Observe(failure, settings, Now.AddMinutes(10.5)));   // the first one is too long ago
-        var offender = tracker.Observe(failure, settings, Now.AddMinutes(10.6))!;
-        Assert.Equal("203.0.113.5", offender.Address);
-        Assert.Equal(Now.AddMinutes(10.6).AddHours(2), offender.UntilUtc);
+        var setting = new DefenseSetting("ssh", Failures: 3, Minutes: 10);
+        int? Fail(double minute, string target = "SSH") => tracker.Observe("203.0.113.5", target, setting, Now.AddMinutes(minute));
+        Assert.Null(Fail(0));
+        Assert.Null(Fail(1));
+        Assert.Null(Fail(1, "Windows"));   // counted on its own
+        Assert.Null(Fail(10.5));           // the first one is too long ago
+        Assert.Equal(3, Fail(10.6));
+        Assert.Null(Fail(10.7));           // starts over
+        tracker.Forget(Now.AddMinutes(20));
+        Assert.Equal(0, tracker.Tracked);
 
         // Never one's own network; and an IPv6 attacker's whole network, not one of its addresses.
-        for (var i = 0; i < 5; i++)
+        Assert.Null(OffenderTracker.Subject(IPAddress.Parse("192.168.1.5")));
+        Assert.Null(OffenderTracker.Subject(IPAddress.Loopback));
+        Assert.Equal("2a06:1:2:3::/64", OffenderTracker.Subject(IPAddress.Parse("2a06:1:2:3:9::"))!.Text);
+    }
+
+    private static SignInFailure[] Attack(string from, int times = 3, string target = "SSH") => [.. Enumerable.Repeat(new SignInFailure(IPAddress.Parse(from), target), times)];
+
+    private (OffenderStore Store, OffenderKeeper Keeper, List<(int In, int Both)> Applied, List<AddressRange> Exceptions) Start(OffenderSettings? settings = null)
+    {
+        var store = new OffenderStore(_dir);
+        if (settings is not null)
         {
-            Assert.Null(tracker.Observe(new SignInFailure(IPAddress.Parse("192.168.1.5"), "Windows"), settings, Now));
-            Assert.Null(tracker.Observe(new SignInFailure(IPAddress.Loopback, "Windows"), settings, Now));
+            store.Save(settings);
         }
 
-        Assert.Null(tracker.Observe(new SignInFailure(IPAddress.Parse("2a06:1:2:3::1"), "SSH"), settings, Now));
-        Assert.Null(tracker.Observe(new SignInFailure(IPAddress.Parse("2a06:1:2:3::2"), "SSH"), settings, Now));
-        Assert.Equal("2a06:1:2:3::/64", tracker.Observe(new SignInFailure(IPAddress.Parse("2a06:1:2:3:9::"), "SSH"), settings, Now)!.Address);
-
-        tracker.Observe(failure, settings, Now);
-        tracker.Forget(Now);
-        Assert.Equal(0, tracker.Tracked);
+        List<AddressRange> exceptions = [];
+        var applied = new List<(int, int)>();
+        return (store, new OffenderKeeper(store, () => exceptions, (i, b) => applied.Add((i.Count, b.Count))), applied, exceptions);
     }
 
     [Fact]
-    public void OffendersAreBlockedUntilTheirTimeIsUpOrSomeoneLetsThemIn()
+    public void EachBlockIsLongerAndTheFourthStays()
     {
-        var store = new OffenderStore(_dir);
-        store.Save(new OffenderSettings(true, Failures: 3, Minutes: 10, Hours: 1));
-        List<AddressRange> exceptions = [];
-        var applied = new List<int>();
-        var keeper = new OffenderKeeper(store, () => exceptions, r => applied.Add(r.Count));
-        SignInFailure[] Attack(string from) => [.. Enumerable.Repeat(new SignInFailure(IPAddress.Parse(from), "Mail"), 3)];
+        var (store, keeper, applied, _) = Start(new OffenderSettings(true, Failures: 3));
+        var now = Now;
+        foreach (var (times, minutes) in new[] { (1, 5), (2, 30), (3, 1440) })
+        {
+            var blocked = Assert.Single(keeper.Tick(Attack("203.0.113.5"), now));
+            Assert.Equal((times, now.AddMinutes(minutes), 3 * times), (blocked.Times, blocked.UntilUtc!.Value, blocked.Failures));
+            Assert.Equal((1, 0), applied[^1]);
+            Assert.Empty(keeper.Tick(Attack("203.0.113.5"), now.AddMinutes(minutes - 1)));   // still blocked
+            now = now.AddMinutes(minutes);
+            keeper.Tick([], now);
+            Assert.Equal((0, 0), applied[^1]);   // let in again, and remembered
+            Assert.False(Assert.Single(store.All()).BlockedAt(now));
+        }
 
-        Assert.Empty(keeper.Tick([], Now));
-        Assert.Equal(2, keeper.Tick([.. Attack("203.0.113.5"), .. Attack("203.0.113.99")], Now).Count);
-        Assert.Empty(keeper.Tick(Attack("203.0.113.5"), Now));   // already blocked
-        Assert.Equal([0, 2], applied);
+        var last = Assert.Single(keeper.Tick(Attack("203.0.113.5"), now));
+        Assert.Equal((4, null, Now), (last.Times, last.UntilUtc, last.FirstUtc));
+        keeper.Tick([], now.AddYears(5));
+        Assert.Equal((1, 0), applied[^1]);
 
-        Assert.Equal(1, store.Unblock("203.0.113.99"));
-        Assert.Equal(0, store.Unblock("203.0.113.99"));
-        keeper.Tick([], Now);
-        Assert.Equal([0, 2, 1], applied);
+        Assert.Single(store.Unblock("203.0.113.5"));
+        keeper.Tick([], now.AddYears(5));
+        Assert.Equal((0, 0), applied[^1]);
+        Assert.Equal(1, Assert.Single(keeper.Tick(Attack("203.0.113.5"), now.AddYears(5))).Times);   // forgiven: starts over
+    }
+
+    [Fact]
+    public void StepsAndDefensesAreAsSet()
+    {
+        var settings = new OffenderSettings(true, Failures: 3, Steps: [60]).With(new DefenseSetting("rdp", Failures: 5)).With(new DefenseSetting("ssh", On: false));
+        var (_, keeper, _, _) = Start(settings);
+        Assert.Empty(keeper.Tick(Attack("203.0.113.5", 9, "SSH"), Now));                       // not protected
+        Assert.Empty(keeper.Tick(Attack("203.0.113.6", 4, "Remote Desktop"), Now));
+        Assert.Equal("203.0.113.6", Assert.Single(keeper.Tick(Attack("203.0.113.6", 1, "Remote Desktop"), Now)).Address);
+        Assert.Equal(Now.AddHours(1), Assert.Single(keeper.Tick(Attack("203.0.113.7", 3, "hMailServer"), Now)).UntilUtc);
+        Assert.Null(settings.Until(2, Now));
+        Assert.Null(new OffenderSettings(Steps: []).Until(1, Now));   // no steps: blocked at once until unblocked
+    }
+
+    [Fact]
+    public void TheListSurvivesARestartAndExceptionsWin()
+    {
+        var (store, keeper, applied, exceptions) = Start(new OffenderSettings(true, Failures: 3));
+        keeper.Tick([.. Attack("203.0.113.5"), .. Attack("198.51.100.9")], Now);
+        store.Block("203.0.113.77", Now);
+        var (again, restarted, after, _) = Start();
+        restarted.Tick([], Now.AddMinutes(4));
+        Assert.Equal((2, 1), after[^1]);
+        restarted.Tick([], Now.AddMinutes(6));
+        Assert.Equal((0, 1), after[^1]);   // blocked by hand: stays
+        Assert.Equal(3, again.All().Count);
 
         AddressRange.TryParse("203.0.113.0/24", out var trusted);
         exceptions.Add(trusted!);
-        keeper.Tick(Attack("203.0.113.6"), Now);
-        Assert.Equal([0, 2, 1, 0], applied);
-        exceptions.Clear();
+        keeper.Tick(Attack("203.0.113.6"), Now.AddMinutes(1));
+        Assert.Equal((1, 0), applied[^1]);
+        Assert.Null(store.Find("203.0.113.6"));
 
-        keeper.Tick(Attack("203.0.113.7"), Now);
-        var restarted = new OffenderKeeper(store, () => exceptions, r => applied.Add(r.Count));
-        restarted.Tick([], Now.AddMinutes(59));
-        Assert.Equal(1, applied[^1]);   // kept across a restart
-        restarted.Tick([], Now.AddMinutes(61));
-        Assert.Equal(0, applied[^1]);
-
-        restarted.Tick(Attack("203.0.113.8"), Now);
         store.Save(store.Settings() with { Enabled = false });
-        restarted.Tick(Attack("203.0.113.9"), Now);
-        Assert.Equal(0, applied[^1]);
-        Assert.Empty(store.Blocked());
+        exceptions.Clear();
+        Assert.Empty(keeper.Tick(Attack("203.0.113.8"), Now.AddMinutes(1)));
+        Assert.Equal((0, 1), applied[^1]);   // off: only what was blocked by hand
+    }
+
+    [Fact]
+    public void AddressesFromThreatListsStay()
+    {
+        var (store, keeper, applied, _) = Start();   // attack protection itself is off
+        var listed = IPAddress.Parse("203.0.113.40");
+        store.Seen(listed, threat: true);
+        store.Seen(listed, threat: true);
+        store.Seen(IPAddress.Parse("203.0.113.41"), threat: false);   // not on the list: nothing to count
+        store.Seen(IPAddress.Parse("192.168.1.9"), threat: true);
+        keeper.Tick([], Now);
+        var kept = Assert.Single(store.All());
+        Assert.Equal((Offender.Threat, 2, null), (kept.Source, kept.Attempts, kept.UntilUtc));
+        Assert.Equal((0, 1), applied[^1]);
+        store.Save(store.Settings() with { KeepThreats = false });
+        keeper.Tick([], Now);
+        Assert.Equal((0, 0), applied[^1]);
+    }
+
+    [Fact]
+    public void TheListIsFilteredSortedAndPaged()
+    {
+        var store = new OffenderStore(_dir);
+        store.Put(new Offender("203.0.113.9", Now.AddHours(-3), Now.AddHours(-2), "SSH", 10), Now);
+        store.Put(new Offender("203.0.113.10", Now.AddHours(-1), Now.AddHours(1), "Exchange", 30, Times: 3), Now);
+        store.Put(new Offender("2a06:1:2:3::/64", Now.AddHours(-2), null, Offender.ThreatReason, 0, Source: Offender.Threat, Attempts: 7), Now);
+        string[] Find(OffenderFilter f) => [.. store.Page(f, Now).Items.Select(o => o.Address)];
+        Assert.Equal(["203.0.113.10", "2a06:1:2:3::/64", "203.0.113.9"], Find(new OffenderFilter()));
+        Assert.Equal(["203.0.113.9", "203.0.113.10", "2a06:1:2:3::/64"], Find(new OffenderFilter(Sort: "address", Descending: false)));   // by number, not by text
+        Assert.Equal(["2a06:1:2:3::/64", "203.0.113.10", "203.0.113.9"], Find(new OffenderFilter(Sort: "until")));
+        Assert.Equal("203.0.113.10", Find(new OffenderFilter(Sort: "times"))[0]);
+        Assert.Equal(["203.0.113.9"], Find(new OffenderFilter(State: "ended")));
+        Assert.Equal(["2a06:1:2:3::/64"], Find(new OffenderFilter(State: "forever")));
+        Assert.Equal(2, Find(new OffenderFilter(State: "now")).Length);
+        Assert.Equal(["2a06:1:2:3::/64"], Find(new OffenderFilter(Source: Offender.Threat)));
+        Assert.Equal(["203.0.113.10"], Find(new OffenderFilter(Search: "exch 203.0")));
+        var page = store.Page(new OffenderFilter(Offset: 99, Limit: 2), Now);
+        Assert.Equal((3, 2, 1), (page.Total, page.Offset, page.Items.Count));
+        Assert.Equal((2, 3), (store.Info(Now).BlockedNow, store.Info(Now).Kept));
+    }
+
+    [Fact]
+    public void AFullListLetsGoOfThoseNotBlockedFirst()
+    {
+        var store = new OffenderStore(_dir);
+        for (var i = 0; i < OffenderStore.MaxKept; i++)
+        {
+            store.Put(new Offender($"5.{i >> 16}.{(i >> 8) & 255}.{i & 255}", Now.AddMinutes(-i), i == 7 ? Now.AddMinutes(-1) : null, "SSH", 3), Now);
+        }
+
+        store.Put(new Offender("203.0.113.5", Now, null, "SSH", 3), Now);
+        Assert.Equal(OffenderStore.MaxKept, store.All().Count);
+        Assert.Null(store.Find("5.0.0.7"));
+        Assert.NotNull(store.Find("203.0.113.5"));
     }
 
     [Fact]
     public void TheApiAndTheCommandLineChangeIt()
     {
         var store = new OffenderStore(_dir);
-        var handler = new ApiHandler(null!) { Offenders = store };
+        var lists = new BlocklistStore(Path.Combine(_dir, "lists"));
+        var handler = new ApiHandler(null!) { Offenders = store, Blocklist = lists };
+        ApiResponse Set(ApiRequest request, ClientRights rights = ClientRights.Administrator) => handler.Handle(request with { Op = ApiOps.SetOffenders }, rights);
         Assert.False(handler.Handle(new ApiRequest { Op = ApiOps.Offenders }, ClientRights.ReadOnly).Offenders!.Settings.Enabled);   // off by default
-        Assert.False(handler.Handle(new ApiRequest { Op = ApiOps.SetOffenders, Enabled = true }, ClientRights.ReadOnly).Ok);
-        Assert.True(handler.Handle(new ApiRequest { Op = ApiOps.SetOffenders, Enabled = true }, ClientRights.Administrator).Offenders!.Settings.Enabled);
-        Assert.False(handler.Handle(new ApiRequest { Op = ApiOps.SetOffenders, OffenderSettings = new OffenderSettings(true, Failures: 1) }, ClientRights.Administrator).Ok);
-        Assert.False(handler.Handle(new ApiRequest { Op = ApiOps.SetOffenders, OffenderSettings = new OffenderSettings(true, MailLogs: @"\\server\logs") }, ClientRights.Administrator).Ok);
-        Assert.Equal(0, handler.Handle(new ApiRequest { Op = ApiOps.SetOffenders, Addresses = "203.0.113.5" }, ClientRights.Administrator).Count);
+        Assert.False(Set(new ApiRequest { Enabled = true }, ClientRights.ReadOnly).Ok);
+        Assert.True(Set(new ApiRequest { Enabled = true }).Offenders!.Settings.Enabled);
+        foreach (var bad in new[]
+        {
+            new OffenderSettings(Failures: 1), new OffenderSettings(MailLogs: @"\\server\logs"), new OffenderSettings(Steps: [5, 0]),
+            new OffenderSettings(Defenses: [new DefenseSetting("ftp")]), new OffenderSettings(Defenses: [new DefenseSetting("ssh", Minutes: 0)]),
+        })
+        {
+            Assert.False(Set(new ApiRequest { OffenderSettings = bad }).Ok);
+        }
 
-        var command = CommandLine.Parse(["offenders", "on", "--failures", "5", "--hours", "48", "--mail-logs", @"D:\Mail\Logs"], out var error);
+        Assert.Equal(0, Set(new ApiRequest { Addresses = "203.0.113.5" }).Count);
+        Assert.Equal(1, Set(new ApiRequest { Addresses = "203.0.113.5", Action = "block" }).Count);
+        Assert.False(Set(new ApiRequest { Addresses = "192.168.1.0/24", Action = "block" }).Ok);
+        Assert.Equal(1, handler.Handle(new ApiRequest { Op = ApiOps.Addresses, OffenderFilter = new OffenderFilter(Search: "113.5") }, ClientRights.ReadOnly).OffenderPage!.Total);
+        Assert.Equal(1, Set(new ApiRequest { Addresses = "203.0.113.5", Action = "never" }).Count);
+        Assert.Equal(["203.0.113.5"], lists.Info(full: true).Exceptions);
+        Set(new ApiRequest { Addresses = "203.0.113.5", Action = "block" });
+        Assert.Empty(lists.Info(full: true).Exceptions);   // blocking it takes the exception back
+
+        store.Put(new Offender("203.0.113.40", Now, null, Offender.ThreatReason, 0, Source: Offender.Threat), Now);
+        Set(new ApiRequest { Addresses = "203.0.113.40" });
+        Assert.Equal(["203.0.113.40"], lists.Info(full: true).Exceptions);   // or its list would block it again
+
+        var set = CommandLine.Parse(["offenders", "set", "hmailserver", "on", "--failures", "5"], out var error);
         Assert.Null(error);
-        Assert.Equal("on", command.UpdateAction);
-        Assert.Equal(5, command.OffenderFailures);
-        Assert.Equal(48, command.OffenderHours);
-        Assert.Equal(@"D:\Mail\Logs", command.MailLogs);
-        Assert.Equal("203.0.113.5", CommandLine.Parse(["offenders", "unblock", "203.0.113.5"], out _).FilePath);
-        Assert.Equal(CommandKind.Help, CommandLine.Parse(["offenders", "--failures", "many"], out error).Kind);
-        Assert.NotNull(error);
+        Assert.Equal(("set", "hmailserver", 5, null, true, true), (set.UpdateAction, set.FilePath, set.OffenderFailures, set.OffenderMinutes, set.Enabled, set.All));
+        Assert.Equal([5, 30, 1440], CommandLine.Parse(["offenders", "steps", "default"], out _).OffenderSteps);
+        Assert.Equal([10, 60], CommandLine.Parse(["offenders", "steps", "10,60"], out _).OffenderSteps);
+        Assert.Equal(@"D:\Mail\Logs", CommandLine.Parse(["offenders", "--mail-logs", @"D:\Mail\Logs"], out _).MailLogs);
+        Assert.Equal("203.0.113.5", CommandLine.Parse(["offenders", "never", "203.0.113.5"], out _).FilePath);
+        foreach (var bad in new string[][] { ["set", "ftp", "on"], ["set", "ssh"], ["set", "ssh", "--failures", "many"], ["steps", "5,x"], ["--hours", "4"] })
+        {
+            Assert.Equal(CommandKind.Help, CommandLine.Parse(["offenders", .. bad], out error).Kind);
+            Assert.NotNull(error);
+        }
+    }
+
+    [Fact]
+    public void SettingsAndAddressesOfTheVersionBeforeAreRead()
+    {
+        File.WriteAllText(Path.Combine(_dir, "settings.json"), """{"enabled":true,"failures":4,"minutes":7,"hours":24,"mailLogs":null}""");
+        File.WriteAllText(Path.Combine(_dir, "blocked.json"), """[{"address":"203.0.113.5","sinceUtc":"2026-12-27T11:00:00Z","untilUtc":"2026-12-28T11:00:00Z","reason":"Mail","failures":10}]""");
+        var store = new OffenderStore(_dir);
+        var settings = store.Settings();
+        Assert.True(settings is { Enabled: true, KeepThreats: true });
+        Assert.All(Defense.All, d => Assert.Equal(new DefenseSetting(d.Id, true, 4, 7), settings.For(d)));
+        Assert.Equal((1, Offender.SignIn), (store.All()[0].Times, store.All()[0].Source));
     }
 }

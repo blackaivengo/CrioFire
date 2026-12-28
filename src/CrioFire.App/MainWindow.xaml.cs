@@ -126,9 +126,10 @@ public partial class MainWindow : Window
     /// <summary>Opens every page as a click in the sidebar does, and builds the row templates that have no rows here.</summary>
     internal async Task CheckPagesAsync()
     {
-        foreach (var nav in new[] { NavDashboard, NavActivity, NavRules, NavConnections, NavReports, NavSettings })
+        var opened = new HashSet<Type>();
+        foreach (var nav in new[] { NavDashboard, NavActivity, NavRules, NavConnections, NavAddresses, NavReports, NavSettings })
         {
-            var name = (string)nav.Content;
+            var name = PageOf(nav);
             nav.IsChecked = true;
             var waited = Stopwatch.StartNew();
             while (!_shownPages.Contains(name))
@@ -139,6 +140,11 @@ public partial class MainWindow : Window
                 }
 
                 await Task.Delay(50);
+            }
+
+            if (!opened.Add(_pages[name].GetType()))
+            {
+                throw new InvalidOperationException($"{name} opened a page that another button opens.");
             }
 
             if (_pages[name] is DashboardPage dashboard)
@@ -250,24 +256,24 @@ public partial class MainWindow : Window
 
     private void OnNav(object sender, RoutedEventArgs e)
     {
-        if (sender is RadioButton { Content: string name })
+        if (sender is RadioButton nav)
         {
-            Show(name);
+            Show(PageOf(nav), nav.Content as string);
         }
     }
 
     /// <summary>
-    /// Ctrl+1 to Ctrl+6 open the pages in sidebar order, F5 reloads the open page, Ctrl+F goes to
+    /// Ctrl+1 to Ctrl+7 open the pages in sidebar order, F5 reloads the open page, Ctrl+F goes to
     /// its search box (Activity, Rules).
     /// </summary>
     private void OnShortcut(object sender, KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         var modifiers = Keyboard.Modifiers;
-        if (modifiers == ModifierKeys.Control && key is >= Key.D1 and <= Key.D6 or >= Key.NumPad1 and <= Key.NumPad6)
+        if (modifiers == ModifierKeys.Control && key is >= Key.D1 and <= Key.D7 or >= Key.NumPad1 and <= Key.NumPad7)
         {
             var index = key >= Key.NumPad1 ? key - Key.NumPad1 : key - Key.D1;
-            var target = new[] { NavDashboard, NavActivity, NavRules, NavConnections, NavReports, NavSettings }[index];
+            var target = new[] { NavDashboard, NavActivity, NavRules, NavConnections, NavAddresses, NavReports, NavSettings }[index];
             target.IsChecked = true;
             target.Focus();
             e.Handled = true;
@@ -283,6 +289,11 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>The page a sidebar button opens. Not by its text: that is translated.</summary>
+    private string PageOf(RadioButton nav) =>
+        nav == NavActivity ? "Activity" : nav == NavRules ? "Rules" : nav == NavConnections ? "Connections"
+        : nav == NavAddresses ? "Blocked addresses" : nav == NavReports ? "Reports" : nav == NavSettings ? "Settings" : "Dashboard";
+
     private void GoTo(string page)
     {
         var target = page switch
@@ -290,6 +301,7 @@ public partial class MainWindow : Window
             "Activity" => NavActivity,
             "Rules" => NavRules,
             "Connections" => NavConnections,
+            "Blocked addresses" => NavAddresses,
             "Reports" => NavReports,
             "Settings" => NavSettings,
             _ => NavDashboard,
@@ -297,7 +309,7 @@ public partial class MainWindow : Window
         target.IsChecked = true;
     }
 
-    private async void Show(string name)
+    private async void Show(string name, string? label)
     {
         var version = ++_navigation;
         _pageTimer.Stop();
@@ -313,7 +325,7 @@ public partial class MainWindow : Window
         // The indicator goes up at once on every switch and gets a frame drawn before any work
         // starts. Most of the wait is on this thread (filling the lists and laying them out), and a
         // delayed indicator could never appear while that runs.
-        using var busy = Busy($"Opening {PageName(name)}…", immediately: true);
+        using var busy = Busy(L.T($"Opening {label ?? L.T(name)}…"), immediately: true);
         _opening = busy;
         await FrameShownAsync();
         if (version != _navigation)
@@ -330,6 +342,7 @@ public partial class MainWindow : Window
                     "Activity" => new ActivityPage(_model),
                     "Rules" => new RulesPage(_model),
                     "Connections" => new ConnectionsPage(_model),
+                    "Blocked addresses" => new AddressesPage(_model),
                     "Reports" => new ReportsPage(_model),
                     "Settings" => new SettingsPage(_model),
                     _ => (IPage)new DashboardPage(_model),
@@ -442,12 +455,6 @@ public partial class MainWindow : Window
             CompositionTarget.Rendering -= OnRendering;
         }
     }
-
-    private static string PageName(string name) => name switch
-    {
-        "Activity" or "Rules" or "Connections" or "Reports" or "Settings" => name,
-        _ => "Dashboard",
-    };
 
     /// <summary>Reloads the open page after a change (a rule, a filter, the theme).</summary>
     private void RefreshPage() => _ = ReloadAsync(busy: true);

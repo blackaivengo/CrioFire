@@ -312,7 +312,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             }
         }
 
-        if (request.Op is ApiOps.Blocklist or ApiOps.SetBlocklist or ApiOps.Offenders or ApiOps.SetOffenders)
+        if (request.Op is ApiOps.Blocklist or ApiOps.SetBlocklist or ApiOps.Offenders or ApiOps.Addresses or ApiOps.SetOffenders)
         {
             if (request.Op == ApiOps.SetBlocklist && rights != ClientRights.Administrator && string.Equals(request.Action, "addList", StringComparison.OrdinalIgnoreCase))
             {
@@ -322,7 +322,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
 
             try
             {
-                return request.Op is ApiOps.Offenders or ApiOps.SetOffenders ? ChangeOffenders(request) : ChangeBlocklist(request, rights);
+                return request.Op is ApiOps.Offenders or ApiOps.Addresses or ApiOps.SetOffenders ? ChangeOffenders(request) : ChangeBlocklist(request, rights);
             }
             catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException)
             {
@@ -449,11 +449,37 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     {
         var store = Offenders ?? throw new InvalidOperationException("Attack protection needs the criofire service.");
         int? count = null;
+        if (request.Op == ApiOps.Addresses)
+        {
+            return new ApiResponse { Ok = true, OffenderPage = store.Page(request.OffenderFilter ?? new OffenderFilter(), DateTime.UtcNow) };
+        }
+
         if (request.Op == ApiOps.SetOffenders)
         {
             if (request.Addresses is not null)
             {
-                count = store.Unblock(request.Addresses);
+                switch (request.Action?.ToLowerInvariant())
+                {
+                    case "block":
+                        count = store.Block(request.Addresses, DateTime.UtcNow);
+                        Blocklist?.ChangeExceptions(request.Addresses, add: false);   // an exception would win
+                        break;
+                    case null or "unblock" or "never":
+                        var gone = store.Unblock(request.Addresses);
+                        count = gone.Count;
+
+                        // A threat blocklist would put its addresses back with their next attempt.
+                        var except = request.Action?.ToLowerInvariant() == "never" ? request.Addresses
+                            : string.Join(',', gone.Where(o => o.Source == Offender.Threat).Select(o => o.Address));
+                        if (except.Length > 0)
+                        {
+                            (Blocklist ?? throw new InvalidOperationException("Exceptions need the criofire service.")).ChangeExceptions(except, add: true);
+                        }
+
+                        break;
+                    default:
+                        throw new ArgumentException("action must be unblock, block or never.");
+                }
             }
             else
             {
@@ -461,7 +487,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             }
         }
 
-        return new ApiResponse { Ok = true, Offenders = store.Info(), Count = count };
+        return new ApiResponse { Ok = true, Offenders = store.Info(DateTime.UtcNow), Count = count };
     }
 
     private ApiResponse ChangeBlocklist(ApiRequest request, ClientRights rights)
@@ -572,7 +598,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             FilterKind.ServiceRule => "service rule",
             FilterKind.DomainAddress => "domain rule address",
             FilterKind.Blocklist => "threat blocklist",
-            FilterKind.Offender => "address that kept failing to sign in",
+            FilterKind.Offender => "address on the list of blocked addresses",
             FilterKind.DefaultBlock => "catch-all block (Ask or Allow-list mode)",
             _ => "filter this version does not recognise",
         };
@@ -1086,6 +1112,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             Backup("before-remove-all");
             Blocklist?.AllOff();   // or the service would put them back
             Offenders?.Save(Offenders.Settings() with { Enabled = false });
+            Offenders?.Clear();
             var count = engine.RemoveAllFilters();
             temporaryRules?.Clear();
             identities?.Store.Clear();

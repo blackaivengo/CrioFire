@@ -8,32 +8,131 @@ using System.Xml.Linq;
 
 namespace CrioFire.Core;
 
-/// <summary>When an address that keeps failing to sign in is blocked. Off until someone turns it on.</summary>
-/// <param name="Failures">This many failed sign-ins...</param>
-/// <param name="Minutes">...within this many minutes...</param>
-/// <param name="Hours">...block the address for this many hours.</param>
-/// <param name="MailLogs">A folder with a mail server's logs, when they are not where that server usually keeps them.</param>
-public sealed record OffenderSettings(bool Enabled = false, int Failures = 10, int Minutes = 10, int Hours = 24, string? MailLogs = null)
+/// <summary>One thing people sign in to, watched for addresses that keep failing.</summary>
+/// <param name="Id">For the command line and the settings file.</param>
+/// <param name="Name">Shown, and kept with the addresses it had blocked. Also a <see cref="SignInFailure.Target"/>.</param>
+/// <param name="Mail">A mail server.</param>
+public sealed record Defense(string Id, string Name, bool Mail = false)
 {
-    /// <summary>Why these settings can't be used; null when they can.</summary>
-    public string? Problem() =>
-        Failures is < 3 or > 1000 ? "Block after 3 to 1000 failed sign-ins."
-        : Minutes is < 1 or > 1440 ? "Count failed sign-ins over 1 to 1440 minutes."
-        : Hours is < 1 or > 8760 ? "Block for 1 to 8760 hours."
-        : MailLogs is not null && (MailLogs.Length < 4 || !char.IsAsciiLetter(MailLogs[0]) || MailLogs[1] != ':' || MailLogs[2] is not ('\\' or '/')) ? "Give the log folder's full path on this PC, e.g. D:\\Mail\\Logs."
-        : null;
+    public static IReadOnlyList<Defense> All { get; } =
+    [
+        new("windows", "Windows"),
+        new("rdp", "Remote Desktop"),
+        new("ssh", "SSH"),
+        new("sql", "SQL Server"),
+        new("exchange", "Exchange", Mail: true),
+        new("hmailserver", "hMailServer", Mail: true),
+        new("mailenable", "MailEnable", Mail: true),
+        new("smartermail", "SmarterMail", Mail: true),
+    ];
 }
 
-/// <summary>A blocked address.</summary>
+/// <summary>How one <see cref="Defense"/> is set: this many failed sign-ins within this many minutes block an address.</summary>
+public sealed record DefenseSetting(string Id, bool On = true, int Failures = OffenderSettings.DefaultFailures, int Minutes = OffenderSettings.DefaultMinutes);
+
+/// <summary>When an address that keeps failing to sign in is blocked, and for how long. Off until someone turns it on.</summary>
+/// <param name="Failures">For every defense without its own setting.</param>
+/// <param name="Minutes">Likewise.</param>
+/// <param name="MailLogs">A folder with a mail server's logs, when they are not where that server usually keeps them.</param>
+/// <param name="Defenses">The defenses that were set on their own.</param>
+/// <param name="Steps">How many minutes an address is blocked the first time, the second and so on. After the last step it stays blocked until someone unblocks it.</param>
+/// <param name="KeepThreats">An address that was blocked because a threat blocklist named it stays blocked, also when the list no longer does.</param>
+public sealed record OffenderSettings(
+    bool Enabled = false, int Failures = OffenderSettings.DefaultFailures, int Minutes = OffenderSettings.DefaultMinutes, string? MailLogs = null,
+    List<DefenseSetting>? Defenses = null, List<int>? Steps = null, bool KeepThreats = true)
+{
+    public const int DefaultFailures = 10;
+    public const int DefaultMinutes = 10;
+    public const int MaxSteps = 10;
+
+    /// <summary>5 minutes, 30 minutes, 24 hours; then until unblocked.</summary>
+    public static IReadOnlyList<int> DefaultSteps { get; } = [5, 30, 1440];
+
+    public DefenseSetting For(Defense defense)
+    {
+        ArgumentNullException.ThrowIfNull(defense);
+        return Defenses?.FirstOrDefault(d => d.Id == defense.Id) ?? new DefenseSetting(defense.Id, true, Failures, Minutes);
+    }
+
+    /// <summary>The same settings with one defense set on its own.</summary>
+    public OffenderSettings With(DefenseSetting setting)
+    {
+        ArgumentNullException.ThrowIfNull(setting);
+        return this with { Defenses = [.. (Defenses ?? []).Where(d => d.Id != setting.Id), setting] };
+    }
+
+    /// <summary>When a block ends that is the address's <paramref name="times"/>th; null: not by itself.</summary>
+    public DateTime? Until(int times, DateTime nowUtc) =>
+        (Steps ?? DefaultSteps) is var steps && times <= steps.Count ? nowUtc.AddMinutes(steps[Math.Max(times, 1) - 1]) : null;
+
+    /// <summary>Why these settings can't be used; null when they can.</summary>
+    public string? Problem()
+    {
+        foreach (var (failures, minutes) in (Defenses ?? []).Select(d => (d.Failures, d.Minutes)).Prepend((Failures, Minutes)))
+        {
+            if (failures is < 2 or > 1000)
+            {
+                return "Block after 2 to 1000 failed sign-ins.";
+            }
+
+            if (minutes is < 1 or > 1440)
+            {
+                return "Count failed sign-ins over 1 to 1440 minutes.";
+            }
+        }
+
+        return Defenses?.FirstOrDefault(d => Defense.All.All(a => a.Id != d.Id)) is { } unknown ? $"There is no '{unknown.Id}' to protect. Known are: {string.Join(", ", Defense.All.Select(d => d.Id))}."
+            : Steps is not null && (Steps.Count > MaxSteps || Steps.Any(m => m is < 1 or > 525_600)) ? $"Give up to {MaxSteps} steps of 1 to 525600 minutes."
+            : MailLogs is not null && (MailLogs.Length < 4 || !char.IsAsciiLetter(MailLogs[0]) || MailLogs[1] != ':' || MailLogs[2] is not ('\\' or '/')) ? "Give the log folder's full path on this PC, e.g. D:\\Mail\\Logs."
+            : null;
+    }
+}
+
+/// <summary>An address that was blocked. Kept after its time is up, so the next block is longer, until someone removes it.</summary>
 /// <param name="Address">An IPv4 address, or an IPv6 /64: one attacker has all of it.</param>
-/// <param name="Reason">What it attacked: see <see cref="SignInFailure.Target"/>.</param>
-public sealed record Offender(string Address, DateTime SinceUtc, DateTime UntilUtc, string Reason, int Failures);
+/// <param name="SinceUtc">When it was blocked last.</param>
+/// <param name="UntilUtc">When that ends; null: when someone unblocks it.</param>
+/// <param name="Reason">What it attacked (<see cref="Defense.Name"/>), or how else it came here.</param>
+/// <param name="Failures">Failed sign-ins that led to blocks, all together.</param>
+/// <param name="Times">How often it was blocked.</param>
+/// <param name="Source">One of the constants here.</param>
+/// <param name="Attempts">Connections stopped since.</param>
+/// <param name="LastUtc">The last of them.</param>
+public sealed record Offender(
+    string Address, DateTime SinceUtc, DateTime? UntilUtc, string Reason, int Failures,
+    int Times = 1, DateTime? FirstUtc = null, string Source = Offender.SignIn, int Attempts = 0, DateTime? LastUtc = null)
+{
+    /// <summary>It kept failing to sign in.</summary>
+    public const string SignIn = "signin";
+
+    /// <summary>A threat blocklist named it.</summary>
+    public const string Threat = "threat";
+
+    /// <summary>Someone blocked it by hand.</summary>
+    public const string Manual = "manual";
+
+    public const string ThreatReason = "Threat blocklist";
+    public const string ManualReason = "Blocked by hand";
+
+    public bool BlockedAt(DateTime nowUtc) => UntilUtc is not { } until || until > nowUtc;
+}
 
 /// <param name="MailServers">Mail servers whose text logs are followed.</param>
-public sealed record OffenderInfo(OffenderSettings Settings, List<Offender> Blocked, List<string> MailServers);
+/// <param name="BlockedNow">Addresses blocked at this moment.</param>
+/// <param name="Kept">All addresses in the list, those whose time is up included.</param>
+public sealed record OffenderInfo(OffenderSettings Settings, List<string> MailServers, int BlockedNow = 0, int Kept = 0);
+
+/// <summary>Which addresses to show.</summary>
+/// <param name="State">now (blocked), forever (until someone unblocks them), ended (their time is up), or null for all.</param>
+/// <param name="Source">See <see cref="Offender.Source"/>; null for all.</param>
+/// <param name="Sort">address, reason, times, failures, attempts, first, until or since (the default).</param>
+public sealed record OffenderFilter(string? State = null, string? Source = null, string? Search = null, string? Sort = null, bool Descending = true, int Offset = 0, int Limit = 50);
+
+/// <param name="Total">Addresses the filter finds, on all pages.</param>
+public sealed record OffenderPage(int Total, int Offset, List<Offender> Items);
 
 /// <summary>One failed sign-in from another computer.</summary>
-/// <param name="Target">Windows, Remote Desktop, SSH, SQL Server or Mail.</param>
+/// <param name="Target">What it tried to sign in to: the name of a <see cref="Defense"/>.</param>
 public sealed record SignInFailure(IPAddress Address, string Target)
 {
     /// <summary>The event logs that record failed sign-ins with the other computer's address: name and query.</summary>
@@ -74,7 +173,7 @@ public sealed record SignInFailure(IPAddress Address, string Target)
             ("140", "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS") => Create(Field("IPString"), "Remote Desktop"),
             ("4", "OpenSSH") => Create(Match(@"^(?:sshd[^:]*: )?Failed \S+ for .* from (\S+) port \d+(?: ssh2)?(?:: \S+ \S+)?$", Field("payload")), "SSH"),
             // Only a wrong user name or password: other errors here are Exchange servers failing to trust each other.
-            ("1035", "MSExchangeTransport" or "MSExchangeFrontEndTransport") when data.Count >= 4 && data[0].Value == "LogonDenied" => Create(data[3].Value, CrioFire.Core.MailLogs.Target),
+            ("1035", "MSExchangeTransport" or "MSExchangeFrontEndTransport") when data.Count >= 4 && data[0].Value == "LogonDenied" => Create(data[3].Value, "Exchange"),
             ("18456", _) when provider == "MSSQLSERVER" || provider.StartsWith("MSSQL$", StringComparison.Ordinal) =>
                 Create(Match(@"\[CLIENT: ([^\]\s]+)\]\s*$", data.Count > 0 ? data.Where(d => d.Value.Length > 0).LastOrDefault()?.Value : null), "SQL Server"),
             _ => null,
@@ -105,18 +204,13 @@ public sealed class OffenderTracker
         return AddressRange.TryParse(text, out var range) && range is not null && BlocklistParser.OnInternet(range) ? range : null;
     }
 
-    /// <summary>Counts one failure; returns the address when it has now failed too often.</summary>
-    public Offender? Observe(SignInFailure failure, OffenderSettings settings, DateTime nowUtc)
+    /// <summary>Counts one failure; returns how many there were when the address has now failed too often. Each defense counts for itself.</summary>
+    public int? Observe(string subject, string target, DefenseSetting setting, DateTime nowUtc)
     {
-        ArgumentNullException.ThrowIfNull(failure);
-        ArgumentNullException.ThrowIfNull(settings);
-        if (Subject(failure.Address) is not { } subject)
-        {
-            return null;
-        }
-
-        var since = nowUtc - TimeSpan.FromMinutes(settings.Minutes);
-        if (!_failures.TryGetValue(subject.Text, out var times))
+        ArgumentNullException.ThrowIfNull(setting);
+        var key = subject + "|" + target;
+        var since = nowUtc - TimeSpan.FromMinutes(setting.Minutes);
+        if (!_failures.TryGetValue(key, out var times))
         {
             if (_failures.Count >= MaxTracked)
             {
@@ -127,18 +221,18 @@ public sealed class OffenderTracker
                 }
             }
 
-            _failures[subject.Text] = times = [];
+            _failures[key] = times = [];
         }
 
         times.RemoveAll(t => t <= since || t > nowUtc);
         times.Add(nowUtc);
-        if (times.Count < settings.Failures)
+        if (times.Count < setting.Failures)
         {
             return null;
         }
 
-        _failures.Remove(subject.Text);
-        return new Offender(subject.Text, nowUtc, nowUtc + TimeSpan.FromHours(settings.Hours), failure.Target, times.Count);
+        _failures.Remove(key);
+        return times.Count;
     }
 
     /// <summary>Drops addresses that have not failed since then.</summary>
@@ -151,14 +245,38 @@ public sealed class OffenderTracker
     }
 }
 
-/// <summary>%ProgramData%\criofire\offenders: the settings and the addresses blocked now.</summary>
+/// <summary>
+/// %ProgramData%\criofire\offenders: the settings, and every address that was blocked. The list is
+/// held in memory; the service uses one store (<see cref="Default"/>) for the firewall and for questions.
+/// </summary>
 public sealed class OffenderStore(string folder)
 {
+    /// <summary>The most addresses kept. When there are more, those not blocked at the moment make room first.</summary>
+    public const int MaxKept = 20_000;
+
+    /// <summary>Counters may wait this long before they are written.</summary>
+    private static readonly TimeSpan WriteEvery = TimeSpan.FromSeconds(10);
+
+    private const int MaxSeen = 10_000;
+
+    private readonly Lock _gate = new();
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(string Address, bool Threat)> _seen = new();
+    private Dictionary<string, Offender>? _list;
+    private bool _unsaved;
+    private DateTime _writtenUtc;
+
     public static string DefaultFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "criofire", "offenders");
+
+    public static OffenderStore Default { get; } = new(DefaultFolder);
 
     private string SettingsPath => Path.Combine(folder, "settings.json");
 
     private string BlockedPath => Path.Combine(folder, "blocked.json");
+
+    private string MailPath => Path.Combine(folder, "mail.json");
+
+    /// <summary>Goes up when an address comes, goes or changes its time: the firewall has to follow.</summary>
+    public int Version { get; private set; }
 
     public OffenderSettings Settings() => JsonFile.Read(SettingsPath, OffenderJson.Default.OffenderSettings) is { } s && s.Problem() is null ? s : new OffenderSettings();
 
@@ -173,43 +291,213 @@ public sealed class OffenderStore(string folder)
         JsonFile.Write(SettingsPath, JsonSerializer.Serialize(settings, OffenderJson.Default.OffenderSettings));
     }
 
-    public List<Offender> Blocked() => JsonFile.Read(BlockedPath, OffenderJson.Default.ListOffender) ?? [];
-
-    public void SaveBlocked(List<Offender> blocked) => JsonFile.Write(BlockedPath, JsonSerializer.Serialize(blocked, OffenderJson.Default.ListOffender));
-
-    /// <summary>Lets addresses in again; returns how many were blocked.</summary>
-    public int Unblock(string? addresses)
+    /// <summary>Every address in the list.</summary>
+    public List<Offender> All()
     {
-        if (!AddressRange.TryParseList(addresses, out var ranges, out var error) || ranges.Count == 0)
+        lock (_gate)
         {
-            throw new ArgumentException(error ?? "Give the address, e.g. 203.0.113.5.");
+            return [.. List().Values];
         }
-
-        var blocked = Blocked();
-        var removed = blocked.RemoveAll(o => AddressRange.TryParse(o.Address, out var r) && ranges.Any(x => BlocklistParser.Overlap(x, r!)));
-        if (removed > 0)
-        {
-            SaveBlocked(blocked);
-        }
-
-        return removed;
     }
 
-    private string MailPath => Path.Combine(folder, "mail.json");
+    public Offender? Find(string address)
+    {
+        lock (_gate)
+        {
+            return List().GetValueOrDefault(address);
+        }
+    }
+
+    /// <summary>Adds an address, or replaces what was known about it.</summary>
+    public void Put(Offender offender, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(offender);
+        lock (_gate)
+        {
+            var list = List();
+            list[offender.Address] = offender;
+            if (list.Count > MaxKept)
+            {
+                var room = list.Values.Where(o => o.Address != offender.Address)
+                    .OrderBy(o => o.Source == Offender.Manual).ThenBy(o => o.BlockedAt(nowUtc)).ThenBy(o => o.LastUtc > o.SinceUtc ? o.LastUtc : o.SinceUtc).First();
+                list.Remove(room.Address);
+            }
+
+            Version++;
+            _unsaved = true;
+        }
+    }
+
+    /// <summary>Takes addresses off the list: they can connect again, and start over if they fail again. Returns those that were on it.</summary>
+    public List<Offender> Unblock(string? addresses)
+    {
+        var ranges = Ranges(addresses);
+        lock (_gate)
+        {
+            var list = List();
+            List<Offender> gone = [.. list.Values.Where(o => AddressRange.TryParse(o.Address, out var r) && ranges.Any(x => BlocklistParser.Overlap(x, r!)))];
+            foreach (var offender in gone)
+            {
+                list.Remove(offender.Address);
+            }
+
+            if (gone.Count > 0)
+            {
+                Version++;
+                Write();
+            }
+
+            return gone;
+        }
+    }
+
+    /// <summary>Blocks addresses until someone unblocks them; those on the list already keep their history. Returns how many.</summary>
+    public int Block(string? addresses, DateTime nowUtc)
+    {
+        var ranges = Ranges(addresses);
+        if (ranges.FirstOrDefault(r => !BlocklistParser.OnInternet(r)) is { } own)
+        {
+            throw new ArgumentException($"{own.Text} is not an address on the internet. To block a computer in your own network, make a network rule.");
+        }
+
+        lock (_gate)
+        {
+            foreach (var range in ranges)
+            {
+                Put(Find(range.Text) is { } known
+                    ? known with { UntilUtc = null }
+                    : new Offender(range.Text, nowUtc, null, Offender.ManualReason, 0, FirstUtc: nowUtc, Source: Offender.Manual), nowUtc);
+            }
+
+            Write();
+        }
+
+        return ranges.Count;
+    }
+
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            _list = [];
+            Version++;
+            Write();
+        }
+    }
+
+    /// <summary>A connection with a listed or blocked address was stopped. Quick: only noted here.</summary>
+    /// <param name="threat">A threat blocklist stopped it.</param>
+    public void Seen(IPAddress address, bool threat)
+    {
+        if (_seen.Count < MaxSeen && OffenderTracker.Subject(address) is { } subject)
+        {
+            _seen.Enqueue((subject.Text, threat));
+        }
+    }
+
+    /// <summary>Counts what <see cref="Seen"/> noted, and puts addresses a threat blocklist stopped on the list when they are to stay.</summary>
+    internal void TakeSeen(bool keepThreats, Func<string, bool> allowed, DateTime nowUtc)
+    {
+        lock (_gate)
+        {
+            while (_seen.TryDequeue(out var seen))
+            {
+                if (List().TryGetValue(seen.Address, out var known))
+                {
+                    List()[seen.Address] = known with { Attempts = known.Attempts + 1, LastUtc = nowUtc };
+                    _unsaved = true;
+                }
+                else if (seen.Threat && keepThreats && !allowed(seen.Address))
+                {
+                    Put(new Offender(seen.Address, nowUtc, null, Offender.ThreatReason, 0, FirstUtc: nowUtc, Source: Offender.Threat, Attempts: 1, LastUtc: nowUtc), nowUtc);
+                }
+            }
+        }
+    }
+
+    /// <summary>Writes the list when it changed: at once, or every now and then.</summary>
+    public void Flush(DateTime nowUtc, bool now = false)
+    {
+        lock (_gate)
+        {
+            if (_unsaved && (now || nowUtc - _writtenUtc >= WriteEvery || nowUtc < _writtenUtc))
+            {
+                Write();
+                _writtenUtc = nowUtc;
+            }
+        }
+    }
+
+    public OffenderPage Page(OffenderFilter filter, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var words = filter.Search?.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+        List<Offender> found = [.. All().Where(o =>
+            (filter.State switch { "now" => o.BlockedAt(nowUtc), "forever" => o.UntilUtc is null, "ended" => !o.BlockedAt(nowUtc), _ => true })
+            && (filter.Source is not { Length: > 0 } source || o.Source == source)
+            && words.All(w => o.Address.Contains(w, StringComparison.OrdinalIgnoreCase) || o.Reason.Contains(w, StringComparison.OrdinalIgnoreCase)))];
+        Comparison<Offender> order = filter.Sort switch
+        {
+            "address" => (a, b) => string.CompareOrdinal(AddressKey(a.Address), AddressKey(b.Address)),
+            "reason" => (a, b) => string.CompareOrdinal(a.Reason, b.Reason),
+            "times" => (a, b) => a.Times.CompareTo(b.Times),
+            "failures" => (a, b) => a.Failures.CompareTo(b.Failures),
+            "attempts" => (a, b) => a.Attempts.CompareTo(b.Attempts),
+            "first" => (a, b) => (a.FirstUtc ?? a.SinceUtc).CompareTo(b.FirstUtc ?? b.SinceUtc),
+            "until" => (a, b) => (a.UntilUtc ?? DateTime.MaxValue).CompareTo(b.UntilUtc ?? DateTime.MaxValue),
+            _ => (a, b) => a.SinceUtc.CompareTo(b.SinceUtc),
+        };
+        found.Sort((a, b) => (filter.Descending ? order(b, a) : order(a, b)) is var first and not 0 ? first : string.CompareOrdinal(a.Address, b.Address));
+        var limit = Math.Clamp(filter.Limit, 1, 500);
+        var offset = Math.Clamp(filter.Offset, 0, found.Count == 0 ? 0 : (found.Count - 1) / limit * limit);
+        return new OffenderPage(found.Count, offset, found.GetRange(offset, Math.Min(limit, found.Count - offset)));
+    }
 
     public void SaveMailServers(List<string> servers) => JsonFile.Write(MailPath, JsonSerializer.Serialize(servers, OffenderJson.Default.ListString));
 
-    public OffenderInfo Info() => new(Settings(), Blocked(), JsonFile.Read(MailPath, OffenderJson.Default.ListString) ?? []);
+    public OffenderInfo Info(DateTime nowUtc)
+    {
+        var all = All();
+        return new(Settings(), JsonFile.Read(MailPath, OffenderJson.Default.ListString) ?? [], all.Count(o => o.BlockedAt(nowUtc)), all.Count);
+    }
+
+    /// <summary>Addresses in the order of their numbers, IPv4 first.</summary>
+    private static string AddressKey(string address) =>
+        IPAddress.TryParse(address.Split('/', '-')[0], out var ip) ? (ip.AddressFamily == AddressFamily.InterNetwork ? "4" : "6") + Convert.ToHexString(ip.GetAddressBytes()) : address;
+
+    private static List<AddressRange> Ranges(string? addresses) =>
+        AddressRange.TryParseList(addresses, out var ranges, out var error) && ranges.Count > 0 ? [.. ranges]
+            : throw new ArgumentException(error ?? "Give the address, e.g. 203.0.113.5.");
+
+    private Dictionary<string, Offender> List()
+    {
+        if (_list is null)
+        {
+            _list = new Dictionary<string, Offender>(StringComparer.OrdinalIgnoreCase);
+            foreach (var offender in JsonFile.Read(BlockedPath, OffenderJson.Default.ListOffender) ?? [])
+            {
+                _list[offender.Address] = offender;
+            }
+        }
+
+        return _list;
+    }
+
+    private void Write()
+    {
+        JsonFile.Write(BlockedPath, JsonSerializer.Serialize([.. List().Values], OffenderJson.Default.ListOffender));
+        _unsaved = false;
+    }
 }
 
-/// <summary>Turns failed sign-ins into blocks, and lets addresses in again when their time is up.</summary>
-public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<AddressRange>> exceptions, Action<IReadOnlyList<AddressRange>> apply)
+/// <summary>Turns failed sign-ins into blocks that get longer each time, and keeps the firewall as the list says.</summary>
+/// <param name="apply">Blocks these: the first for incoming connections only, the second both ways.</param>
+public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<AddressRange>> exceptions, Action<IReadOnlyList<AddressRange>, IReadOnlyList<AddressRange>> apply)
 {
-    /// <summary>The most addresses blocked at once; the ones whose time is up first make room.</summary>
-    public const int MaxBlocked = 5000;
-
     private readonly OffenderTracker _tracker = new();
+    private string? _judged;
     private string? _applied;
+    private DateTime _nextEnd = DateTime.MaxValue;
 
     /// <summary>One round; returns the addresses that were blocked in it.</summary>
     public IReadOnlyList<Offender> Tick(IEnumerable<SignInFailure> failures, DateTime nowUtc)
@@ -218,40 +506,53 @@ public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<Addre
         var settings = store.Settings();
         var allowed = exceptions();
         bool Allowed(string address) => AddressRange.TryParse(address, out var r) && allowed.Any(x => BlocklistParser.Overlap(x, r!));
-        var before = store.Blocked();
-        List<Offender> blocked = [.. before.Where(o => settings.Enabled && o.UntilUtc > nowUtc && !Allowed(o.Address))];
         var added = new List<Offender>();
+        store.TakeSeen(settings.KeepThreats, Allowed, nowUtc);
         if (settings.Enabled)
         {
             foreach (var failure in failures)
             {
-                if (_tracker.Observe(failure, settings, nowUtc) is { } offender && !Allowed(offender.Address) && blocked.All(o => o.Address != offender.Address))
+                if (Defense.All.FirstOrDefault(d => d.Name == failure.Target) is { } defense && settings.For(defense) is { On: true } setting
+                    && OffenderTracker.Subject(failure.Address) is { } subject
+                    && _tracker.Observe(subject.Text, failure.Target, setting, nowUtc) is { } count && !Allowed(subject.Text))
                 {
-                    blocked.Add(offender);
+                    var known = store.Find(subject.Text);
+                    if (known?.BlockedAt(nowUtc) == true)
+                    {
+                        continue;   // tried before it was blocked, read after
+                    }
+
+                    var times = known is null ? 1 : known.Times + 1;
+                    var offender = new Offender(subject.Text, nowUtc, settings.Until(times, nowUtc), failure.Target, (known?.Failures ?? 0) + count,
+                        times, known?.FirstUtc ?? known?.SinceUtc ?? nowUtc, Offender.SignIn, known?.Attempts ?? 0, known?.LastUtc);
+                    store.Put(offender, nowUtc);
                     added.Add(offender);
                 }
             }
 
-            _tracker.Forget(nowUtc - TimeSpan.FromMinutes(settings.Minutes));
+            _tracker.Forget(nowUtc - TimeSpan.FromMinutes(Math.Max(settings.Minutes, settings.Defenses?.Max(d => (int?)d.Minutes) ?? 0)));
         }
 
-        if (blocked.Count > MaxBlocked)
+        // Which addresses are blocked now changes with the list, the settings, the exceptions, and when a time is up.
+        var judged = $"{store.Version}|{settings.Enabled}|{settings.KeepThreats}|{string.Join(',', allowed.Select(a => a.Text))}";
+        if (judged != _judged || nowUtc >= _nextEnd)
         {
-            blocked = [.. blocked.OrderByDescending(o => o.UntilUtc).Take(MaxBlocked)];
+            List<Offender> blocked = [.. store.All().Where(o => o.BlockedAt(nowUtc) && !Allowed(o.Address)
+                && (o.Source switch { Offender.SignIn => settings.Enabled, Offender.Threat => settings.KeepThreats, _ => true }))];
+            var key = string.Join(',', blocked.Select(o => o.Source + o.Address).Order(StringComparer.Ordinal));
+            if (key != _applied)
+            {
+                List<AddressRange> Of(bool signIn) => BlocklistParser.ToBlock(
+                    blocked.Where(o => o.Source == Offender.SignIn == signIn).Select(o => AddressRange.TryParse(o.Address, out var r) ? r : null).OfType<AddressRange>(), []);
+                apply(Of(signIn: true), Of(signIn: false));
+                _applied = key;
+            }
+
+            _judged = judged;
+            _nextEnd = blocked.Min(o => o.UntilUtc) ?? DateTime.MaxValue;
         }
 
-        if (added.Count > 0 || blocked.Count != before.Count)
-        {
-            store.SaveBlocked(blocked);
-        }
-
-        var key = string.Join(',', blocked.Select(o => o.Address).Order(StringComparer.Ordinal));
-        if (key != _applied)
-        {
-            apply(BlocklistParser.ToBlock(blocked.Select(o => AddressRange.TryParse(o.Address, out var r) ? r : null).OfType<AddressRange>(), []));
-            _applied = key;
-        }
-
+        store.Flush(nowUtc, now: added.Count > 0);
         return added;
     }
 }

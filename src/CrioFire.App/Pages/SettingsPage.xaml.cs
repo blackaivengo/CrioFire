@@ -389,30 +389,49 @@ public partial class SettingsPage : UserControl, IPage
         }
     }
 
+    /// <summary>One thing people sign in to, as set on this page. Changed by typing; saved with the button.</summary>
+    public sealed class DefenseRow
+    {
+        public string Id { get; init; } = string.Empty;
+
+        public string Name { get; init; } = string.Empty;
+
+        public string Note { get; init; } = string.Empty;
+
+        public Visibility NoteVisibility => Note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        public bool On { get; set; }
+
+        public string Failures { get; set; } = string.Empty;
+
+        public string Minutes { get; set; } = string.Empty;
+    }
+
+    private OffenderSettings _offenderSettings = new();
+
     private void ShowOffenders(OffenderInfo? info)
     {
         var culture = CultureInfo.CurrentCulture;
         var on = info?.Settings.Enabled == true;
         OffendersSwitch.IsChecked = on;
-        OffendersSwitch.IsEnabled = info is not null;
+        OffendersSwitch.IsEnabled = OffendersSave.IsEnabled = info is not null;
         OffendersText.Text = info is null ? L.T("The CrioFire service is not running, or is too old for this.")
             : !on ? L.T("Off.")
-            : info.Blocked.Count == 0 ? L.T("On. No address is blocked now.")
-            : L.T($"On. Addresses blocked now: {Fmt.Count(info.Blocked.Count)}.");
-        var notes = new List<string>();
-        if (info is not null)
+            : info.BlockedNow == 0 ? L.T("On. No address is blocked now.")
+            : L.T($"On. Addresses blocked now: {Fmt.Count(info.BlockedNow)}.");
+        var settings = _offenderSettings = info?.Settings ?? new OffenderSettings();
+        DefenseList.ItemsSource = Defense.All.Select(d => new DefenseRow
         {
-            var s = info.Settings;
-            notes.Add(L.T($"{s.Failures} failed sign-ins within {s.Minutes} minutes block an address for {s.Hours} hours."));
-            if (on && info.MailServers.Count > 0)
-            {
-                notes.Add(L.T($"Mail server logs found: {string.Join(", ", info.MailServers)}."));
-            }
-        }
-
-        OffendersNote.Text = string.Join(" ", notes);
-        OffendersList.ItemsSource = info?.Blocked.OrderByDescending(o => o.SinceUtc).Take(50)
-            .Select(o => new AddressRow(o.Address, o.Address, L.T($"{o.Reason}. Blocked until {o.UntilUtc.ToLocalTime().ToString("g", culture)}."))).ToList();
+            Id = d.Id,
+            Name = d.Name,
+            Note = d.Mail && info?.MailServers.Contains(d.Name, StringComparer.OrdinalIgnoreCase) == true ? L.T("Its logs were found.") : string.Empty,
+            On = settings.For(d).On,
+            Failures = settings.For(d).Failures.ToString(culture),
+            Minutes = settings.For(d).Minutes.ToString(culture),
+        }).ToList();
+        StepsBox.Text = string.Join(", ", (settings.Steps ?? OffenderSettings.DefaultSteps).Select(m => m.ToString(culture)));
+        MailLogsBox.Text = settings.MailLogs ?? string.Empty;
+        KeepThreatsSwitch.IsChecked = settings.KeepThreats;
     }
 
     private async Task ChangeOffendersAsync(ApiRequest request)
@@ -424,13 +443,47 @@ public partial class SettingsPage : UserControl, IPage
     private async void OnOffendersSwitch(object sender, RoutedEventArgs e) =>
         await ChangeOffendersAsync(new ApiRequest { Op = ApiOps.SetOffenders, Enabled = OffendersSwitch.IsChecked == true });
 
-    private async void OnUnblock(object sender, RoutedEventArgs e)
+    private async void OnOffendersSave(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string address })
+        static int? Number(string text) => int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : null;
+        var defenses = new List<DefenseSetting>();
+        foreach (var row in DefenseList.Items.OfType<DefenseRow>())
         {
-            await ChangeOffendersAsync(new ApiRequest { Op = ApiOps.SetOffenders, Addresses = address });
+            if (Number(row.Failures) is not { } failures || Number(row.Minutes) is not { } minutes)
+            {
+                _model.Say(L.T($"{row.Name}: give whole numbers."));
+                return;
+            }
+
+            defenses.Add(new DefenseSetting(row.Id, row.On, failures, minutes));
         }
+
+        var steps = StepsBox.Text.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(Number).ToList();
+        if (steps.Contains(null))
+        {
+            _model.Say(L.T("Give the minutes as whole numbers with commas in between, e.g. 5, 30, 1440."));
+            return;
+        }
+
+        var folder = MailLogsBox.Text.Trim();
+        var settings = _offenderSettings with
+        {
+            Enabled = OffendersSwitch.IsChecked == true,
+            Defenses = defenses,
+            Steps = [.. steps.OfType<int>()],
+            MailLogs = folder.Length == 0 ? null : folder,
+            KeepThreats = KeepThreatsSwitch.IsChecked == true,
+        };
+        if (settings.Problem() is { } problem)
+        {
+            _model.Say(problem);
+            return;
+        }
+
+        await ChangeOffendersAsync(new ApiRequest { Op = ApiOps.SetOffenders, OffenderSettings = settings });
     }
+
+    private void OnOpenAddresses(object sender, RoutedEventArgs e) => _model.GoTo("Blocked addresses");
 
     private LogExportSettings _exportSettings = new();
 

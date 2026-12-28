@@ -56,6 +56,24 @@ public class XamlStyleTests
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
 
+    [Fact]
+    public void LargeBlursComeFromTheGlowDictionary()
+    {
+        // Written into a page, a blur cannot be left out where Windows draws on the processor.
+        var app = Path.Combine(RepoRoot, "src", "CrioFire.App");
+        var glow = File.ReadAllText(Path.Combine(app, "Themes", "Glow.xaml"));
+        foreach (var file in Directory.EnumerateFiles(app, "*.xaml", SearchOption.AllDirectories)
+            .Where(f => Path.GetFileName(f) != "Glow.xaml" && !f.Split(Path.DirectorySeparatorChar).Any(part => part is "obj" or "bin")))
+        {
+            var text = File.ReadAllText(file);
+            Assert.DoesNotContain("<BlurEffect", text, StringComparison.Ordinal);
+            foreach (Match used in Regex.Matches(text, @"Effect=.\{DynamicResource (\w+)\}"))
+            {
+                Assert.Contains("x:Key=\"" + used.Groups[1].Value + "\"", glow, StringComparison.Ordinal);
+            }
+        }
+    }
+
     private static string RepoRoot
     {
         get

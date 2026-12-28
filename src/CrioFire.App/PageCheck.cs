@@ -5,7 +5,7 @@ using System.Windows.Controls;
 namespace CrioFire.App;
 
 /// <summary>
-/// criofire-ui.exe --check-pages &lt;file&gt;: opens every page once, writes "ok" or the error to the
+/// criofire-ui.exe --check-pages &lt;file&gt; &lt;language&gt;: opens every page once in that language, writes "ok" or the error to the
 /// file, and exits with 0 or 1. The build runs it (build/check-app.ps1): mistakes in a page's XAML
 /// compile, and show only when the page is opened.
 /// </summary>
@@ -13,7 +13,7 @@ internal static class PageCheck
 {
     public const string Argument = "--check-pages";
 
-    public static async void Run(App app, string report)
+    public static async void Run(App app, string report, string language)
     {
         app.DispatcherUnhandledException += (_, e) =>
         {
@@ -23,6 +23,7 @@ internal static class PageCheck
 
         try
         {
+            Prefs.Current.Language = language;   // not saved
             ThemeManager.Initialize();
             UiText.Start();
             var window = new MainWindow { Checking = true };

@@ -101,6 +101,7 @@ public sealed record Command(
     int? OffenderFailures = null,
     int? OffenderMinutes = null,
     int? OffenderHours = null,
+    List<int>? OffenderSteps = null,
     string? MailLogs = null,
     Func<LogExportSettings, LogExportSettings>? LogExport = null);
 
@@ -161,13 +162,19 @@ internal static class CommandLine
                                                --in blocks incoming connections only
           criofire blocklist except|unexcept <address,...>
                                                Keep an address reachable although a list names it
-          criofire offenders [on|off] [--failures <n>] [--minutes <n>] [--hours <n>]
-                                               For servers: block addresses that keep failing to sign in
-                                               (Windows, Remote Desktop, SSH, SQL Server, and mail servers:
-                                               Exchange, hMailServer, MailEnable, SmarterMail)
+          criofire offenders [on|off]         Attack protection: block addresses that keep failing to sign in;
+                                              without on or off, its settings and the blocked addresses
+          criofire offenders set <defense>|all [on|off] [--failures <n>] [--minutes <n>]
+                                              What is protected, and after how many failures in how many
+                                              minutes. Defenses: windows, rdp, ssh, sql, exchange,
+                                              hmailserver, mailenable, smartermail
+          criofire offenders steps 5,30,1440  Minutes an address is blocked the first time, the second and
+                                              so on; after the last one it stays blocked
+          criofire offenders block|unblock|never <address>
+                                              Block an address until someone unblocks it; let it in again;
+                                              or let it in and never block it again
           criofire offenders --mail-logs <folder>|default
-                                               Where the mail server's logs are, if they were moved
-          criofire offenders unblock <address>
+                                              Where the mail server keeps its logs
           criofire incidents [--days <n>]      Blocked connections that belong together, as a few entries
           criofire changes [--days <n>]        Who changed CrioFire's rules and settings, and when
           criofire siem [--event-log on|off] [--syslog <server[:port]>|off] [--protocol udp|tcp|tls]
@@ -335,34 +342,70 @@ internal static class CommandLine
         return new Command(CommandKind.LogExport, LogExport: change);
     }
 
+    private const string OffendersUsage = "Usage: criofire offenders [on|off] | set <defense>|all [on|off] [--failures <n>] [--minutes <n>] | steps <minutes,minutes,...>|default | block|unblock|never <address> | --mail-logs <folder>|default. Defenses: ";
+
     private static Command ParseOffenders(string[] rest, out string? error)
     {
         error = null;
-        var command = new Command(CommandKind.Offenders);
+        var word = rest.Length > 0 ? rest[0].ToLowerInvariant() : null;
+        Command? command = word switch
+        {
+            null => new Command(CommandKind.Offenders),
+            "on" or "off" when rest.Length == 1 => new Command(CommandKind.Offenders, UpdateAction: word),
+            "block" or "unblock" or "never" when rest.Length == 2 => new Command(CommandKind.Offenders, UpdateAction: word, FilePath: rest[1]),
+            "--mail-logs" when rest.Length == 2 => new Command(CommandKind.Offenders, UpdateAction: "mail-logs", MailLogs: rest[1]),
+            "steps" when rest.Length == 2 && Steps(rest[1]) is { } steps => new Command(CommandKind.Offenders, UpdateAction: word, OffenderSteps: steps),
+            "set" when rest.Length > 2 && rest[1].ToLowerInvariant() is var id && (id == "all" || Defense.All.Any(d => d.Id == id)) => ParseDefense(id, rest[2..]),
+            _ => null,
+        };
+        if (command is null)
+        {
+            error = OffendersUsage + string.Join(", ", Defense.All.Select(d => d.Id)) + ".";
+            return new Command(CommandKind.Help);
+        }
+
+        return command;
+    }
+
+    private static List<int>? Steps(string text)
+    {
+        if (text.Equals("default", StringComparison.OrdinalIgnoreCase))
+        {
+            return [.. OffenderSettings.DefaultSteps];
+        }
+
+        var steps = new List<int>();
+        foreach (var part in text.Split(',', StringSplitOptions.TrimEntries))
+        {
+            if (!int.TryParse(part, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var minutes))
+            {
+                return null;
+            }
+
+            steps.Add(minutes);
+        }
+
+        return steps;
+    }
+
+    private static Command? ParseDefense(string id, string[] rest)
+    {
+        var command = new Command(CommandKind.Offenders, UpdateAction: "set", FilePath: id);
         for (var i = 0; i < rest.Length; i++)
         {
             var word = rest[i].ToLowerInvariant();
-            var number = i + 1 < rest.Length && int.TryParse(rest[i + 1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : (int?)null;
-            Command? next = word switch
+            if (word is "on" or "off")
             {
-                "on" or "off" when i == 0 => command with { UpdateAction = word },
-                "unblock" when i == 0 && rest.Length == 2 => command with { UpdateAction = word, FilePath = rest[++i] },
-                "--failures" when number is not null => command with { OffenderFailures = number },
-                "--minutes" when number is not null => command with { OffenderMinutes = number },
-                "--hours" when number is not null => command with { OffenderHours = number },
-                "--mail-logs" when i + 1 < rest.Length => command with { MailLogs = rest[i + 1] },
-                _ => null,
-            };
-            if (next is null)
-            {
-                error = "Usage: criofire offenders [on|off] [--failures <n>] [--minutes <n>] [--hours <n>] [--mail-logs <folder>|default] | unblock <address>";
-                return new Command(CommandKind.Help);
+                command = command with { Enabled = word == "on", All = true };
             }
-
-            command = next;
-            if (word.StartsWith("--", StringComparison.Ordinal))
+            else if (word is "--failures" or "--minutes" && i + 1 < rest.Length
+                && int.TryParse(rest[++i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number))
             {
-                i++;
+                command = word == "--failures" ? command with { OffenderFailures = number } : command with { OffenderMinutes = number };
+            }
+            else
+            {
+                return null;
             }
         }
 

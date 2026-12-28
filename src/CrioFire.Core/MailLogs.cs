@@ -12,8 +12,6 @@ namespace CrioFire.Core;
 /// </summary>
 public static partial class MailLogs
 {
-    public const string Target = "Mail";
-
     /// <summary>The mail servers whose logs are looked for: where they are usually, and which files.</summary>
     public static IReadOnlyList<(string Server, string Folder, string Files)> Find()
     {
@@ -41,11 +39,11 @@ public static partial class MailLogs
     public static SignInFailure? Parse(string line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        foreach (var format in new[] { HMailServer(), SmarterMail(), MailEnableSmtp(), MailEnableImap() })
+        foreach (var (server, format) in new[] { ("hMailServer", HMailServer()), ("SmarterMail", SmarterMail()), ("MailEnable", MailEnableSmtp()), ("MailEnable", MailEnableImap()) })
         {
             if (format.Match(line) is { Success: true } m)
             {
-                return IPAddress.TryParse(m.Groups[1].Value, out var ip) ? new SignInFailure(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip, Target) : null;
+                return IPAddress.TryParse(m.Groups[1].Value, out var ip) ? new SignInFailure(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip, server) : null;
             }
         }
 

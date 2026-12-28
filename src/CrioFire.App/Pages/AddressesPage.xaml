@@ -1,0 +1,96 @@
+<UserControl x:Class="CrioFire.App.Pages.AddressesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- What to show -->
+    <WrapPanel Margin="0,0,0,10">
+      <Border Style="{StaticResource SegGroup}" Margin="0,0,12,8">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="StateAll" Content="All" GroupName="AddressState" Style="{StaticResource SegItem}" IsChecked="True" Click="OnFilterChanged" />
+          <RadioButton x:Name="StateNow" Content="Blocked now" Tag="now" GroupName="AddressState" Style="{StaticResource SegFireItem}" Click="OnFilterChanged" />
+          <RadioButton x:Name="StateForever" Content="Until unblocked" Tag="forever" GroupName="AddressState" Style="{StaticResource SegFireItem}" Click="OnFilterChanged" />
+          <RadioButton x:Name="StateEnded" Content="Time is up" Tag="ended" GroupName="AddressState" Style="{StaticResource SegIceItem}" Click="OnFilterChanged" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource SegGroup}" Margin="0,0,12,8">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="SourceAll" Content="Any reason" GroupName="AddressSource" Style="{StaticResource SegItem}" IsChecked="True" Click="OnFilterChanged" />
+          <RadioButton x:Name="SourceSignIn" Content="Failed sign-ins" Tag="signin" GroupName="AddressSource" Style="{StaticResource SegItem}" Click="OnFilterChanged" />
+          <RadioButton x:Name="SourceThreat" Content="Threat blocklist" Tag="threat" GroupName="AddressSource" Style="{StaticResource SegItem}" Click="OnFilterChanged" />
+          <RadioButton x:Name="SourceManual" Content="Blocked by hand" Tag="manual" GroupName="AddressSource" Style="{StaticResource SegItem}" Click="OnFilterChanged" />
+        </StackPanel>
+      </Border>
+      <TextBox x:Name="SearchBox" Style="{StaticResource Field}" Width="260" Margin="0,0,12,8" TextChanged="OnSearchChanged" ToolTip="Address, or what it tried to sign in to. Every word must match." />
+    </WrapPanel>
+
+    <!-- What to do -->
+    <DockPanel Grid.Row="1" Margin="0,0,0,14">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button x:Name="UnblockButton" Content="Unblock" Style="{StaticResource IceButton}" Margin="0,0,10,0" Click="OnUnblock"
+                ToolTip="Let the selected addresses connect again. They start over with the shortest time if they fail again." />
+        <Button x:Name="NeverButton" Content="Never block" Style="{StaticResource OutlineIceButton}" Margin="0,0,10,0" Click="OnNever"
+                ToolTip="Let the selected addresses connect again, and make an exception so they are not blocked automatically" />
+        <Button x:Name="KeepButton" Content="Keep blocked" Style="{StaticResource OutlineFireButton}" Click="OnKeep"
+                ToolTip="Block the selected addresses until someone unblocks them" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Button Content="↻ Refresh" Style="{StaticResource GhostButton}" MinHeight="32" Padding="0,0,14,0" Click="OnRefresh" />
+        <TextBox x:Name="NewAddress" Style="{StaticResource Field}" Width="210" MinHeight="36" Margin="0,0,8,0" KeyDown="OnNewAddressKey"
+                 ToolTip="An address or network on the internet, e.g. 203.0.113.5 or 203.0.113.0/24" AutomationProperties.Name="Address to block" />
+        <Button Content="Block address" Style="{StaticResource OutlineFireButton}" MinHeight="36" Click="OnBlock" />
+      </StackPanel>
+    </DockPanel>
+
+    <ContentControl Grid.Row="2" Style="{StaticResource Card}">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="Empty" Style="{StaticResource Muted}" Visibility="Collapsed" TextWrapping="Wrap" />
+        <ListView x:Name="Table" Grid.Row="1" SelectionMode="Extended" SelectionChanged="OnSelectionChanged" AutomationProperties.Name="Blocked addresses">
+          <ListView.View>
+            <GridView>
+              <GridViewColumn x:Name="AddressColumn" Header="ADDRESS" Width="220">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Address}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Address}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+              <GridViewColumn x:Name="UntilColumn" Header="BLOCKED" Width="210">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate>
+                    <Border Style="{StaticResource Chip}" Margin="0" Padding="9,3" Background="{Binding ChipBrush}" HorizontalAlignment="Left">
+                      <TextBlock Text="{Binding Until}" FontSize="12" Foreground="{Binding ChipTextBrush}" TextTrimming="CharacterEllipsis" />
+                    </Border>
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+              <GridViewColumn x:Name="ReasonColumn" Header="WHY" Width="160" DisplayMemberBinding="{Binding Reason}" />
+              <GridViewColumn x:Name="TimesColumn" Header="TIMES BLOCKED" Width="120" DisplayMemberBinding="{Binding Times}" />
+              <GridViewColumn x:Name="FailuresColumn" Header="FAILED SIGN-INS" Width="125" DisplayMemberBinding="{Binding Failures}" />
+              <GridViewColumn x:Name="AttemptsColumn" Header="STOPPED SINCE" Width="120" DisplayMemberBinding="{Binding Attempts}" />
+              <GridViewColumn x:Name="FirstColumn" Header="FIRST BLOCKED" Width="140" DisplayMemberBinding="{Binding First}" />
+              <GridViewColumn x:Name="SinceColumn" Header="LAST BLOCKED" Width="140" DisplayMemberBinding="{Binding Since}" />
+            </GridView>
+          </ListView.View>
+        </ListView>
+        <DockPanel Grid.Row="2" Margin="0,14,0,0">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button x:Name="PrevButton" Content="‹ Previous" Style="{StaticResource OutlineIceButton}" MinHeight="34" Margin="0,0,8,0" Click="OnPrev" />
+            <Button x:Name="NextButton" Content="Next ›" Style="{StaticResource OutlineIceButton}" MinHeight="34" Click="OnNext" />
+          </StackPanel>
+          <TextBlock x:Name="PageText" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+        </DockPanel>
+      </Grid>
+    </ContentControl>
+  </Grid>
+</UserControl>

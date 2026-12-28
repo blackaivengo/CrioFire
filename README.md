@@ -218,18 +218,26 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   <address>`, makes an exception.
 - **Attack protection for servers** (off by default; Settings, or `criofire offenders on`): blocks
   incoming connections from an address that keeps failing to sign in, whatever user names and
-  passwords it tries: 10 failures in 10 minutes block it for 24 hours (`--failures`, `--minutes`,
-  `--hours`). It reads:
+  passwords it tries. The first time for 5 minutes, then for 30 minutes, then for 24 hours, and after
+  that until you unblock it (`criofire offenders steps`). Each thing it protects can be turned off and
+  has its own limit, 10 failures in 10 minutes unless you change it (`criofire offenders set rdp
+  --failures 5`). It reads:
   - the event logs of Windows (sign-ins over the network), Remote Desktop, OpenSSH, SQL Server and
     Exchange (SMTP);
   - the text logs of hMailServer (SMTP, POP3, IMAP), MailEnable (SMTP, IMAP) and SmarterMail (SMTP),
-    in their usual folders or the one given with `criofire offenders --mail-logs <folder>`. The mail
+    in their usual folders or the one given in Settings or with `criofire offenders --mail-logs <folder>`. The mail
     server's own logging of SMTP conversations must be on.
 
   Addresses of private networks are never blocked, so nobody in the office locks the office out. To
   keep your own fixed address from ever being blocked, add it as an exception first: `criofire
   blocklist except <address>`. Windows records failed sign-ins only when *Audit Logon: Failure* is on:
   the default on Windows Server, not on Windows 10 and 11.
+- **Blocked addresses**: every address blocked for failing to sign in, for being on a threat
+  blocklist, or by hand, on a page of its own: sort, filter, search, unblock. An address stays on the
+  list until you remove it, also when its time is up, so CrioFire knows how often it came back. One
+  that a threat blocklist named stays blocked, also when the list no longer names it (a setting). A
+  blocklist's addresses appear once they were stopped, not all of them at once. The list holds up to
+  20,000 addresses; beyond that, those not blocked at the moment go first.
 - **Incidents**: hundreds of blocked connections become a few entries, on the Overview page and with
   `criofire incidents`: a program that tried to reach a known bad address (serious, even once), an
   address that tried many ports, one blocked as a threat that keeps coming back, or a program blocked
@@ -295,7 +303,7 @@ Urdu, German, Japanese, Turkish, Korean, Vietnamese), else English; **Settings â
 another. The command line and the service stay in English. See [docs/TRANSLATING.md](docs/TRANSLATING.md).
 
 Everything works from the keyboard and with screen readers (Narrator, NVDA, JAWS), and a Windows
-contrast theme replaces the app's colors with its own. Ctrl+1 to Ctrl+6 open the pages, F5
+contrast theme replaces the app's colors with its own. Ctrl+1 to Ctrl+7 open the pages, F5
 reloads, Ctrl+F searches. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
 - **Dashboard**: the protection ring and mode (Learning / Ask / Allow-list), blocked connections
