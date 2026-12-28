@@ -85,6 +85,34 @@ public sealed class FirewallTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Loopbacks))]
+    public async Task AClosedPortStaysClosedForAnAllowedProgramButNotForAPortRule(string loopback)
+    {
+        var engine = Engine;
+        var address = IPAddress.Parse(loopback);
+        SkipIfNoIPv6(address);
+        using var open = new LocalListener(address);
+        using var closed = new LocalListener(address);
+        var listening = Environment.ProcessPath!;
+        engine.SetAppRule(listening, RuleAction.Allow, TrafficDirection.Inbound);
+        var blocks = IncomingPlan.Build(new IncomingSettings(IncomingSettings.Everyone, Anyone: open.Port.ToString(System.Globalization.CultureInfo.InvariantCulture)), Surroundings.From([]));
+        engine.SetIncoming(blocks);
+        engine.SetIncoming(blocks);   // replaced, not added again
+        Assert.Equal(blocks.Count, engine.ListFilters().Count(f => f is { Kind: FilterKind.Incoming, Blocks: true }));
+
+        var first = await Peer.ConnectAsync(address, open.Port);
+        Assert.True(first.ExitCode == 0, $"The open port should answer: {first.Output}");
+        var second = await Peer.ConnectAsync(address, closed.Port);
+        Assert.True(second.ExitCode != 0, $"The closed port should not answer, though the program is allowed: {second.Output}");
+
+        engine.AddNetRule(NetRule.Create(RuleAction.Allow, TrafficDirection.Inbound, NetProtocol.Tcp, closed.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), null, null, out _)!);
+        var ruled = await Peer.ConnectAsync(address, closed.Port);
+        Assert.True(ruled.ExitCode == 0, $"A rule for the port should open it: {ruled.Output}");
+        engine.SetIncoming([]);
+        Assert.DoesNotContain(engine.ListFilters(), f => f.Kind == FilterKind.Incoming);
+    }
+
+    [Theory]
+    [MemberData(nameof(Loopbacks))]
     public async Task TheThreatBlocklistBeatsAnAllowRuleInLearningMode(string loopback)
     {
         // The size of the real list, with this PC's own address standing in for a listed one.

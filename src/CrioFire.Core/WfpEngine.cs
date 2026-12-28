@@ -53,6 +53,12 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
     private const int BlocklistChunk = 500;
 
     /// <summary>
+    /// Closed ports: above the rules for a program or a service, below those by port and address. So a
+    /// program that may accept connections does not open a closed port, and a rule for the port does.
+    /// </summary>
+    private const ulong IncomingWeight = ((ulong)ServiceRuleWeight << 60) | 0x0FFF_FFFF_FFFF_FFFF;
+
+    /// <summary>
     /// The panic filters' weight, a full 64-bit value above every other filter in the sublayer
     /// (rules use 4-bit weights, which the engine places in the top bits of their 64-bit weight).
     /// </summary>
@@ -928,6 +934,33 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
         ReplaceAddressBlocks(FilterKind.Offender, [("CrioFire: kept failing to sign in", FilterDescriptions.Offender, true, ranges), ("CrioFire: blocked address", FilterDescriptions.Offender, false, bothWays)]);
     }
 
+    /// <summary>Replaces the closed ports (none: opens them), in one step.</summary>
+    public void SetIncoming(IReadOnlyList<IncomingBlock> blocks)
+    {
+        ArgumentNullException.ThrowIfNull(blocks);
+        ThrowIfDisposed();
+        var old = ListFilters().Where(f => f.Kind == FilterKind.Incoming).ToList();
+        if (old.Count == 0 && blocks.Count == 0)
+        {
+            return;
+        }
+
+        using var tx = BeginTransaction();
+        foreach (var filter in old)
+        {
+            DeleteFilter(filter.FilterId, ignoreMissing: true);
+        }
+
+        foreach (var block in blocks)
+        {
+            var rule = new NetRule(RuleAction.Block, TrafficDirection.Inbound, block.Udp ? NetProtocol.Udp : NetProtocol.Tcp, block.Ports is null ? string.Empty : string.Join(',', block.Ports), string.Empty, null);
+            var layer = block.Family == System.Net.Sockets.AddressFamily.InterNetworkV6 ? FilterLayers.RecvAcceptV6 : FilterLayers.RecvAcceptV4;
+            AddNetFilter(layer, rule, [.. block.From ?? []], null, "CrioFire: closed for incoming connections", FilterDescriptions.Incoming, FwpActionType.FWP_ACTION_BLOCK, exactly: IncomingWeight);
+        }
+
+        tx.Commit();
+    }
+
     private void ReplaceAddressBlocks(FilterKind kind, List<(string Name, string Description, bool InboundOnly, IReadOnlyList<AddressRange> Ranges)> blocks)
     {
         ThrowIfDisposed();
@@ -1630,7 +1663,7 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
     /// Builds one filter's conditions. WFP ORs conditions on the same field and ANDs different
     /// fields: (app) AND (protocol: tcp OR udp) AND (port: a OR b) AND (address: x OR y).
     /// </summary>
-    private ulong AddNetFilter(FilterLayer layer, NetRule rule, List<AddressRange> addresses, AppId? appId, string name, string description, uint action, byte? weight = null)
+    private ulong AddNetFilter(FilterLayer layer, NetRule rule, List<AddressRange> addresses, AppId? appId, string name, string description, uint action, byte? weight = null, ulong? exactly = null)
     {
         byte[] protocols = rule.Protocol switch
         {
@@ -1726,6 +1759,11 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
                     };
                     r++;
                 }
+            }
+
+            if (exactly is { } exact)
+            {
+                return AddFilter(layer, name, description, action, new FWP_VALUE0 { type = FWP_DATA_TYPE.FWP_UINT64, value = new FWP_VALUE_UNION { uint64 = &exact } }, conditions, (uint)count, rule.Networks);
             }
 
             return AddFilter(layer, name, description, action, weight ?? rule.Weight, conditions, (uint)count, rule.Networks);

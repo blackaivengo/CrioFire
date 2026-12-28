@@ -171,6 +171,62 @@
 
     <ContentControl Style="{StaticResource Card}" Margin="0,0,0,22">
       <StackPanel>
+        <TextBlock Text="Incoming connections" Style="{StaticResource H2}" />
+        <TextBlock x:Name="IncomingText" Margin="0,6,0,6" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,14" FontSize="13" LineHeight="20" TextWrapping="Wrap"
+                   Text="Decides who can connect to this PC. At a hosting provider, other customers' servers share the local network with yours: close it, so nobody there can reach file sharing, NetBIOS or Remote Desktop." />
+        <Border Style="{StaticResource SegGroup}" HorizontalAlignment="Left" Margin="0,0,0,14">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="IncomingOff" Content="Windows Firewall decides" Tag="off" GroupName="Incoming" Style="{StaticResource SegItem}" IsChecked="True" />
+            <RadioButton x:Name="IncomingLocal" Content="Closed to the local network" Tag="local" GroupName="Incoming" Style="{StaticResource SegIceItem}" />
+            <RadioButton x:Name="IncomingAll" Content="Closed to everyone" Tag="all" GroupName="Incoming" Style="{StaticResource SegIceItem}" />
+          </StackPanel>
+        </Border>
+        <TextBlock Text="Ports that stay open, with commas in between, e.g. 80, 443, 53/udp. Windows Firewall and your own rules still decide about them." Style="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
+        <DockPanel Margin="0,0,0,8">
+          <TextBlock Text="Open to everyone" Width="290" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap" />
+          <TextBox x:Name="IncomingAnyone" Style="{StaticResource Field}" MaxWidth="440" HorizontalAlignment="Stretch" AutomationProperties.Name="Open to everyone" />
+        </DockPanel>
+        <DockPanel Margin="0,0,0,8">
+          <TextBlock Text="Open to your VPN (Tailscale, WireGuard)" Width="290" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap" />
+          <TextBox x:Name="IncomingVpn" Style="{StaticResource Field}" MaxWidth="440" HorizontalAlignment="Stretch" AutomationProperties.Name="Open to your VPN (Tailscale, WireGuard)" />
+        </DockPanel>
+        <DockPanel Margin="0,0,0,8">
+          <TextBlock Text="Open to the local network" Width="290" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap" />
+          <TextBox x:Name="IncomingLan" Style="{StaticResource Field}" MaxWidth="440" HorizontalAlignment="Stretch" AutomationProperties.Name="Open to the local network" />
+        </DockPanel>
+        <DockPanel Margin="0,0,0,8">
+          <TextBlock Text="Open to these addresses:" Width="290" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap" />
+          <TextBox x:Name="IncomingAddresses" Style="{StaticResource Field}" MaxWidth="440" HorizontalAlignment="Stretch" AutomationProperties.Name="Open to these addresses:" />
+        </DockPanel>
+        <DockPanel Margin="0,0,0,8">
+          <TextBlock Text="… on these ports (* for all)" Width="290" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap" />
+          <TextBox x:Name="IncomingAddressPorts" Style="{StaticResource Field}" MaxWidth="440" HorizontalAlignment="Stretch" AutomationProperties.Name="… on these ports (* for all)" />
+        </DockPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <Button x:Name="IncomingSave" Content="Save" Style="{StaticResource IceButton}" Margin="0,0,10,0" Click="OnIncomingSave" />
+          <Button x:Name="IncomingCheck" Content="Show what this would close" Style="{StaticResource OutlineIceButton}" Click="OnIncomingCheck" />
+        </StackPanel>
+        <StackPanel x:Name="IncomingUsePanel" Visibility="Collapsed" Margin="0,16,0,0">
+          <TextBlock Text="Ports used in the last 7 days" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
+          <ItemsControl x:Name="IncomingUseList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <DockPanel Margin="0,0,0,6">
+                  <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Margin="12,0,0,0" Background="{DynamicResource ChipFireBrush}" Visibility="{Binding ClosedVisibility}">
+                    <TextBlock Text="would be closed" FontSize="12" Foreground="{DynamicResource ChipFireTextBrush}" />
+                  </Border>
+                  <TextBlock Text="{Binding Text}" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+    </ContentControl>
+
+    <ContentControl Style="{StaticResource Card}" Margin="0,0,0,22">
+      <StackPanel>
         <TextBlock Text="Attack protection for servers" Style="{StaticResource H2}" />
         <TextBlock x:Name="OffendersText" Margin="0,6,0,6" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,14" FontSize="13" LineHeight="20" TextWrapping="Wrap"

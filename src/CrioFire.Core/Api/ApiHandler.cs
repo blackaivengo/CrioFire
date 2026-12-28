@@ -34,6 +34,12 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     /// <summary>Attack protection's settings; null where not used (tests).</summary>
     public OffenderStore? Offenders { get; init; }
 
+    /// <summary>Closed ports; null where not used (tests).</summary>
+    public IncomingStore? Incoming { get; init; }
+
+    /// <summary>What is around this PC; tests say it themselves.</summary>
+    public Func<Surroundings> Around { get; init; } = Surroundings.Read;
+
     /// <summary>Installs newer versions; null outside the service.</summary>
     public UpdateInstaller? Installer { get; init; }
 
@@ -330,6 +336,23 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             }
         }
 
+        if (request.Op is ApiOps.Incoming or ApiOps.SetIncoming or ApiOps.KeepIncoming or ApiOps.IncomingUse)
+        {
+            if (request.Op == ApiOps.KeepIncoming && rights == ClientRights.ReadOnly)
+            {
+                return ApiResponse.Failure("Not allowed: this needs the CrioFire app or an administrator prompt.");
+            }
+
+            try
+            {
+                return ChangeIncoming(request);
+            }
+            catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException or System.Net.NetworkInformation.NetworkInformationException)
+            {
+                return ApiResponse.Failure(ex.Message);
+            }
+        }
+
         if (request.Op is ApiOps.Logs or ApiOps.SetLogs or ApiOps.ClearLogs)
         {
             try
@@ -443,6 +466,35 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
 
         url = latest.Url;
         return latest.Version;
+    }
+
+    private ApiResponse ChangeIncoming(ApiRequest request)
+    {
+        var store = Incoming ?? throw new InvalidOperationException("Closing ports needs the criofire service.");
+        var now = DateTime.UtcNow;
+        if (request.Op == ApiOps.IncomingUse)
+        {
+            var minutes = request.Minutes is > 0 and <= 43200 ? request.Minutes.Value : 7 * 24 * 60;
+            var events = _index.Events(blocked: false, allowed: true, now.AddMinutes(-minutes));
+            return new ApiResponse { Ok = true, IncomingUse = IncomingUse.From(events, request.IncomingSettings ?? store.State().At(now), Around()) };
+        }
+
+        if (request.Op == ApiOps.SetIncoming)
+        {
+            store.Save(request.IncomingSettings ?? throw new ArgumentException("Give the settings."), keep: request.Enabled == true, now);
+        }
+        else if (request.Op == ApiOps.KeepIncoming && !store.EndTrial(request.Enabled ?? throw new ArgumentException("Say enabled true or false."), now))
+        {
+            return ApiResponse.Failure("There is nothing to keep: the change was undone already, or kept before. criofire incoming shows what is in force.");
+        }
+
+        var state = store.State();
+        var around = Around();
+        return new ApiResponse
+        {
+            Ok = true,
+            Incoming = new IncomingInfo(state.At(now), state.TrialUntilUtc is { } until && until > now ? until : null, [.. around.OwnSubnets], around.Vpn.Count > 0),
+        };
     }
 
     private ApiResponse ChangeOffenders(ApiRequest request)
@@ -599,6 +651,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             FilterKind.DomainAddress => "domain rule address",
             FilterKind.Blocklist => "threat blocklist",
             FilterKind.Offender => "address on the list of blocked addresses",
+            FilterKind.Incoming => "closed ports",
             FilterKind.DefaultBlock => "catch-all block (Ask or Allow-list mode)",
             _ => "filter this version does not recognise",
         };
@@ -1113,6 +1166,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             Blocklist?.AllOff();   // or the service would put them back
             Offenders?.Save(Offenders.Settings() with { Enabled = false });
             Offenders?.Clear();
+            Incoming?.Save(new IncomingSettings(), keep: true, DateTime.UtcNow);
             var count = engine.RemoveAllFilters();
             temporaryRules?.Clear();
             identities?.Store.Clear();

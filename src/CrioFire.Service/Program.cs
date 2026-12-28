@@ -42,6 +42,7 @@ builder.Services.AddHostedService<UsageService>();
 builder.Services.AddHostedService<UpdateService>();
 builder.Services.AddHostedService<BlocklistService>();
 builder.Services.AddHostedService<OffenderService>();
+builder.Services.AddHostedService<IncomingService>();
 builder.Services.AddHostedService<LogExportService>();
 
 var host = builder.Build();

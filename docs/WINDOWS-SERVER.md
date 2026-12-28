@@ -54,6 +54,31 @@ it goes stale, and then protects whoever has the address next. The better way is
 Tailscale, for example) with Remote Desktop open to the VPN only. Try it, and have the server's own
 console at hand, before closing the port to the internet.
 
+## At a hosting provider
+
+The other servers on your server's local network usually belong to other customers. Windows Firewall
+often trusts that network more than the internet. Close it:
+
+```
+criofire incoming                 what was used in the last 7 days, and from where
+criofire incoming local           tried out for 2 minutes
+criofire incoming keep            after checking that you can still connect
+```
+
+A web server that needs nothing else can be closed to everyone, with only its ports left open:
+
+```
+criofire incoming open 80,443
+criofire incoming open 3389 --from vpn
+criofire incoming all
+criofire incoming keep
+```
+
+A mail server needs its ports too (25, 465, 587, 993 ...). Look at the list first: the provider's own
+backup or monitoring may connect over the local network; open those ports to its addresses
+(`--from 10.0.0.5`). Ask the provider about a private VLAN as well: it also stops what no firewall on
+the server can, such as ARP spoofing.
+
 If you are locked out remotely, wait until the time is up or use the server's own console.
 
 Mail servers: Exchange is covered by the event log. hMailServer needs *Settings → Logging → SMTP* on

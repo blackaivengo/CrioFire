@@ -459,6 +459,71 @@ static int Run(Backend api, Command command)
             return 0;
         }
 
+        case CommandKind.Incoming:
+        {
+            var action = command.UpdateAction;
+            if (action is "keep" or "undo")
+            {
+                api.Call(new ApiRequest { Op = ApiOps.KeepIncoming, Enabled = action == "keep" });
+                Console.WriteLine(action == "keep" ? "Kept." : "Undone.");
+                return 0;
+            }
+
+            var info = api.Call(new ApiRequest { Op = ApiOps.Incoming }).Incoming;
+            if (info is null)
+            {
+                return 0;
+            }
+
+            if (action is not null)
+            {
+                string? problem = null;
+                var wanted = action is "off" or "local" or "all" ? info.Settings with { Scope = action }
+                    : CommandLine.ChangePorts(info.Settings, action == "open", command.IncomingPorts!, command.IncomingFrom, out problem);
+                if (wanted is null)
+                {
+                    Console.Error.WriteLine(problem);
+                    return 1;
+                }
+
+                var keep = command.Yes || wanted.Scope == IncomingSettings.Off || (action == "open" && info.TrialUntilUtc is null);   // opening more cuts nobody off
+                info = api.Call(new ApiRequest { Op = ApiOps.SetIncoming, IncomingSettings = wanted, Enabled = keep ? true : null }).Incoming ?? info;
+            }
+
+            var s = info.Settings;
+            Console.WriteLine(s.Scope switch
+            {
+                IncomingSettings.LocalNetwork => "Incoming connections: closed to the local network, open to the internet as Windows Firewall allows.",
+                IncomingSettings.Everyone => "Incoming connections: closed to everyone.",
+                _ => "Incoming connections: left to Windows Firewall.",
+            });
+            foreach (var (ports, to) in new[] { (s.Anyone, "everyone"), (s.Vpn, "the VPN"), (s.Local, "the local network"), (s.AddressPorts, s.Addresses) })
+            {
+                if (ports is not null)
+                {
+                    Console.WriteLine($"  open to {to}: {ports}");
+                }
+            }
+
+            Console.WriteLine($"Local network: private addresses{string.Concat(info.Networks.Select(n => ", " + n))}. VPN: {(info.HasVpn ? "found" : "none found")}.");
+            if (info.TrialUntilUtc is { } until)
+            {
+                Console.WriteLine($"This is tried out until {until.ToLocalTime():T}. Check that you can still connect (open a second Remote Desktop connection), then: criofire incoming keep");
+                return 0;
+            }
+
+            if (action is null)
+            {
+                Console.WriteLine("Used in the last 7 days:");
+                foreach (var u in api.Call(new ApiRequest { Op = ApiOps.IncomingUse }).IncomingUse ?? [])
+                {
+                    Console.WriteLine($"  {u.Port + (u.Udp ? "/udp" : "/tcp"),-10} {u.Program,-28} internet {u.Internet}, local network {u.Local}, VPN {u.Vpn}{(u.Closed ? "   closed now" : string.Empty)}");
+                }
+            }
+
+            return 0;
+        }
+
         case CommandKind.Offenders:
         {
             var request = new ApiRequest { Op = ApiOps.Offenders };
@@ -1141,6 +1206,7 @@ internal sealed class Backend : IDisposable
         {
             Blocklist = new BlocklistStore(BlocklistStore.DefaultFolder),
             Offenders = OffenderStore.Default,
+            Incoming = new IncomingStore(IncomingStore.DefaultFolder),
             Journal = new ChangeJournal(ChangeJournal.DefaultPath),
             LogExport = new LogExportStore(LogExportStore.DefaultFolder),
         };

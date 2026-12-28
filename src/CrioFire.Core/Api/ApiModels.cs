@@ -105,6 +105,21 @@ public static class ApiOps
     /// </summary>
     public const string SetOffenders = "setOffenders";
 
+    /// <summary>Which ports are closed for incoming connections, and what is around this PC.</summary>
+    public const string Incoming = "incoming";
+
+    /// <summary>
+    /// Changes that (incomingSettings). It is tried out for two minutes and then undone, unless
+    /// keepIncoming says to keep it, or enabled is true here.
+    /// </summary>
+    public const string SetIncoming = "setIncoming";
+
+    /// <summary>Ends the trial: enabled true keeps the change, false undoes it. Changes nothing else, so the app needs no approval for it.</summary>
+    public const string KeepIncoming = "keepIncoming";
+
+    /// <summary>The ports others connected to in the last minutes (default a week), and whether they would be closed with incomingSettings (default: those in force).</summary>
+    public const string IncomingUse = "incomingUse";
+
     /// <summary>
     /// The programs Ask mode would block, from what connected in the last minutes (default a week)
     /// while no rule applied. To allow them and switch, send setMode with their paths as apps.
@@ -114,7 +129,7 @@ public static class ApiOps
     /// <summary>Operations that change the firewall and need an authorized client.</summary>
     public static bool IsWrite(string op) =>
         op is SetRule or RemoveRules or RemoveFilter or SetMode or Panic or AddNetRule or SetServiceRule or RemoveServiceRules or SetAutoRule or Trust or ImportRules or RestoreBackup or SetProtection or SetLicense
-            or SetDomainRule or RemoveDomainRule or SetLogs or ClearLogs or SetUpdateCheck or SetUpdateMode or InstallUpdate or SetBlocklist or SetOffenders or SetLogExport or Unlock;
+            or SetDomainRule or RemoveDomainRule or SetLogs or ClearLogs or SetUpdateCheck or SetUpdateMode or InstallUpdate or SetBlocklist or SetOffenders or SetIncoming or SetLogExport or Unlock;
 
     /// <summary>The error code when a change needs administrator approval (tamper protection, or the setting itself).</summary>
     public const string ApprovalRequired = "approval-required";
@@ -245,6 +260,9 @@ public sealed record ApiRequest
 
     /// <summary>setLogExport: the new settings.</summary>
     public LogExportSettings? LogExport { get; init; }
+
+    /// <summary>setIncoming, incomingUse: the settings.</summary>
+    public IncomingSettings? IncomingSettings { get; init; }
 
     /// <summary>setOffenders: the new settings.</summary>
     public OffenderSettings? OffenderSettings { get; init; }
@@ -379,6 +397,12 @@ public sealed record ApiResponse
     /// <summary>logExport, setLogExport.</summary>
     public LogExportInfo? LogExport { get; init; }
 
+    /// <summary>incoming, setIncoming, keepIncoming: closed ports.</summary>
+    public IncomingInfo? Incoming { get; init; }
+
+    /// <summary>incomingUse.</summary>
+    public List<IncomingUse>? IncomingUse { get; init; }
+
     /// <summary>offenders, setOffenders: attack protection.</summary>
     public OffenderInfo? Offenders { get; init; }
 
@@ -485,7 +509,7 @@ public sealed record RuleInfo(
         return new RuleInfo(
             f.FilterId,
             f.Kind.ToString(),
-            f.Rule is null ? (f.Kind is FilterKind.DefaultBlock or FilterKind.Blocklist or FilterKind.Offender ? "block" : f.Kind == FilterKind.BuiltInAllow ? "allow" : null) : RuleDescription.ActionText(f.Rule.Action),
+            f.Rule is null ? (f.Kind is FilterKind.DefaultBlock or FilterKind.Blocklist or FilterKind.Offender or FilterKind.Incoming ? "block" : f.Kind == FilterKind.BuiltInAllow ? "allow" : null) : RuleDescription.ActionText(f.Rule.Action),
             f.Rule is null ? null : RuleDescription.DirectionText(f.Rule.Direction),
             f.Rule?.AppPath ?? (f.Kind == FilterKind.BuiltInAllow
                 ? (f.BuiltIn?.ToLowerInvariant() switch

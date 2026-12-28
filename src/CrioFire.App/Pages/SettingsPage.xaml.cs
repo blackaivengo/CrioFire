@@ -36,12 +36,13 @@ public partial class SettingsPage : UserControl, IPage
     private BlocklistInfo? _blocklist;
     private OffenderInfo? _offenders;
     private LogExportInfo? _export;
+    private IncomingInfo? _incoming;
     private bool _loaded;
 
     public async Task LoadAsync()
     {
-        (_backups, _license, _management, _networks, _logs, _update, _blocklist, _offenders, _export) = await Task.Run(() =>
-            (AppModel.Backups(), AppModel.License(), AppModel.Management(), NetworkList.Current(), AppModel.Logs(), AppModel.UpdateState(), AppModel.Blocklist(), AppModel.Offenders(), AppModel.LogExport()));
+        (_backups, _license, _management, _networks, _logs, _update, _blocklist, _offenders, _export, _incoming) = await Task.Run(() =>
+            (AppModel.Backups(), AppModel.License(), AppModel.Management(), NetworkList.Current(), AppModel.Logs(), AppModel.UpdateState(), AppModel.Blocklist(), AppModel.Offenders(), AppModel.LogExport(), AppModel.Incoming()));
         _loaded = true;
     }
 
@@ -94,11 +95,13 @@ public partial class SettingsPage : UserControl, IPage
         ShowBlocklist(_loaded ? _blocklist : AppModel.Blocklist());
         ShowOffenders(_loaded ? _offenders : AppModel.Offenders());
         ShowExport(_loaded ? _export : AppModel.LogExport());
+        ShowIncoming(_loaded ? _incoming : AppModel.Incoming());
         _logs = null;
         _update = null;
         _blocklist = null;
         _offenders = null;
         _export = null;
+        _incoming = null;
         _loaded = false;
 
         // The same panic choices as the sidebar, without "remove all rules": nothing here deletes a rule.
@@ -410,6 +413,68 @@ public partial class SettingsPage : UserControl, IPage
         public string Port { get; set; } = string.Empty;
 
         public Visibility PortVisibility => Name == RemoteDesktop.Name ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>A port others used.</summary>
+    public sealed record IncomingUseRow(string Text, Visibility ClosedVisibility);
+
+    private void ShowIncoming(IncomingInfo? info)
+    {
+        var s = info?.Settings ?? new IncomingSettings();
+        IncomingSave.IsEnabled = IncomingCheck.IsEnabled = info is not null;
+        foreach (var choice in new[] { IncomingOff, IncomingLocal, IncomingAll })
+        {
+            choice.IsChecked = (string)choice.Tag == s.Scope;
+        }
+
+        IncomingAnyone.Text = s.Anyone ?? string.Empty;
+        IncomingVpn.Text = s.Vpn ?? string.Empty;
+        IncomingLan.Text = s.Local ?? string.Empty;
+        IncomingAddresses.Text = s.Addresses ?? string.Empty;
+        IncomingAddressPorts.Text = s.AddressPorts ?? string.Empty;
+        IncomingText.Text = info is null ? L.T("The CrioFire service is not running, or is too old for this.")
+            : (info.Networks.Count == 0 ? L.T("Local network: all private addresses.") : L.T($"Local network: all private addresses, and {string.Join(", ", info.Networks)}."))
+                + " " + (info.HasVpn ? L.T("A VPN was found.") : L.T("No VPN was found."));
+    }
+
+    private IncomingSettings ChosenIncoming()
+    {
+        static string? Text(TextBox box) => box.Text.Trim() is { Length: > 0 } text ? text : null;
+        return new IncomingSettings(
+            new[] { IncomingLocal, IncomingAll }.FirstOrDefault(c => c.IsChecked == true)?.Tag as string ?? IncomingSettings.Off,
+            Text(IncomingAnyone), Text(IncomingVpn), Text(IncomingLan), Text(IncomingAddresses), Text(IncomingAddressPorts));
+    }
+
+    private async void OnIncomingSave(object sender, RoutedEventArgs e)
+    {
+        var settings = ChosenIncoming();
+        if (settings.Problem() is { } problem)
+        {
+            _model.Say(problem);
+            return;
+        }
+
+        await _model.ChangeIncomingAsync(Window.GetWindow(this)!, settings);
+        ShowIncoming(await Task.Run(AppModel.Incoming));
+    }
+
+    private async void OnIncomingCheck(object sender, RoutedEventArgs e)
+    {
+        var settings = ChosenIncoming();
+        if (settings.Problem() is { } problem)
+        {
+            _model.Say(problem);
+            return;
+        }
+
+        var used = await Task.Run(() => AppModel.IncomingUse(settings));
+        IncomingUsePanel.Visibility = Visibility.Visible;
+        IncomingUseList.ItemsSource = used.Count == 0
+            ? [new IncomingUseRow(L.T("No other computer connected to this PC."), Visibility.Collapsed)]
+            : used.Select(u => new IncomingUseRow(
+                $"{u.Port.ToString(CultureInfo.InvariantCulture)}/{(u.Udp ? "udp" : "tcp")} · {u.Program ?? "?"} · "
+                    + L.T($"{Fmt.Count(u.Internet)} from the internet, {Fmt.Count(u.Local)} from the local network, {Fmt.Count(u.Vpn)} through the VPN"),
+                u.Closed ? Visibility.Visible : Visibility.Collapsed)).ToList();
     }
 
     private OffenderSettings _offenderSettings = new();

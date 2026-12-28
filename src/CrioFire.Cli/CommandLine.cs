@@ -7,6 +7,7 @@ public enum CommandKind
     Help,
     Blocklist,
     Offenders,
+    Incoming,
     Changes,
     Incidents,
     LogExport,
@@ -104,6 +105,8 @@ public sealed record Command(
     List<int>? OffenderSteps = null,
     string? RdpPorts = null,
     string? MailLogs = null,
+    string? IncomingPorts = null,
+    string? IncomingFrom = null,
     Func<LogExportSettings, LogExportSettings>? LogExport = null);
 
 /// <summary>Parses criofire.exe arguments. Pure logic, no Windows calls, so it is unit-tested.</summary>
@@ -177,6 +180,15 @@ internal static class CommandLine
                                               or let it in and never block it again
           criofire offenders --mail-logs <folder>|default
                                               Where the mail server keeps its logs
+          criofire incoming [off|local|all] [--yes]
+                                              Close this PC to incoming connections from the local network
+                                              (at a hosting provider: its other customers) or from everyone;
+                                              without a word, what is closed and which ports were used
+          criofire incoming open|close <ports> [--from vpn|local|<addresses>] [--yes]
+                                              Ports that stay open, to everyone or only from there;
+                                              e.g. open 80,443,53/udp   open 3389 --from vpn
+          criofire incoming keep|undo         After a change: keep it, or undo it now. A change nobody keeps
+                                              is undone after 2 minutes (--yes keeps it at once)
           criofire incidents [--days <n>]      Blocked connections that belong together, as a few entries
           criofire changes [--days <n>]        Who changed CrioFire's rules and settings, and when
           criofire siem [--event-log on|off] [--syslog <server[:port]>|off] [--protocol udp|tcp|tls]
@@ -342,6 +354,65 @@ internal static class CommandLine
         }
 
         return new Command(CommandKind.LogExport, LogExport: change);
+    }
+
+    private static Command ParseIncoming(string[] rest, out string? error)
+    {
+        error = null;
+        var yes = rest.Contains("--yes", StringComparer.OrdinalIgnoreCase);
+        var words = rest.Where(w => !w.Equals("--yes", StringComparison.OrdinalIgnoreCase)).ToArray();
+        var word = words.Length > 0 ? words[0].ToLowerInvariant() : null;
+        Command? command = word switch
+        {
+            null => new Command(CommandKind.Incoming),
+            "off" or "local" or "all" or "keep" or "undo" when words.Length == 1 => new Command(CommandKind.Incoming, UpdateAction: word),
+            "open" or "close" when words.Length == 2 && PortSpec.Parse(words[1]) is { Count: > 0 } => new Command(CommandKind.Incoming, UpdateAction: word, IncomingPorts: words[1]),
+            "open" or "close" when words.Length == 4 && words[2].Equals("--from", StringComparison.OrdinalIgnoreCase) && PortSpec.Parse(words[1]) is { Count: > 0 } =>
+                new Command(CommandKind.Incoming, UpdateAction: word, IncomingPorts: words[1], IncomingFrom: words[3]),
+            _ => null,
+        };
+        if (command is null)
+        {
+            error = "Usage: criofire incoming [off|local|all] [--yes] | open|close <ports> [--from vpn|local|<addresses>] [--yes] | keep | undo. Ports: 80,443,53/udp,8000-8100.";
+            return new Command(CommandKind.Help);
+        }
+
+        return command with { Yes = yes };
+    }
+
+    /// <summary>The settings with these ports opened or closed. Null and an error when they can't be.</summary>
+    public static IncomingSettings? ChangePorts(IncomingSettings now, bool open, string ports, string? from, out string? error)
+    {
+        error = null;
+        string? Change(string? list)
+        {
+            string[] words = [.. (list ?? string.Empty).Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries)];
+            var given = ports.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries);
+            string[] after = open ? [.. words.Union(given, StringComparer.OrdinalIgnoreCase)] : [.. words.Except(given, StringComparer.OrdinalIgnoreCase)];
+            return after.Length == 0 ? null : string.Join(", ", after);
+        }
+
+        switch (from?.ToLowerInvariant())
+        {
+            case null or "anyone":
+                return now with { Anyone = Change(now.Anyone) };
+            case "vpn":
+                return now with { Vpn = Change(now.Vpn) };
+            case "local":
+                return now with { Local = Change(now.Local) };
+            default:
+                // One list of addresses, all with the same ports: more than that is what port rules are for.
+                if (now.AddressPorts is not null && !string.Equals(now.Addresses, from, StringComparison.OrdinalIgnoreCase))
+                {
+                    error = $"Ports are already open to {now.Addresses}. Give all addresses together, after closing those: criofire incoming close {now.AddressPorts} --from {now.Addresses}";
+                    return null;
+                }
+
+                var left = Change(now.AddressPorts);
+                var changed = now with { AddressPorts = left, Addresses = left is null ? null : from };
+                error = changed.Problem();
+                return error is null ? changed : null;
+        }
     }
 
     private const string OffendersUsage = "Usage: criofire offenders [on|off] | set <defense>|all [on|off] [--failures <n>] [--minutes <n>] [--port <n>|default] | steps <minutes,minutes,...>|default | block|unblock|never <address> | --mail-logs <folder>|default. Defenses: ";
@@ -694,6 +765,8 @@ internal static class CommandLine
                 return new Command(CommandKind.Help);
             case "siem":
                 return ParseSiem(rest, out error);
+            case "incoming":
+                return ParseIncoming(rest, out error);
             case "offenders":
                 return ParseOffenders(rest, out error);
             case "logs":

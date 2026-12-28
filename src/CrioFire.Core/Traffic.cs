@@ -41,6 +41,7 @@ public sealed record TrafficItem(
         nameof(FilterKind.Panic) => "Panic: block all",
         nameof(FilterKind.Blocklist) => "Threat blocklist",
         nameof(FilterKind.Offender) => "Blocked address",
+        nameof(FilterKind.Incoming) => "Closed port",
         _ => "Blocked",
     };
 }
@@ -172,7 +173,7 @@ public static class TrafficQuery
         ArgumentNullException.ThrowIfNull(item);
         return (group, item.Allowed) switch
         {
-            ("mine", false) => item.Why is nameof(FilterKind.AppRule) or nameof(FilterKind.NetRule) or nameof(FilterKind.ServiceRule) or nameof(FilterKind.DomainAddress),
+            ("mine", false) => item.Why is nameof(FilterKind.AppRule) or nameof(FilterKind.NetRule) or nameof(FilterKind.ServiceRule) or nameof(FilterKind.DomainAddress) or nameof(FilterKind.Incoming),
             ("mine", true) => item.Why is nameof(AllowReason.Rule) or nameof(AllowReason.NetRule) or nameof(AllowReason.ServiceRule),
             ("norule", false) => item.Why == nameof(FilterKind.DefaultBlock),
             ("norule", true) => item.Why == nameof(AllowReason.NoRule),

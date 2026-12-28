@@ -848,6 +848,38 @@ internal sealed class AppModel
     /// <summary>Attack protection; null when the service is not running (or too old).</summary>
     public static OffenderInfo? Offenders() => Service.Call(new ApiRequest { Op = ApiOps.Offenders }, out _)?.Offenders;
 
+    /// <summary>Closed ports; null when the service is not running (or too old).</summary>
+    public static IncomingInfo? Incoming() => Service.Call(new ApiRequest { Op = ApiOps.Incoming }, out _)?.Incoming;
+
+    /// <summary>The ports others used lately, and which of them these settings would close.</summary>
+    public static List<IncomingUse> IncomingUse(IncomingSettings settings) =>
+        Service.Call(new ApiRequest { Op = ApiOps.IncomingUse, IncomingSettings = settings }, out _)?.IncomingUse ?? [];
+
+    /// <summary>Closes or opens ports, and asks whether all is well. Without an answer the service undoes it by itself, also when this window is cut off.</summary>
+    public async Task ChangeIncomingAsync(Window owner, IncomingSettings settings)
+    {
+        string? error = null;
+        var answer = await Task.Run(() => Service.Call(new ApiRequest { Op = ApiOps.SetIncoming, IncomingSettings = settings }, out error));
+        if (answer?.Incoming is not { } info)
+        {
+            Message?.Invoke(this, error);
+            return;
+        }
+
+        if (info.TrialUntilUtc is not null)
+        {
+            var keep = new ConfirmModeWindow { Owner = owner }.ShowDialog() == true;
+            var ended = await Task.Run(() => Service.Call(new ApiRequest { Op = ApiOps.KeepIncoming, Enabled = keep }, out error));
+            if (ended is null || !keep)
+            {
+                Message?.Invoke(this, ended is null ? error : L.T("The change was undone."));
+                return;
+            }
+        }
+
+        Message?.Invoke(this, L.T("Who can connect to this PC was changed."));
+    }
+
     public Task<bool> ChangeBlocklistAsync(ApiRequest request) => ChangeAsync(request, L.T("The threat blocklists were changed."));
 
     /// <summary>Where logs are sent; null when the service is not running (or too old).</summary>

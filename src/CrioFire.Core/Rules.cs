@@ -59,6 +59,9 @@ public enum FilterKind
 
     /// <summary>Addresses that kept failing to sign in, blocked for a while (incoming only).</summary>
     Offender,
+
+    /// <summary>Ports that are closed for incoming connections: see <see cref="IncomingPlan"/>.</summary>
+    Incoming,
 }
 
 /// <summary>
@@ -89,6 +92,8 @@ public static class FilterDescriptions
     public static string Blocklist(string id) => $"{RuleDescription.Prefix}|blocklist|{id}";
 
     public static string Offender => $"{RuleDescription.Prefix}|offender|in";
+
+    public static string Incoming => $"{RuleDescription.Prefix}|incoming|closed";
 
     public static string PanicText(PanicState state) => state switch
     {
@@ -162,6 +167,11 @@ public static class FilterDescriptions
             if (parts[1] is "blocklist" or "offender")
             {
                 return (parts[1] == "offender" ? FilterKind.Offender : FilterKind.Blocklist, null);
+            }
+
+            if (parts[1] == "incoming")
+            {
+                return (FilterKind.Incoming, null);
             }
 
             if (PanicOf(description) is not null)

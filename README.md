@@ -216,6 +216,22 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   incomplete or implausibly large is refused, and private networks are never blocked. Blocked
   connections show under Activity → *Threats*; *Allow* there, or `criofire blocklist except
   <address>`, makes an exception.
+- **Incoming connections** (left to Windows Firewall by default; Settings, or `criofire incoming`): closes
+  this PC to connections from
+  - **the local network** (`criofire incoming local`): private addresses, and the public ones in the same
+    subnet. Meant for servers at a hosting provider, where that network is shared with other customers'
+    servers: nobody there reaches file sharing, NetBIOS or Remote Desktop, whatever Windows Firewall
+    trusts. The internet and your VPN are not affected;
+  - or **everyone** (`criofire incoming all`).
+
+  Ports you name stay open: to everyone, only to your VPN, only to the local network, or only to some
+  addresses (`criofire incoming open 80,443`, `criofire incoming open 3389 --from vpn`). For those Windows
+  Firewall and your own rules still decide: nothing here opens what they close. A closed port wins over an
+  allow rule for a program; an allow rule for the port itself wins over it. Ping, DHCP and IPv6 neighbor
+  discovery keep working, and answers to connections this PC makes are not affected. A change is tried out
+  for 2 minutes and undone unless you keep it, so you can't lock yourself out. `criofire incoming` lists
+  the ports used in the last 7 days. If something removes these blocks, CrioFire puts them back within a
+  minute. It works on IP addresses: it cannot stop tricks below that, such as ARP spoofing.
 - **Attack protection for servers** (off by default; Settings, or `criofire offenders on`): blocks
   incoming connections from an address that keeps failing to sign in, whatever user names and
   passwords it tries. The first time for 5 minutes, then for 30 minutes, then for 24 hours, and after
