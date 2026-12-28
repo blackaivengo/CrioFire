@@ -16,9 +16,6 @@ public sealed class TrafficIndex : IDisposable
     /// <summary>Nobody asked for this long: the memory is given back.</summary>
     public static readonly TimeSpan KeepFor = TimeSpan.FromMinutes(10);
 
-    /// <summary>Lines are in order of time, give or take this much.</summary>
-    private static readonly long Slack = TimeSpan.FromMinutes(10).Ticks;
-
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     private readonly record struct Entry(long Ticks, int Row, int Count, int LocalAddress, ushort LocalPort, ushort RemotePort);
 
@@ -70,7 +67,41 @@ public sealed class TrafficIndex : IDisposable
         }
     }
 
-    private readonly record struct View(Entry[] Blocked, int BlockedCount, Entry[] Allowed, int AllowedCount, Row[] Rows, int RowCount, string[] Texts)
+    /// <summary>
+    /// The entries of one log as they were at a moment, with the latest time in each block of them, so
+    /// a question about today passes over last week's. The clock may have been wrong or set back: no order is assumed.
+    /// </summary>
+    private readonly record struct Entries(Entry[] Items, int Count, long[] Latest)
+    {
+        public const int Block = 1024;
+    }
+
+    /// <summary>One log's entries.</summary>
+    private sealed class Log
+    {
+        private readonly Column<Entry> _entries = new();
+        private readonly Column<long> _latest = new();
+
+        public int Count => _entries.Count;
+
+        public void Add(Entry e)
+        {
+            if (_entries.Count % Entries.Block == 0)
+            {
+                _latest.Add(e.Ticks);
+            }
+            else if (e.Ticks > _latest.Items[_latest.Count - 1])
+            {
+                _latest.Items[_latest.Count - 1] = e.Ticks;
+            }
+
+            _entries.Add(e);
+        }
+
+        public Entries Snapshot() => new(_entries.Items, _entries.Count, _latest.Items);
+    }
+
+    private readonly record struct View(Entries Blocked, Entries Allowed, Row[] Rows, int RowCount, string[] Texts)
     {
         private string? Text(int number) => number == 0 ? null : Texts[number];
 
@@ -82,8 +113,8 @@ public sealed class TrafficIndex : IDisposable
     /// <summary>Everything read so far. Thrown away as a whole when a log was rotated, shortened or cleared.</summary>
     private sealed class Data
     {
-        public readonly Column<Entry> Blocked = new();
-        public readonly Column<Entry> Allowed = new();
+        public readonly Log Blocked = new();
+        public readonly Log Allowed = new();
         public readonly Column<Row> Rows = new();
         public readonly Column<string> Texts = new();
         public readonly HashSet<int>.AlternateLookup<Row> RowIds;
@@ -98,7 +129,7 @@ public sealed class TrafficIndex : IDisposable
             TextIds[string.Empty] = 0;
         }
 
-        public View Snapshot() => new(Blocked.Items, Blocked.Count, Allowed.Items, Allowed.Count, Rows.Items, Rows.Count, Texts.Items);
+        public View Snapshot() => new(Blocked.Snapshot(), Allowed.Snapshot(), Rows.Items, Rows.Count, Texts.Items);
     }
 
     /// <summary>How far a log was read, and how its two files began: another beginning means other files.</summary>
@@ -146,12 +177,12 @@ public sealed class TrafficIndex : IDisposable
             var until = untilUtc?.Ticks ?? long.MaxValue;
             if (filter.Kind is "blocked" or "all")
             {
-                AddUp(view.Blocked, view.BlockedCount, from, until, tallies);
+                AddUp(view.Blocked, from, until, tallies);
             }
 
             if (filter.Kind is "allowed" or "all")
             {
-                AddUp(view.Allowed, view.AllowedCount, from, until, tallies);
+                AddUp(view.Allowed, from, until, tallies);
             }
 
             var everything = filter is { Search: null or "", Why: null or "", Direction: null or "", App: null or "", Service: null or "", IncludeLoopback: true };
@@ -198,28 +229,34 @@ public sealed class TrafficIndex : IDisposable
         }
     }
 
-    /// <summary>The connections since a time, for reports and incidents: blocked ones first, each kind in order of time.</summary>
+    /// <summary>The connections since a time, for reports and incidents: blocked ones first, each kind as it was logged.</summary>
     public IEnumerable<LoggedEvent> Events(bool blocked, bool allowed, DateTime fromUtc)
     {
         var view = Current();
-        var kinds = new List<(Entry[] Entries, int Count)>();
+        var kinds = new List<Entries>();
         if (blocked)
         {
-            kinds.Add((view.Blocked, view.BlockedCount));
+            kinds.Add(view.Blocked);
         }
 
         if (allowed)
         {
-            kinds.Add((view.Allowed, view.AllowedCount));
+            kinds.Add(view.Allowed);
         }
 
         var last = -1;
         TrafficItem row = null!;
-        foreach (var (entries, count) in kinds)
+        foreach (var entries in kinds)
         {
-            for (var i = Start(entries, count, fromUtc.Ticks); i < count; i++)
+            for (var i = 0; i < entries.Count; i++)
             {
-                var e = entries[i];
+                if (i % Entries.Block == 0 && entries.Latest[i / Entries.Block] < fromUtc.Ticks)
+                {
+                    i += Entries.Block - 1;
+                    continue;
+                }
+
+                var e = entries.Items[i];
                 if (e.Ticks < fromUtc.Ticks)
                 {
                     continue;
@@ -266,52 +303,37 @@ public sealed class TrafficIndex : IDisposable
     private static string? Local(View view, in Tally tally) =>
         tally.LocalAddress == 0 ? null : view.Texts[tally.LocalAddress] + ":" + tally.LocalPort.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>The first entry that can be as late as <paramref name="from"/>.</summary>
-    private static int Start(Entry[] entries, int count, long from)
+    private static void AddUp(in Entries entries, long from, long until, Tally[] tallies)
     {
-        var i = count;
-        while (i > 0 && entries[i - 1].Ticks >= from - Slack)
+        for (var start = 0; start < entries.Count; start += Entries.Block)
         {
-            i--;
-        }
-
-        return i;
-    }
-
-    private static void AddUp(Entry[] entries, int count, long from, long until, Tally[] tallies)
-    {
-        for (var i = count - 1; i >= 0; i--)
-        {
-            ref readonly var e = ref entries[i];
-            if (e.Ticks < from)
+            if (entries.Latest[start / Entries.Block] < from)
             {
-                if (e.Ticks < from - Slack)
+                continue;
+            }
+
+            foreach (ref readonly var e in entries.Items.AsSpan(start, Math.Min(Entries.Block, entries.Count - start)))
+            {
+                if (e.Ticks < from || e.Ticks > until)
                 {
-                    break;
+                    continue;
                 }
 
-                continue;
-            }
+                ref var tally = ref tallies[e.Row];
+                if (tally.Count == 0 || e.Ticks < tally.First)
+                {
+                    tally.First = e.Ticks;
+                }
 
-            if (e.Ticks > until)
-            {
-                continue;
-            }
+                if (e.Ticks >= tally.Last)
+                {
+                    tally.Last = e.Ticks;
+                    tally.LocalAddress = e.LocalAddress;
+                    tally.LocalPort = e.LocalPort;
+                }
 
-            ref var tally = ref tallies[e.Row];
-            if (tally.Count == 0 || e.Ticks < tally.First)
-            {
-                tally.First = e.Ticks;
+                tally.Count += e.Count;
             }
-
-            if (e.Ticks > tally.Last)
-            {
-                tally.Last = e.Ticks;
-                tally.LocalAddress = e.LocalAddress;
-                tally.LocalPort = e.LocalPort;
-            }
-
-            tally.Count += e.Count;
         }
     }
 
@@ -343,7 +365,7 @@ public sealed class TrafficIndex : IDisposable
         log is null || (Begins(log.Path) is var begins && (begins == f.Begins || (f.Position == 0 && f.Begins.Length == 0))
             && Length(log.Path) >= f.Position && Begins(log.RotatedPath) == f.PreviousBegins && Length(log.RotatedPath) == f.PreviousLength);
 
-    private static void Open(TrafficLog? log, ref Followed followed, Data data, Column<Entry> to)
+    private static void Open(TrafficLog? log, ref Followed followed, Data data, Log to)
     {
         if (log is null)
         {
@@ -354,7 +376,7 @@ public sealed class TrafficIndex : IDisposable
         Read(log.RotatedPath, 0, data, to);
     }
 
-    private static void Follow(TrafficLog? log, ref Followed followed, Data data, Column<Entry> to)
+    private static void Follow(TrafficLog? log, ref Followed followed, Data data, Log to)
     {
         if (log is not null && Length(log.Path) > followed.Position)
         {
@@ -368,7 +390,7 @@ public sealed class TrafficIndex : IDisposable
     }
 
     /// <summary>Adds the whole lines from a position on; returns where the next one starts.</summary>
-    private static long Read(string path, long position, Data data, Column<Entry> to)
+    private static long Read(string path, long position, Data data, Log to)
     {
         if (!File.Exists(path))
         {
@@ -390,7 +412,7 @@ public sealed class TrafficIndex : IDisposable
         return position;
     }
 
-    private static void Add(LoggedEvent e, Data data, Column<Entry> to)
+    private static void Add(LoggedEvent e, Data data, Log to)
     {
         int Id(ReadOnlySpan<char> text)
         {

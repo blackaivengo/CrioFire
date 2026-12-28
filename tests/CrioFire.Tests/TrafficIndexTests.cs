@@ -149,6 +149,17 @@ public sealed class TrafficIndexTests : IDisposable
     }
 
     [Fact]
+    public void AClockSetBackHidesNothing()
+    {
+        using var index = Index();
+        _blocked.AppendLines(Enumerable.Range(0, 3000).Select(i => BlockedLine(_now.AddMinutes(-30).AddSeconds(i % 600), "now", "203.0.113.1:443")));
+        _blocked.AppendLines(Enumerable.Range(0, 3000).Select(i => BlockedLine(_now.AddDays(-3).AddSeconds(i), "wrong clock", "203.0.113.1:443")));
+        Assert.Equal(3000, index.Page(new TrafficFilter("all", _now.AddHours(-1))).Connections);
+        Assert.Equal(3000, index.Events(true, true, _now.AddHours(-1)).Count());
+        Assert.Equal(6000, index.Events(true, true, _now.AddDays(-7)).Count());
+    }
+
+    [Fact]
     public void MemoryIsGivenBackWhenNobodyAsks()
     {
         using var index = Index();
