@@ -169,6 +169,11 @@ The PC sends its connections grouped by program, destination and reason, most fr
   of 2 MB at most); passwords, license keys and codes are never written to it.
 - A PC's name proves nothing, so a PC that enrolls with a name already in the list is added beside
   it, never in its place; the console marks both. After reinstalling a PC, remove its old entry.
+- **Two-step sign-in**: under *Administrators* each administrator can require a code from an authenticator
+  app as well as the password. Do it: whoever signs in here can change the firewall of every PC. After 5
+  wrong codes the account's sign-in pauses for 15 minutes. For a lost phone:
+  `criofire-server admin twostep-off <name>` on the server itself. The app's secret is in `admins.json`
+  in the data folder, which only administrators and the service can read.
 - Changing an administrator's password, or removing the administrator, ends every console session
   signed in before.
 - The data folder and the install folder belong to the administrators and are writable only by them

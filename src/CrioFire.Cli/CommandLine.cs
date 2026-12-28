@@ -8,6 +8,7 @@ public enum CommandKind
     Blocklist,
     Offenders,
     Incoming,
+    Wsl,
     Changes,
     Incidents,
     LogExport,
@@ -191,6 +192,8 @@ internal static class CommandLine
                                               e.g. open 80,443,53/udp   open 3389 --from vpn
           criofire incoming keep|undo         After a change: keep it, or undo it now. A change nobody keeps
                                               is undone after 2 minutes (--yes keeps it at once)
+          criofire wsl [block|allow]           Linux under Windows (WSL 2) goes past every rule; this switches
+                                              Windows' own firewall for it (Windows 11 22H2 or later)
           criofire incidents [--days <n>]      Blocked connections that belong together, as a few entries
           criofire changes [--days <n>]        Who changed CrioFire's rules and settings, and when
           criofire siem [--event-log on|off] [--syslog <server[:port]>|off] [--protocol udp|tcp|tls]
@@ -769,6 +772,8 @@ internal static class CommandLine
                 return new Command(CommandKind.Help);
             case "siem":
                 return ParseSiem(rest, out error);
+            case "wsl" when rest.Length == 0 || (rest.Length == 1 && rest[0].ToLowerInvariant() is "block" or "allow"):
+                return new Command(CommandKind.Wsl, UpdateAction: rest.Length == 0 ? null : rest[0].ToLowerInvariant());
             case "incoming":
                 return ParseIncoming(rest, out error);
             case "offenders":

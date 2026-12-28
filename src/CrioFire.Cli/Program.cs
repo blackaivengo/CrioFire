@@ -460,6 +460,40 @@ static int Run(Backend api, Command command)
             return 0;
         }
 
+        case CommandKind.Wsl:
+        {
+            if (command.UpdateAction is { } wsl)
+            {
+                bool there;
+                try
+                {
+                    there = WslFirewall.Set(wsl == "block");
+                }
+                catch (InvalidOperationException ex)
+                {
+                    Console.Error.WriteLine(ex.Message + " (This needs an administrator prompt.)");
+                    return 1;
+                }
+
+                if (!there)
+                {
+                    Console.Error.WriteLine("This Windows has no firewall for WSL: that needs Windows 11 22H2 or later. Remove WSL if you don't use it (wsl --uninstall).");
+                    return 1;
+                }
+
+                Console.WriteLine(wsl == "block" ? "Linux under Windows (WSL) can no longer connect to other computers." : "Linux under Windows (WSL) may connect again.");
+                return 0;
+            }
+
+            Console.WriteLine(WslFirewall.Blocked() switch
+            {
+                null => "This Windows has no firewall for WSL (Windows 11 22H2 or later has): Linux under Windows and virtual machines are not covered by CrioFire's rules.",
+                true => "Linux under Windows (WSL) is blocked from connecting out.",
+                _ => "Linux under Windows (WSL) may connect out, past CrioFire's rules. To block it: criofire wsl block",
+            });
+            return 0;
+        }
+
         case CommandKind.Incoming:
         {
             var action = command.UpdateAction;

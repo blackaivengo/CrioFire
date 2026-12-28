@@ -29,7 +29,9 @@ public sealed record PolicyView(ServerPolicy Policy, int Computers, bool IsDefau
 
 public sealed record Overview(string Server, int Computers, int Online, int Attention, int Offline, int Policies, int Unmanaged, List<DeviceView> NeedAttention, LicenseView License);
 
-public sealed record SignIn(string Name, string Password);
+public sealed record SignIn(string Name, string Password, string? Code = null);
+
+public sealed record TwoStepInput(string? Current = null, string? Code = null);
 
 public sealed record PolicyInput(string Name, string? Mode, bool AllowUserRules, bool RequireAdmin, RuleSet Rules);
 
@@ -83,6 +85,9 @@ internal static class AdminApi
         ["POST /api/admin/admins"] = "Added an administrator",
         ["DELETE /api/admin/admins/{name}"] = "Removed an administrator",
         ["POST /api/admin/password"] = "Changed their password",
+        ["POST /api/admin/twostep/start"] = "Began turning on two-step sign-in",
+        ["POST /api/admin/twostep/confirm"] = "Turned on two-step sign-in",
+        ["POST /api/admin/twostep/off"] = "Turned off two-step sign-in",
     };
 
     private const string AuditWho = "audit-who";
@@ -170,10 +175,18 @@ internal static class AdminApi
         api.MapPost("/signin", async (HttpContext http, SignIn input) =>
         {
             http.Items[AuditWho] = input.Name;
-            var account = admins.Verify(input.Name, input.Password, DateTime.UtcNow);
+            var account = admins.SignIn(input.Name, input.Password, input.Code, DateTime.UtcNow, out var codeNeeded, out var paused);
             if (account is null)
             {
                 await Task.Delay(Random.Shared.Next(200, 600)).ConfigureAwait(false);
+                if (codeNeeded)
+                {
+                    http.Items[AuditDetail] = paused ? "too many wrong codes" : string.IsNullOrWhiteSpace(input.Code) ? "password right, code asked for" : "wrong code";
+                    return Results.Json(
+                        new { error = paused ? "Too many wrong codes. Try again in 15 minutes." : string.IsNullOrWhiteSpace(input.Code) ? "Enter the code from your authenticator app." : "That code is not right.", twoStep = true },
+                        statusCode: StatusCodes.Status401Unauthorized);
+                }
+
                 return Results.Json(new { error = "Wrong name or password." }, statusCode: StatusCodes.Status401Unauthorized);
             }
 
@@ -293,7 +306,7 @@ internal static class AdminApi
         });
         signedIn.MapDelete("/tokens/{id}", (string id) => store.RevokeToken(id) ? Results.NoContent() : Results.NotFound());
 
-        signedIn.MapGet("/admins", () => Results.Json(admins.List().Select(a => new { a.Name, a.CreatedUtc, a.LastSignInUtc })));
+        signedIn.MapGet("/admins", () => Results.Json(admins.List().Select(a => new { a.Name, a.CreatedUtc, a.LastSignInUtc, TwoStep = a.TwoStepSecret is not null })));
         signedIn.MapPost("/admins", (HttpContext http, NewAdmin input) =>
         {
             http.Items[AuditDetail] = input.Name;
@@ -310,6 +323,28 @@ internal static class AdminApi
             admins.Remove(name);
             return Results.NoContent();
         });
+        signedIn.MapPost("/twostep/start", (TwoStepInput input, ClaimsPrincipal user) =>
+        {
+            var name = user.Identity?.Name ?? string.Empty;
+            RequirePassword(admins, name, input.Current);
+            var secret = admins.StartTwoStep(name, DateTime.UtcNow);
+            return Results.Json(new { secret, link = TwoStep.Link(secret, name, serverName) });
+        }).RequireRateLimiting(ServerHost.SignInLimit);
+        signedIn.MapPost("/twostep/confirm", async (HttpContext http, TwoStepInput input, ClaimsPrincipal user) =>
+        {
+            var name = user.Identity?.Name ?? string.Empty;
+            admins.ConfirmTwoStep(name, input.Code, DateTime.UtcNow);
+            await SignInAs(http, admins, name).ConfigureAwait(false);   // the other sessions end; this one goes on
+            return Results.NoContent();
+        }).RequireRateLimiting(ServerHost.SignInLimit);
+        signedIn.MapPost("/twostep/off", async (HttpContext http, TwoStepInput input, ClaimsPrincipal user) =>
+        {
+            var name = user.Identity?.Name ?? string.Empty;
+            RequirePassword(admins, name, input.Current);
+            admins.TurnOffTwoStep(name);
+            await SignInAs(http, admins, name).ConfigureAwait(false);
+            return Results.NoContent();
+        }).RequireRateLimiting(ServerHost.SignInLimit);
         signedIn.MapPost("/password", async (HttpContext http, PasswordChange input, ClaimsPrincipal user) =>
         {
             var name = user.Identity?.Name ?? string.Empty;
@@ -324,6 +359,14 @@ internal static class AdminApi
             await SignInAs(http, admins, name).ConfigureAwait(false);
             return Results.NoContent();
         });
+    }
+
+    private static void RequirePassword(AdminAccounts admins, string name, string? password)
+    {
+        if (admins.Verify(name, password, DateTime.UtcNow) is null)
+        {
+            throw new ArgumentException("The current password is not right.");
+        }
     }
 
     /// <summary>The claim holding <see cref="AdminAccounts.Stamp"/> as it was at sign-in.</summary>

@@ -141,6 +141,11 @@ this; Ask and Allow-list mode stop it, as they stop everything without a rule.
 script tells them. *Allow running programs* leaves them out, and the app warns when you allow one. CrioFire
 does not see which script is behind a connection, nor a harmful DLL an allowed program loads.
 
+**Linux under Windows and virtual machines.** WSL 2, Hyper-V and other virtual machines are computers of their
+own: their connections do not pass the point where CrioFire's rules apply, *Block everything* included. For WSL,
+Windows 11 22H2 and later have a separate firewall that `criofire wsl block` switches. Protect other virtual
+machines from the inside, or take away their network.
+
 **While Windows starts.** Closed ports and *Block everything* are also in force between the start of the network
 driver and that of Windows' filtering service, when no rules are loaded yet. Program rules are not: programs
 start later than that.

@@ -9,6 +9,12 @@ namespace CrioFire.Server;
 public sealed record AdminAccount(string Name, string Hash, string Salt, int Iterations, DateTime CreatedUtc)
 {
     public DateTime? LastSignInUtc { get; init; }
+
+    /// <summary>The secret shared with the authenticator app; null: a password is enough. Kept in the data folder, which only administrators and the service can read.</summary>
+    public string? TwoStepSecret { get; init; }
+
+    /// <summary>The last code used, so that none works twice.</summary>
+    public long TwoStepLast { get; init; }
 }
 
 /// <summary>The console's administrators: %ProgramData%\criofire-server\admins.json. Thread-safe.</summary>
@@ -76,7 +82,7 @@ public sealed class AdminAccounts(string folder)
             }
 
             var fresh = Create(admins[i].Name, password, admins[i].CreatedUtc);
-            admins[i] = fresh with { LastSignInUtc = admins[i].LastSignInUtc };
+            admins[i] = fresh with { LastSignInUtc = admins[i].LastSignInUtc, TwoStepSecret = admins[i].TwoStepSecret, TwoStepLast = admins[i].TwoStepLast };
             Save(admins);
         }
     }
@@ -112,8 +118,110 @@ public sealed class AdminAccounts(string folder)
         lock (_gate)
         {
             var account = Load().FirstOrDefault(a => Same(a.Name, name ?? string.Empty));
-            return account is null ? null : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(account.Salt + "." + account.Hash)))[..32];
+            return account is null ? null : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(account.Salt + "." + account.Hash + "." + account.TwoStepSecret)))[..32];
         }
+    }
+
+    private const int MostWrongCodes = 5;
+    private static readonly TimeSpan CodePause = TimeSpan.FromMinutes(15);
+
+    // Per account, whatever address they come from: six digits are quickly guessed otherwise. In memory.
+    private readonly Dictionary<string, List<DateTime>> _wrongCodes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (string Secret, DateTime Until)> _starting = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Signs in: the account when password and, where one is needed, code are right. <paramref name="codeNeeded"/> is said only to someone who knows the password.</summary>
+    public AdminAccount? SignIn(string? name, string? password, string? code, DateTime nowUtc, out bool codeNeeded, out bool paused)
+    {
+        codeNeeded = paused = false;
+        lock (_gate)
+        {
+            var before = Load().FirstOrDefault(a => Same(a.Name, name ?? string.Empty));
+            if (before?.TwoStepSecret is not { } secret)
+            {
+                return Verify(name, password, nowUtc);
+            }
+
+            if (Verify(name, password, before.LastSignInUtc ?? before.CreatedUtc) is null)
+            {
+                return null;
+            }
+
+            codeNeeded = true;
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                return null;
+            }
+
+            if (!_wrongCodes.TryGetValue(before.Name, out var wrong))
+            {
+                _wrongCodes[before.Name] = wrong = [];
+            }
+
+            wrong.RemoveAll(t => nowUtc - t > CodePause);
+            if (wrong.Count >= MostWrongCodes)
+            {
+                paused = true;
+                return null;
+            }
+
+            if (TwoStep.Check(secret, code, nowUtc, before.TwoStepLast) is not { } step)
+            {
+                wrong.Add(nowUtc);
+                return null;
+            }
+
+            wrong.Clear();
+            return Change(before.Name, a => a with { TwoStepLast = step, LastSignInUtc = nowUtc });
+        }
+    }
+
+    /// <summary>Begins turning two-step sign-in on: the secret for the app. In force only once <see cref="ConfirmTwoStep"/> saw a code from it.</summary>
+    public string StartTwoStep(string name, DateTime nowUtc)
+    {
+        lock (_gate)
+        {
+            var secret = TwoStep.NewSecret();
+            _starting[name] = (secret, nowUtc.AddMinutes(15));
+            return secret;
+        }
+    }
+
+    public void ConfirmTwoStep(string name, string? code, DateTime nowUtc)
+    {
+        lock (_gate)
+        {
+            if (!_starting.TryGetValue(name, out var starting) || starting.Until < nowUtc)
+            {
+                throw new ArgumentException("That took too long. Start again.");
+            }
+
+            var step = TwoStep.Check(starting.Secret, code, nowUtc) ?? throw new ArgumentException("That code is not right. Check that the clocks of the phone and of this server are right.");
+            _starting.Remove(name);
+            Change(name, a => a with { TwoStepSecret = starting.Secret, TwoStepLast = step });
+        }
+    }
+
+    public void TurnOffTwoStep(string name)
+    {
+        lock (_gate)
+        {
+            Change(name, a => a with { TwoStepSecret = null, TwoStepLast = 0 });
+            _wrongCodes.Remove(name);
+        }
+    }
+
+    private AdminAccount Change(string name, Func<AdminAccount, AdminAccount> change)
+    {
+        var admins = Load();
+        var i = admins.FindIndex(a => Same(a.Name, name));
+        if (i < 0)
+        {
+            throw new ArgumentException($"No administrator called {name}.");
+        }
+
+        admins[i] = change(admins[i]);
+        Save(admins);
+        return admins[i];
     }
 
     public AdminAccount? Verify(string? name, string? password, DateTime nowUtc)

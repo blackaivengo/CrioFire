@@ -62,7 +62,7 @@ public sealed class BlockedCopiesTests : IDisposable
     public void GroupPolicyDecidesWhetherWindowsFirewallIsOn()
     {
         Assert.Empty(WindowsFirewall.OffOn((_, _) => null));
-        Assert.Equal("private", Assert.Single(WindowsFirewall.OffOn((policy, profile) => !policy && profile == "StandardProfile" ? 0 : 1)));
+        Assert.Equal("private", Assert.Single(WindowsFirewall.OffOn((policy, profile) => policy ? null : profile == "StandardProfile" ? 0 : 1)));
         Assert.Empty(WindowsFirewall.OffOn((policy, _) => policy ? 1 : 0));
         Assert.Equal(3, WindowsFirewall.OffOn((policy, _) => policy ? 0 : 1).Count);
     }

@@ -100,6 +100,7 @@ internal static class Commands
                                                   The admin console is at https://<this server>:7443/
           criofire-server admin add <name>        Add an administrator for the console (asks for a password)
           criofire-server admin list | remove <name> | password <name>
+          criofire-server admin twostep-off <name>  For a lost phone: the password alone is enough again
           criofire-server token [--days N] [--uses N] [--note <text>]
                                                   Create an enrollment code (default: 7 days, 1 use) and show
                                                   the command to run on each PC
@@ -275,6 +276,10 @@ internal static class Commands
                     Console.WriteLine($"{a.Name,-24} added {a.CreatedUtc.ToLocalTime():d}, last sign-in {(a.LastSignInUtc is { } t ? t.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) : "never")}");
                 }
 
+                return 0;
+            case "twostep-off" when args.Length == 2:
+                admins.TurnOffTwoStep(args[1]);
+                Console.WriteLine($"{args[1]} signs in with the password alone again. Turn two-step sign-in on in the console, under Administrators.");
                 return 0;
             case "remove" when args.Length == 2:
                 admins.Remove(args[1]);

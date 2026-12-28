@@ -56,6 +56,73 @@ public sealed class AdminConsoleTests : IDisposable
     }
 
     [Fact]
+    public void TheCodeIsTheOneAuthenticatorAppsShow()
+    {
+        // The values of RFC 6238, appendix B, with the last six digits.
+        const string secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+        static DateTime At(long seconds) => DateTime.UnixEpoch.AddSeconds(seconds);
+        Assert.Equal("287082", TwoStep.CodeAt(secret, At(59)));
+        Assert.Equal("081804", TwoStep.CodeAt(secret, At(1111111109)));
+        Assert.Equal("279037", TwoStep.CodeAt(secret, At(2000000000)));
+        Assert.NotNull(TwoStep.Check(secret, "287 082", At(59)));
+        Assert.NotNull(TwoStep.Check(secret, "287082", At(85)));                    // a clock that is a little off
+        Assert.Null(TwoStep.Check(secret, "287082", At(150)));
+        Assert.Null(TwoStep.Check(secret, "287082", At(59), lastStep: 1));          // used already
+        foreach (var bad in new[] { null, string.Empty, "28708", "2870822", "abcdef" })
+        {
+            Assert.Null(TwoStep.Check(secret, bad, At(59)));
+        }
+
+        Assert.Equal(32, TwoStep.NewSecret().Length);
+        Assert.NotEqual(TwoStep.NewSecret(), TwoStep.NewSecret());
+    }
+
+    [Fact]
+    public void TwoStepSignInNeedsPasswordAndCode()
+    {
+        const string password = "correct horse battery";
+        var admins = new AdminAccounts(_dir);
+        admins.Add("Dana", password, Now);
+        Assert.NotNull(admins.SignIn("dana", password, null, Now, out var needed, out _));
+        Assert.False(needed);
+
+        var stamp = admins.Stamp("Dana");
+        var secret = admins.StartTwoStep("Dana", Now);
+        Assert.NotNull(admins.SignIn("dana", password, null, Now, out _, out _));   // not in force before a code was seen
+        Assert.Throws<ArgumentException>(() => admins.ConfirmTwoStep("Dana", "000000x", Now));
+        admins.ConfirmTwoStep("dana", TwoStep.CodeAt(secret, Now), Now);
+        Assert.NotEqual(stamp, admins.Stamp("Dana"));                               // other sessions end
+
+        var later = Now.AddMinutes(5);
+        Assert.Null(admins.SignIn("Dana", password, null, later, out needed, out _));
+        Assert.True(needed);
+        Assert.Null(admins.SignIn("Dana", "wrong password", TwoStep.CodeAt(secret, later), later, out needed, out _));
+        Assert.False(needed);                                                       // a guesser is not told that a code is needed
+        Assert.NotNull(admins.SignIn("Dana", password, TwoStep.CodeAt(secret, later), later, out _, out _));
+        Assert.Null(admins.SignIn("Dana", password, TwoStep.CodeAt(secret, later), later, out _, out _));   // once only
+
+        later = later.AddMinutes(20);
+        var wrong = TwoStep.CodeAt(secret, later.AddDays(9));
+        var paused = false;
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Null(admins.SignIn("Dana", password, wrong, later, out _, out paused));
+            Assert.False(paused);
+        }
+
+        Assert.Null(admins.SignIn("Dana", password, TwoStep.CodeAt(secret, later), later, out _, out paused));
+        Assert.True(paused);
+        later = later.AddMinutes(16);
+        Assert.NotNull(admins.SignIn("Dana", password, TwoStep.CodeAt(secret, later), later, out _, out _));
+
+        admins.SetPassword("Dana", "a brand new password");                         // the second step stays
+        Assert.Null(admins.SignIn("Dana", "a brand new password", null, later.AddMinutes(5), out needed, out _));
+        Assert.True(needed);
+        admins.TurnOffTwoStep("Dana");
+        Assert.NotNull(admins.SignIn("Dana", "a brand new password", null, later.AddMinutes(5), out _, out _));
+    }
+
+    [Fact]
     public void PasswordsAreStoredSaltedAndHashed()
     {
         var admins = new AdminAccounts(_dir);

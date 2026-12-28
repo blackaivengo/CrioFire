@@ -59,7 +59,7 @@
     }
     if (res.status === 204) return null;
     const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error((data && data.error) || `The server answered ${res.status}.`);
+    if (!res.ok) throw Object.assign(new Error((data && data.error) || `The server answered ${res.status}.`), { twoStep: Boolean(data && data.twoStep) });
     return data;
   }
 
@@ -205,6 +205,8 @@
     const error = h('p', { class: 'error', hidden: true });
     const name = h('input', { autocomplete: 'username', required: true });
     const password = h('input', { type: 'password', autocomplete: 'current-password', required: true });
+    const code = h('input', { autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 7 });
+    const codeField = h('label', { class: 'field', hidden: true }, h('span', { text: 'Code from your authenticator app' }), code);
     const submit = h('button', { class: 'primary', type: 'submit', text: 'Sign in' });
     const form = h('form', {
       onsubmit: async (e) => {
@@ -212,20 +214,26 @@
         submit.disabled = true;
         error.hidden = true;
         try {
-          const me = await api('POST', '/signin', { name: name.value, password: password.value });
+          const me = await api('POST', '/signin', { name: name.value, password: password.value, code: code.value || null });
           state.me = me.name;
           go(location.hash.slice(1) || 'overview');
         } catch (err) {
           error.textContent = err.message;
           error.hidden = false;
           submit.disabled = false;
-          password.select();
+          if (err.twoStep) {
+            codeField.hidden = false;
+            code.value = '';
+            code.focus();
+          } else {
+            password.select();
+          }
         }
       },
     },
     h('label', { class: 'field' }, h('span', { text: 'Name' }), name),
     h('label', { class: 'field' }, h('span', { text: 'Password' }), password),
-    error, submit);
+    codeField, error, submit);
     app.replaceChildren(h('div', { class: 'signin' }, h('div', { class: 'dialog' },
       h('div', { class: 'brand', style: 'padding:0' }, h('img', { src: 'favicon.svg', alt: '' }),
         h('div', {}, h('b', { text: 'CrioFire Server' }), h('span', { text: state.server }))),
@@ -931,10 +939,10 @@
     fill(main,
       head('Administrators', 'People who can sign in to this console.'),
       h('div', { class: 'card' }, h('div', { class: 'table-wrap' }, h('table', {},
-        h('thead', {}, h('tr', {}, h('th', { text: 'Name' }), h('th', { text: 'Added' }), h('th', { text: 'Last sign-in' }), h('th', {}))),
+        h('thead', {}, h('tr', {}, h('th', { text: 'Name' }), h('th', { text: 'Added' }), h('th', { text: 'Last sign-in' }), h('th', { text: 'Two-step' }), h('th', {}))),
         h('tbody', {}, admins.map((a) => h('tr', {},
           h('td', {}, h('b', { text: a.name }), a.name.toLowerCase() === (state.me || '').toLowerCase() ? h('span', { class: 'muted', text: ' (you)' }) : null),
-          h('td', { text: when(a.createdUtc) }), h('td', { text: when(a.lastSignInUtc) }),
+          h('td', { text: when(a.createdUtc) }), h('td', { text: when(a.lastSignInUtc) }), h('td', { text: a.twoStep ? 'on' : 'off' }),
           h('td', {}, a.name.toLowerCase() === (state.me || '').toLowerCase() ? null : h('button', { class: 'small danger', text: 'Remove', onclick: async () => {
             if (!(await confirmDialog(`Remove ${a.name}?`, 'They can no longer sign in.', 'Remove', true))) return;
             if (await attempt(() => api('DELETE', `/admins/${encodeURIComponent(a.name)}`), `Removed ${a.name}.`) !== undefined) renderShell();
@@ -953,7 +961,37 @@
             h('label', { class: 'field' }, h('span', { text: 'New password' }), next),
             h('div', {}, h('button', { class: 'primary', text: 'Change', onclick: async () => {
               if (await attempt(() => api('POST', '/password', { current: current.value, new: next.value }), 'Password changed.') !== undefined) { current.value = ''; next.value = ''; }
-            } }))))));
+            } })))),
+        twoStepCard(admins.some((a) => a.twoStep && a.name.toLowerCase() === (state.me || '').toLowerCase()))));
+  }
+
+  function twoStepCard(on) {
+    const password = h('input', { type: 'password', autocomplete: 'current-password' });
+    const body = h('div', { style: 'display:grid;gap:12px;margin-top:12px' });
+    const card = h('div', { class: 'card' }, h('h2', { text: 'Two-step sign-in' }), body);
+    const field = h('label', { class: 'field' }, h('span', { text: 'Current password' }), password);
+    if (on) {
+      fill(body, h('p', { class: 'muted', text: 'On: signing in as you needs your password and a code from your authenticator app.' }), field,
+        h('div', {}, h('button', { class: 'danger', text: 'Turn off', onclick: async () => {
+          if (await attempt(() => api('POST', '/twostep/off', { current: password.value }), 'Two-step sign-in is off.') !== undefined) renderShell();
+        } })));
+      return card;
+    }
+    fill(body, h('p', { class: 'muted', text: 'Off: whoever learns your password can sign in as you, and change the firewall of every computer here.' }), field,
+      h('div', {}, h('button', { class: 'primary', text: 'Turn on', onclick: async () => {
+        const start = await attempt(() => api('POST', '/twostep/start', { current: password.value }));
+        if (!start) return;
+        const code = h('input', { autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 7 });
+        fill(body,
+          h('p', { text: 'In your authenticator app (Microsoft or Google Authenticator, 1Password ...) add an account by entering this key:' }),
+          h('p', {}, h('code', { text: start.secret.match(/.{1,4}/g).join(' ') })),
+          h('label', { class: 'field' }, h('span', { text: 'The code the app shows now' }), code),
+          h('div', {}, h('button', { class: 'primary', text: 'Confirm', onclick: async () => {
+            if (await attempt(() => api('POST', '/twostep/confirm', { code: code.value }), 'Two-step sign-in is on.') !== undefined) renderShell();
+          } })));
+        code.focus();
+      } })));
+    return card;
   }
 
   // ---------- what administrators changed ----------
