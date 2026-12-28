@@ -370,7 +370,7 @@ public sealed partial class WindowsUpdateSystem : IUpdateSystem
         await UpdateCheck.DownloadAsync(url, path, limit, timeout.Token).ConfigureAwait(false);
     }
 
-    public SignatureInfo Signature(string path) => AuthenticodeSignatures.Describe(path);
+    public SignatureInfo Signature(string path) => AuthenticodeSignatures.Describe(path, online: true);
 
     public IReadOnlyDictionary<string, string> InstallerProperties(string path) => MsiFile.Properties(path);
 

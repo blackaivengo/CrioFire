@@ -543,7 +543,6 @@
   "Remove {0} rules": "{0} kuralı kaldır",
   "Off": "Kapalı",
   "On in Ask and Allow-list modes": "Sorma ve İzin listesi modlarında açık",
-  "Kernel-mode traffic such as file and printer sharing (SMB), NetBIOS and ICMP may connect out.": "Dosya ve yazıcı paylaşımı (SMB), NetBIOS ve ICMP gibi çekirdek trafiği dışarı bağlanabilir.",
   "Local network": "Yerel ağ",
   "Every program may reach printers, file shares, casting and other devices on your own network (private and link-local addresses), ": "Her program kendi ağınızdaki yazıcılara, dosya paylaşımlarına, yayın cihazlarına ve diğer cihazlara (özel ve bağlantı yerel adresler) erişebilir, ",
   "on home and work networks only, never on public ones. Programs you blocked stay blocked. Off unless you turn it on.": "yalnızca ev ve iş ağlarında, ortak ağlarda asla. Engellediğiniz programlar engelli kalır. Siz açana kadar kapalıdır.",
@@ -965,5 +964,9 @@
   "No other computer connected to this PC.": "Bu bilgisayara başka bir bilgisayar bağlanmadı.",
   "{0} from the internet, {1} from the local network, {2} through the VPN": "İnternetten {0}, yerel ağdan {1}, VPN üzerinden {2}",
   "Block a whole network after 5 of its addresses were blocked within a week": "Bir hafta içinde 5 adresi engellenen ağın tamamını engelle",
-  "While many addresses attack the same account, block each after one failed sign-in to it": "Birçok adres aynı hesaba saldırırken her birini o hesapta tek başarısız oturum açmadan sonra engelle"
+  "While many addresses attack the same account, block each after one failed sign-in to it": "Birçok adres aynı hesaba saldırırken her birini o hesapta tek başarısız oturum açmadan sonra engelle",
+  "The automatic rules were changed.": "Otomatik kurallar değiştirildi.",
+  "Only the services Windows needs": "Yalnızca Windows'un ihtiyaç duyduğu hizmetler",
+  "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "Adlar, saat, Windows Update, hesaplar ve VPN. Diğerlerine kural gerekir; bunlara programların güvenlik duvarını atlayarak dosya gönderebildiği BITS de dahildir. Bazı özellikler, hizmetlerine izin verene kadar durabilir.",
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Dosya ve yazıcı paylaşımı (SMB) ve NetBIOS gibi çekirdek trafiği yerel ağa ve VPN'lere bağlanabilir, internete bağlanamaz."
 }

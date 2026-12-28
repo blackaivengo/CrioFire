@@ -83,6 +83,52 @@ public sealed class FirewallTests : IDisposable
         Assert.True(after.ExitCode == 0, $"Connection should work again after unblocking: {after.Output}");
     }
 
+    [Fact]
+    public void RulesThatSomethingElseRemovedComeBack()
+    {
+        var engine = Engine;
+        engine.SetAppRule(Peer.ExePath, RuleAction.Block, TrafficDirection.Both);
+        engine.AddNetRule(NetRule.Create(RuleAction.Block, TrafficDirection.Inbound, NetProtocol.Tcp, "445", null, null, out _)!);
+        engine.SetServiceRule("DiagTrack", RuleAction.Block, TrafficDirection.Outbound);
+        engine.Managed(() => engine.AddNetRule(NetRule.Create(RuleAction.Block, TrafficDirection.Outbound, NetProtocol.Tcp, "6667", null, null, out _)!));
+        var before = engine.ListFilters();
+        var watch = new RuleWatch();
+        var now = DateTime.UtcNow;
+        Assert.Empty(watch.Look(before, null, now));
+
+        engine.RemoveFilters(before.Select(f => f.FilterId));
+        Assert.Empty(watch.Look(engine.ListFilters(), null, now.AddSeconds(2)));
+        var gone = watch.Look(engine.ListFilters(), null, now.AddSeconds(4));
+        Assert.Equal(before.Count, gone.Count);
+        Assert.Equal(4, RuleWatch.Restore(engine, gone));
+        static IEnumerable<string> Shown(IEnumerable<CrioFireFilter> filters) => filters.Select(f => $"{f.Managed} {f.Layer?.Name} {f.Rule?.Format()}{f.Net?.Format()}{f.Service?.Format()}").Order(StringComparer.Ordinal);
+        Assert.Equal(Shown(before), Shown(engine.ListFilters()));
+        engine.ClearManaged();
+    }
+
+    [Fact]
+    public void OnlyTheServicesWindowsNeeds()
+    {
+        var engine = Engine;
+        var policy = new AutoRulePolicy();
+        policy.Set(AutoRulePolicy.Essential, true);
+        engine.SetMode(FirewallMode.Ask, [], policy);
+        try
+        {
+            var allowed = engine.ListFilters().Where(f => f is { Kind: FilterKind.BuiltInAllow, BuiltIn: AutoRulePolicy.WindowsServices }).ToList();
+            Assert.Equal(2 * AutoRulePolicy.EssentialServices.Count, allowed.Count);
+            policy.Set(AutoRulePolicy.Essential, false);
+            Assert.True(engine.RefreshAutoRules(policy));
+            Assert.Equal(2, engine.ListFilters().Count(f => f is { Kind: FilterKind.BuiltInAllow, BuiltIn: AutoRulePolicy.WindowsServices }));
+        }
+        finally
+        {
+            engine.SetMode(FirewallMode.Learning);
+        }
+
+        Assert.False(engine.RefreshAutoRules(policy));
+    }
+
     [Theory]
     [MemberData(nameof(Loopbacks))]
     public async Task AClosedPortStaysClosedForAnAllowedProgramButNotForAPortRule(string loopback)

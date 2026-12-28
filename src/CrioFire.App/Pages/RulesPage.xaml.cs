@@ -415,14 +415,18 @@ public partial class RulesPage : UserControl, IPage
         var services = _model.AutoRules.FirstOrDefault(r => r.Name == AutoRulePolicy.WindowsServices);
         var kernel = _model.AutoRules.FirstOrDefault(r => r.Name == AutoRulePolicy.WindowsKernel);
         var lan = _model.AutoRules.FirstOrDefault(r => r.Name == AutoRulePolicy.LocalNetwork);
+        var essential = _model.AutoRules.FirstOrDefault(r => r.Name == AutoRulePolicy.Essential);
         var known = _model.Status is not null;
         return
         [
             new AutoRuleRow(AutoRulePolicy.WindowsServices, "Windows services (svchost.exe)",
                 "DNS name lookups, DHCP, Windows Update, time sync and other services hosted in svchost.exe may connect out.",
                 State(services), known, services?.Enabled ?? true),
+            new AutoRuleRow(AutoRulePolicy.Essential, L.T("Only the services Windows needs"),
+                L.T("Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service."),
+                essential is null ? L.T("Not available with this service version") : State(essential), known && essential is not null, essential?.Enabled ?? false),
             new AutoRuleRow(AutoRulePolicy.WindowsKernel, L.T("Windows kernel (System)"),
-                L.T("Kernel-mode traffic such as file and printer sharing (SMB), NetBIOS and ICMP may connect out."),
+                L.T("Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet."),
                 State(kernel), known, kernel?.Enabled ?? true),
             new AutoRuleRow(AutoRulePolicy.LocalNetwork, L.T("Local network"),
                 L.T("Every program may reach printers, file shares, casting and other devices on your own network (private and link-local addresses), ")

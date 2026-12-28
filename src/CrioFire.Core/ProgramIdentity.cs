@@ -496,18 +496,20 @@ public sealed record SignatureInfo(
         0x800B0100 or 0x800B0003 => SignatureState.NotSigned,   // TRUST_E_NOSIGNATURE, TRUST_E_SUBJECT_FORM_UNKNOWN
         0x80096010 => SignatureState.Tampered,                  // TRUST_E_BAD_DIGEST
         0x800B0101 => SignatureState.Expired,                   // CERT_E_EXPIRED
-        0x800B010C => SignatureState.Revoked,                   // CERT_E_REVOKED
+        0x800B010C or 0x80092010 => SignatureState.Revoked,     // CERT_E_REVOKED, CRYPT_E_REVOKED
         0x800B0109 => SignatureState.UntrustedRoot,             // CERT_E_UNTRUSTEDROOT
         0x800B0111 => SignatureState.Distrusted,                // TRUST_E_EXPLICIT_DISTRUST
         _ => SignatureState.Invalid,
     };
 }
 
-/// <summary>Reads Authenticode signatures with WinVerifyTrust (no network: cached revocation data only).</summary>
+/// <summary>Reads Authenticode signatures with WinVerifyTrust. Whether a certificate was revoked is looked up in what Windows has cached; over the network only where asked for.</summary>
 public sealed partial class AuthenticodeSignatures : ISignatureReader
 {
     private const uint WtdUiNone = 2;
     private const uint WtdRevokeNone = 0;
+    private const uint WtdRevokeWholeChain = 1;
+    private const uint WtdRevocationExcludeRoot = 0x80;
     private const uint WtdChoiceFile = 1;
     private const uint WtdStateActionVerify = 1;
     private const uint WtdStateActionClose = 2;
@@ -533,9 +535,12 @@ public sealed partial class AuthenticodeSignatures : ISignatureReader
     }
 
     /// <summary>The verdict on the file's signature and, if it has one (valid or not), who signed it.</summary>
-    public static SignatureInfo Describe(string path)
+    public static SignatureInfo Describe(string path) => Describe(path, online: false);
+
+    /// <param name="online">Ask the certificate's issuer whether it was revoked. Without an answer the signature counts as it did without asking.</param>
+    public static SignatureInfo Describe(string path, bool online)
     {
-        var result = TrustResult(path);
+        var result = TrustResult(path, online);
         var state = SignatureInfo.StateOf(result);
         using var signer = state == SignatureState.NotSigned ? null : Signer(path);
         if (signer is null)
@@ -576,7 +581,14 @@ public sealed partial class AuthenticodeSignatures : ISignatureReader
     }
 
     /// <summary>WinVerifyTrust's answer for the file's embedded signature: 0 when valid, otherwise an HRESULT.</summary>
-    private static unsafe int TrustResult(string path)
+    private static int TrustResult(string path, bool online = false)
+    {
+        var result = Verify(path, WtdRevokeWholeChain, WtdRevocationExcludeRoot | (online ? 0 : WtdCacheOnlyUrlRetrieval));
+        return unchecked((uint)result) is 0x800B010E or 0x80092012 or 0x80092013   // could not be looked up: CERT_E_REVOCATION_FAILURE, CRYPT_E_NO_REVOCATION_CHECK, CRYPT_E_REVOCATION_OFFLINE
+            ? Verify(path, WtdRevokeNone, WtdCacheOnlyUrlRetrieval) : result;
+    }
+
+    private static unsafe int Verify(string path, uint revocation, uint flags)
     {
         fixed (char* file = path)
         {
@@ -589,11 +601,11 @@ public sealed partial class AuthenticodeSignatures : ISignatureReader
             {
                 CbStruct = (uint)sizeof(WintrustData),
                 UiChoice = WtdUiNone,
-                RevocationChecks = WtdRevokeNone,
+                RevocationChecks = revocation,
                 UnionChoice = WtdChoiceFile,
                 File = &fileInfo,
                 StateAction = WtdStateActionVerify,
-                ProvFlags = WtdCacheOnlyUrlRetrieval,
+                ProvFlags = flags,
             };
             var action = GenericVerifyV2;
             var result = WinVerifyTrust(-1, &action, &data);

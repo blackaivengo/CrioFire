@@ -543,7 +543,6 @@
   "Remove {0} rules": "{0} नियम हटाएँ",
   "Off": "बंद",
   "On in Ask and Allow-list modes": "पूछें और अनुमति सूची मोड में चालू",
-  "Kernel-mode traffic such as file and printer sharing (SMB), NetBIOS and ICMP may connect out.": "फ़ाइल और प्रिंटर शेयरिंग (SMB), NetBIOS और ICMP जैसा कर्नेल ट्रैफ़िक बाहर कनेक्ट कर सकता है।",
   "Local network": "लोकल नेटवर्क",
   "Every program may reach printers, file shares, casting and other devices on your own network (private and link-local addresses), ": "हर प्रोग्राम आपके अपने नेटवर्क के प्रिंटर, फ़ाइल शेयर, कास्टिंग और दूसरे डिवाइस (निजी और लिंक-लोकल पते) तक पहुँच सकता है, ",
   "on home and work networks only, never on public ones. Programs you blocked stay blocked. Off unless you turn it on.": "सिर्फ़ घर और ऑफ़िस नेटवर्क पर, सार्वजनिक नेटवर्क पर कभी नहीं। आपके ब्लॉक किए प्रोग्राम ब्लॉक ही रहते हैं। जब तक आप चालू न करें, बंद रहता है।",
@@ -965,5 +964,9 @@
   "No other computer connected to this PC.": "कोई दूसरा कंप्यूटर इस PC से नहीं जुड़ा।",
   "{0} from the internet, {1} from the local network, {2} through the VPN": "इंटरनेट से {0}, स्थानीय नेटवर्क से {1}, VPN से {2}",
   "Block a whole network after 5 of its addresses were blocked within a week": "एक हफ़्ते में 5 पते ब्लॉक होने पर पूरा नेटवर्क ब्लॉक करें",
-  "While many addresses attack the same account, block each after one failed sign-in to it": "जब कई पते एक ही खाते पर हमला करें, तो उस पर एक असफल साइन-इन के बाद ही हर पते को ब्लॉक करें"
+  "While many addresses attack the same account, block each after one failed sign-in to it": "जब कई पते एक ही खाते पर हमला करें, तो उस पर एक असफल साइन-इन के बाद ही हर पते को ब्लॉक करें",
+  "The automatic rules were changed.": "स्वचालित नियम बदल दिए गए।",
+  "Only the services Windows needs": "केवल वे सेवाएँ जो Windows को चाहिए",
+  "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "नाम, समय, Windows Update, खाते और VPN। बाकी को नियम चाहिए, जिनमें BITS भी है, जिससे प्रोग्राम फ़ायरवॉल को चकमा देकर फ़ाइलें भेज सकते हैं। सेवा की अनुमति देने तक कुछ सुविधाएँ रुक सकती हैं।",
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "फ़ाइल और प्रिंटर शेयरिंग (SMB) और NetBIOS जैसा कर्नेल ट्रैफ़िक स्थानीय नेटवर्क और VPN से जुड़ सकता है, इंटरनेट से नहीं।"
 }

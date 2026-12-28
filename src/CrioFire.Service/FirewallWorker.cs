@@ -49,6 +49,9 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                 LogSparedLocal(logger, spared);
             }
 
+            // The automatic rules as this version has them (an earlier one let the kernel reach the internet).
+            _ = engine.RefreshAutoRules(AutoRulePolicy.Load(AutoRulePolicy.DefaultPath));
+
             var filterCount = engine.ListFilters().Count;
             LogStarted(logger, filterCount);
         }
@@ -111,6 +114,8 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
             var backups = new RuleBackupStore(RuleBackupStore.DefaultFolder);
             var nextBackup = DateTime.UtcNow + TimeSpan.FromMinutes(1);
             string? lastBackup = null;
+            var watch = new RuleWatch();
+            var journal = new ChangeJournal(ChangeJournal.DefaultPath);
             var links = new ServerLinkStore(ServerLinkStore.DefaultPath);
             var nextCheckin = DateTime.UtcNow + TimeSpan.FromSeconds(10);
             var checkinEvery = ServerDefaults.CheckinInterval(ServerDefaults.CheckinSeconds);
@@ -121,6 +126,7 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
             var nextLogCheck = DateTime.UtcNow;
             var nextTrim = DateTime.UtcNow + TimeSpan.FromMinutes(1);
 
+            var gaveUp = false;
             using var timer = new PeriodicTimer(PollInterval);
             while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
             {
@@ -157,6 +163,21 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                     // One listing of the filters per round, shared by everything below: it reads every
                     // filter on the PC (thousands), which is the costliest thing this loop does.
                     var filters = engine.ListFilters();
+                    var gone = watch.Look(filters, LastChange.Default.Utc(), now);
+                    if (gone.Count > 0)
+                    {
+                        var restored = RuleWatch.Restore(engine, gone);
+                        LogRulesRemoved(logger, gone.Count, restored);
+                        journal.Add(new ChangeEntry(now, "unknown program", "outside CrioFire", "restore", $"Rules were removed without CrioFire: {gone.Count} filters. {restored} rules were put back."));
+                        filters = engine.ListFilters();
+                    }
+                    else if (watch.GaveUp && !gaveUp)
+                    {
+                        LogGaveUp(logger);
+                        journal.Add(new ChangeEntry(now, "unknown program", "outside CrioFire", "restore", "Rules keep being removed without CrioFire. They are no longer put back: look for the program that does it."));
+                    }
+
+                    gaveUp = watch.GaveUp;
                     IReadOnlyList<BlockedConnection> blocked;
                     if (feed.Active)
                     {
@@ -191,6 +212,7 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                     {
                         checkin = null;
                         checkinEvery = outcome.Interval;
+                        watch.Forget();
                         ApplyPolicy(engine, links, policies, outcome, backups, temporaryRules, now);
                     }
 
@@ -252,6 +274,7 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                     var expired = temporaryRules.ExpireDue(engine, now);
                     if (expired > 0)
                     {
+                        watch.Forget();
                         LogExpired(logger, expired);
                     }
 
@@ -263,6 +286,7 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                         {
                             foreach (var package in StoreApps.Refresh(engine, packagesSeen))
                             {
+                                watch.Forget();
                                 LogPackageRenewed(logger, package);
                             }
                         }
@@ -293,6 +317,7 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                         nextIdentityCheck = now + IdentityInterval;
                         foreach (var changed in identities.Enforce(engine, now, temporaryRules))
                         {
+                            watch.Forget();
                             LogProgramChanged(logger, changed.App, changed.WasPublisher ?? "unsigned", changed.NowPublisher ?? "unsigned", changed.Blocked);
                         }
                     }
@@ -470,6 +495,12 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Filtering engine call failed.")]
     private static partial void LogWfpError(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} filters of CrioFire's rules were removed by something else; {Restored} rules were put back.")]
+    private static partial void LogRulesRemoved(ILogger logger, int count, int restored);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "CrioFire's rules keep being removed by something else. They are no longer put back.")]
+    private static partial void LogGaveUp(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Logged {Count} blocked connections.")]
     private static partial void LogBlocked(ILogger logger, int count);

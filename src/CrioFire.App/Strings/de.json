@@ -543,7 +543,6 @@
   "Remove {0} rules": "{0} Regeln entfernen",
   "Off": "Aus",
   "On in Ask and Allow-list modes": "Ein im Frage- und Positivlisten-Modus",
-  "Kernel-mode traffic such as file and printer sharing (SMB), NetBIOS and ICMP may connect out.": "Kernel-Datenverkehr wie Datei- und Druckerfreigabe (SMB), NetBIOS und ICMP darf sich nach außen verbinden.",
   "Local network": "Lokales Netzwerk",
   "Every program may reach printers, file shares, casting and other devices on your own network (private and link-local addresses), ": "Jedes Programm darf Drucker, Dateifreigaben, Streaming-Geräte und andere Geräte in Ihrem eigenen Netzwerk erreichen (private und link-lokale Adressen), ",
   "on home and work networks only, never on public ones. Programs you blocked stay blocked. Off unless you turn it on.": "nur in Heim- und Arbeitsnetzwerken, nie in öffentlichen. Von Ihnen blockierte Programme bleiben blockiert. Aus, bis Sie es einschalten.",
@@ -965,5 +964,9 @@
   "No other computer connected to this PC.": "Kein anderer Computer hat sich mit diesem PC verbunden.",
   "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} aus dem Internet, {1} aus dem lokalen Netzwerk, {2} über das VPN",
   "Block a whole network after 5 of its addresses were blocked within a week": "Ein ganzes Netz blockieren, wenn 5 seiner Adressen innerhalb einer Woche blockiert wurden",
-  "While many addresses attack the same account, block each after one failed sign-in to it": "Solange viele Adressen dasselbe Konto angreifen, jede nach einer fehlgeschlagenen Anmeldung daran blockieren"
+  "While many addresses attack the same account, block each after one failed sign-in to it": "Solange viele Adressen dasselbe Konto angreifen, jede nach einer fehlgeschlagenen Anmeldung daran blockieren",
+  "The automatic rules were changed.": "Die automatischen Regeln wurden geändert.",
+  "Only the services Windows needs": "Nur die Dienste, die Windows braucht",
+  "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "Namen, Uhrzeit, Windows Update, Konten und VPN. Andere brauchen eine Regel, darunter BITS, über den Programme Dateien an der Firewall vorbei senden können. Manche Funktionen gehen erst wieder, wenn Sie ihren Dienst erlauben.",
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Kernel-Datenverkehr wie Datei- und Druckerfreigabe (SMB) und NetBIOS darf sich mit dem lokalen Netzwerk und VPNs verbinden, nicht mit dem Internet."
 }

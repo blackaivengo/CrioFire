@@ -35,6 +35,7 @@ try
         {
             if (command.Kind == CommandKind.Uninstall)
             {
+                LastChange.Default.Note();
                 engine.Uninstall();
                 Console.WriteLine("All CrioFire rules removed and CrioFire unregistered.");
                 if (command.RemoveData)
@@ -902,7 +903,7 @@ static int Run(Backend api, Command command)
             {
                 var what = AutoRulePolicy.Label(r.Name);
                 var state = r.Enabled ? (r.Active ? "on, in force" : "on (applies in ask/allowlist mode)") : "off";
-                Console.WriteLine($"{r.Name,-8} {what,-40} {state}");
+                Console.WriteLine($"{r.Name,-10} {what,-40} {state}");
             }
 
             Console.WriteLine("Always allowed as well: traffic that stays on this PC (loopback). Inbound traffic is left to");
@@ -1209,6 +1210,7 @@ internal sealed class Backend : IDisposable
         {
             Blocklist = new BlocklistStore(BlocklistStore.DefaultFolder),
             Offenders = OffenderStore.Default,
+            Changed = LastChange.Default,
             Incoming = new IncomingStore(IncomingStore.DefaultFolder),
             Journal = new ChangeJournal(ChangeJournal.DefaultPath),
             LogExport = new LogExportStore(LogExportStore.DefaultFolder),

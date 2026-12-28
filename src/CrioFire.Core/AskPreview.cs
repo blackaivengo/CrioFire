@@ -53,8 +53,9 @@ public static class AskPreview
 
         // CrioFire's automatic rules, as Ask mode would add them. The local network rule applies on
         // home and work networks only; the history does not say which network it was, so it counts.
-        if ((policy.IsEnabled(AutoRulePolicy.WindowsServices) && KnownApps.IsServiceHost(e.App))
-            || (policy.IsEnabled(AutoRulePolicy.WindowsKernel) && KnownApps.IsKernel(e.App))
+        if ((policy.IsEnabled(AutoRulePolicy.WindowsServices) && KnownApps.IsServiceHost(e.App)
+                && (!policy.IsEnabled(AutoRulePolicy.Essential) || (e.Service ?? string.Empty).Split(',', StringSplitOptions.TrimEntries).Any(s => AutoRulePolicy.EssentialServices.Contains(s, StringComparer.OrdinalIgnoreCase))))
+            || (policy.IsEnabled(AutoRulePolicy.WindowsKernel) && KnownApps.IsKernel(e.App) && LocalNetwork.CoversKernel(address))
             || (policy.IsEnabled(AutoRulePolicy.LocalNetwork) && LocalNetwork.Covers(address))
             || e.App.EndsWith(@"\" + KnownApps.CrioFireService, StringComparison.OrdinalIgnoreCase))
         {

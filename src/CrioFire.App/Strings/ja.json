@@ -543,7 +543,6 @@
   "Remove {0} rules": "{0} 件のルールを削除",
   "Off": "オフ",
   "On in Ask and Allow-list modes": "確認モードと許可リスト モードでオン",
-  "Kernel-mode traffic such as file and printer sharing (SMB), NetBIOS and ICMP may connect out.": "ファイルとプリンターの共有 (SMB)、NetBIOS、ICMP などのカーネル通信は外部に接続できます。",
   "Local network": "ローカル ネットワーク",
   "Every program may reach printers, file shares, casting and other devices on your own network (private and link-local addresses), ": "すべてのプログラムが、自分のネットワーク上のプリンター、ファイル共有、キャスト先などの機器 (プライベート アドレスとリンクローカル アドレス) に接続できます。 ",
   "on home and work networks only, never on public ones. Programs you blocked stay blocked. Off unless you turn it on.": "自宅と職場のネットワークでのみ有効で、パブリック ネットワークでは無効です。あなたがブロックしたプログラムはブロックされたままです。オンにするまではオフです。",
@@ -965,5 +964,9 @@
   "No other computer connected to this PC.": "他のコンピューターからこの PC への接続はありません。",
   "{0} from the internet, {1} from the local network, {2} through the VPN": "インターネットから {0}、ローカル ネットワークから {1}、VPN 経由 {2}",
   "Block a whole network after 5 of its addresses were blocked within a week": "1 週間に 5 つのアドレスがブロックされたネットワークは全体をブロックする",
-  "While many addresses attack the same account, block each after one failed sign-in to it": "多数のアドレスが同じアカウントを攻撃している間は、そのアカウントへのサインイン失敗 1 回でブロックする"
+  "While many addresses attack the same account, block each after one failed sign-in to it": "多数のアドレスが同じアカウントを攻撃している間は、そのアカウントへのサインイン失敗 1 回でブロックする",
+  "The automatic rules were changed.": "自動規則を変更しました。",
+  "Only the services Windows needs": "Windows に必要なサービスのみ",
+  "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "名前解決、時刻、Windows Update、アカウント、VPN。その他には規則が必要です。プログラムがファイアウォールを回避してファイルを送信できる BITS も含まれます。サービスを許可するまで一部の機能が止まることがあります。",
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "ファイルとプリンターの共有 (SMB) や NetBIOS などのカーネル通信は、ローカル ネットワークと VPN には接続できますが、インターネットには接続できません。"
 }

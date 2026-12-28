@@ -338,10 +338,25 @@ public sealed class AutoRulePolicy
     /// <summary>Every program may reach the local network (home and work networks only). Off until turned on.</summary>
     public const string LocalNetwork = "lan";
 
-    public static IReadOnlyList<string> Names { get; } = [WindowsServices, WindowsKernel, LocalNetwork];
+    /// <summary>Of the services in svchost.exe only those Windows needs to stay connected and up to date (<see cref="EssentialServices"/>). Off until turned on.</summary>
+    public const string Essential = "essential";
+
+    /// <summary>
+    /// Names, addresses, time, certificates, Windows Update, accounts, notifications, VPN, Remote Desktop
+    /// and reaching file shares. Left out on purpose: BITS and WebClient, which carry files for any
+    /// program that asks, and what only sends usage data.
+    /// </summary>
+    public static IReadOnlyList<string> EssentialServices { get; } =
+    [
+        "Dnscache", "Dhcp", "NlaSvc", "netprofm", "iphlpsvc", "WinHttpAutoProxySvc", "W32Time", "CryptSvc",
+        "wuauserv", "UsoSvc", "WaaSMedicSvc", "DoSvc", "InstallService", "LicenseManager", "ClipSVC", "wlidsvc", "WpnService",
+        "LanmanWorkstation", "lmhosts", "gpsvc", "ProfSvc", "IKEEXT", "PolicyAgent", "RasMan", "SstpSvc", "TermService", "UmRdpService",
+    ];
+
+    public static IReadOnlyList<string> Names { get; } = [WindowsServices, WindowsKernel, LocalNetwork, Essential];
 
     /// <summary>Automatic rules that are off until someone turns them on.</summary>
-    private static readonly string[] OptIn = [LocalNetwork];
+    private static readonly string[] OptIn = [LocalNetwork, Essential];
 
     private readonly HashSet<string> _disabled = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _enabled = new(StringComparer.OrdinalIgnoreCase);
@@ -351,6 +366,7 @@ public sealed class AutoRulePolicy
     {
         WindowsKernel => "Windows kernel (System)",
         LocalNetwork => "Local network (home and work networks)",
+        Essential => "Only the services Windows needs",
         _ => "Windows services (svchost.exe)",
     };
 
@@ -448,6 +464,18 @@ public static class LocalNetwork
     /// multicast. Not 100.64/10: carrier-grade NAT and VPN overlays are not "your" network.
     /// </summary>
     public const string Ranges = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,224.0.0.0/4,255.255.255.255,fe80::/10,fc00::/7,ff00::/8";
+
+    /// <summary>
+    /// Where the Windows kernel may connect by itself: here and to VPNs (100.64/10 is what Tailscale uses).
+    /// Not to the internet: file sharing there gives strangers a hash of the user's password.
+    /// </summary>
+    public const string KernelRanges = Ranges + ",100.64.0.0/10";
+
+    private static readonly NetRule Kernel = NetRule.Create(RuleAction.Allow, TrafficDirection.Outbound, NetProtocol.Any, null, KernelRanges, null, out _)!;
+
+    public static NetRule KernelRule() => Kernel;
+
+    public static bool CoversKernel(IPAddress? address) => address is not null && Kernel.AddressList.Any(r => r.Contains(address));
 
     /// <summary>The kinds of network it applies on: never public ones, where the other devices are strangers.</summary>
     public const NetworkProfiles Networks = NetworkProfiles.Domain | NetworkProfiles.Private;

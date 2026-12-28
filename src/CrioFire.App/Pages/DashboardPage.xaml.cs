@@ -155,7 +155,7 @@ public partial class DashboardPage : UserControl, IPage
             return L.T("Learning: programs without a rule may connect");
         }
 
-        var on = _model.AutoRules.Where(r => r.Enabled).Select(r => r.Name switch
+        var on = _model.AutoRules.Where(r => r.Enabled && r.Name != AutoRulePolicy.Essential).Select(r => r.Name switch
         {
             AutoRulePolicy.WindowsKernel => L.T("the Windows kernel"),
             AutoRulePolicy.LocalNetwork => L.T("the local network"),

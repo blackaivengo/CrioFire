@@ -220,7 +220,7 @@ internal sealed class AppModel
     public bool SetAutoRule(Window owner, string name, bool enabled)
     {
         var what = AutoRuleName(name);
-        if (!enabled)
+        if (!enabled && name != AutoRulePolicy.Essential)
         {
             var warning = name == AutoRulePolicy.WindowsServices
                 ? L.T("Windows services such as DNS (name lookups), DHCP and Windows Update will need their own rules. Until you add them, programs without a rule may not reach anything by name.\n\nTip: block or allow single services under Rules instead.")
@@ -238,7 +238,7 @@ internal sealed class AppModel
         if (result is not null)
         {
             AutoRules = result.AutoRules ?? AutoRules;
-            Message?.Invoke(this, enabled ? L.T($"{what} are allowed automatically again.") : L.T($"{what} are no longer allowed automatically."));
+            Message?.Invoke(this, name == AutoRulePolicy.Essential ? L.T("The automatic rules were changed.") : enabled ? L.T($"{what} are allowed automatically again.") : L.T($"{what} are no longer allowed automatically."));
         }
 
         RefreshCore();

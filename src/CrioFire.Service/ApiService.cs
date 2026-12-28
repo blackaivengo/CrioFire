@@ -38,6 +38,7 @@ internal sealed partial class ApiService(ILogger<ApiService> logger, SelfProtect
                 LogExport = new LogExportStore(LogExportStore.DefaultFolder),
                 Blocklist = new BlocklistStore(BlocklistStore.DefaultFolder),
                 Offenders = OffenderStore.Default,
+                Changed = LastChange.Default,
                 Incoming = new IncomingStore(IncomingStore.DefaultFolder),
             });
             // Another program may hold the pipe's name (it took it while the service was not

@@ -543,7 +543,6 @@
   "Remove {0} rules": "Hapus {0} aturan",
   "Off": "Nonaktif",
   "On in Ask and Allow-list modes": "Aktif dalam mode Tanya dan Daftar izin",
-  "Kernel-mode traffic such as file and printer sharing (SMB), NetBIOS and ICMP may connect out.": "Lalu lintas kernel seperti berbagi file dan printer (SMB), NetBIOS, dan ICMP boleh terhubung keluar.",
   "Local network": "Jaringan lokal",
   "Every program may reach printers, file shares, casting and other devices on your own network (private and link-local addresses), ": "Setiap program boleh menjangkau printer, berbagi file, perangkat casting, dan perangkat lain di jaringan Anda sendiri (alamat pribadi dan link-local), ",
   "on home and work networks only, never on public ones. Programs you blocked stay blocked. Off unless you turn it on.": "hanya di jaringan rumah dan kantor, tidak pernah di jaringan publik. Program yang Anda blokir tetap diblokir. Nonaktif sampai Anda menyalakannya.",
@@ -965,5 +964,9 @@
   "No other computer connected to this PC.": "Tidak ada komputer lain yang terhubung ke PC ini.",
   "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} dari internet, {1} dari jaringan lokal, {2} melalui VPN",
   "Block a whole network after 5 of its addresses were blocked within a week": "Blokir seluruh jaringan setelah 5 alamatnya diblokir dalam seminggu",
-  "While many addresses attack the same account, block each after one failed sign-in to it": "Saat banyak alamat menyerang akun yang sama, blokir masing-masing setelah satu kali gagal masuk ke akun itu"
+  "While many addresses attack the same account, block each after one failed sign-in to it": "Saat banyak alamat menyerang akun yang sama, blokir masing-masing setelah satu kali gagal masuk ke akun itu",
+  "The automatic rules were changed.": "Aturan otomatis telah diubah.",
+  "Only the services Windows needs": "Hanya layanan yang dibutuhkan Windows",
+  "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "Nama, waktu, Windows Update, akun, dan VPN. Yang lain memerlukan aturan, termasuk BITS, yang dapat dipakai program untuk mengirim file melewati firewall. Beberapa fitur mungkin berhenti sampai Anda mengizinkan layanannya.",
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Lalu lintas kernel seperti berbagi file dan printer (SMB) dan NetBIOS dapat terhubung ke jaringan lokal dan VPN, tidak ke internet."
 }

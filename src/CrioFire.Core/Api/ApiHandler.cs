@@ -69,6 +69,9 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     /// <summary>Where changes are recorded; null: nowhere (tests).</summary>
     public ChangeJournal? Journal { get; init; }
 
+    /// <summary>Told about every change, so that rules that vanish without one stand out; null: not (tests).</summary>
+    public LastChange? Changed { get; init; }
+
     /// <summary>Whom to name in the journal, for a client in a Windows session (null: this process).</summary>
     public Func<uint?, string> UserName { get; init; } = _ => $"{Environment.UserDomainName}\\{Environment.UserName}";
 
@@ -154,7 +157,18 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     public ApiResponse Handle(ApiRequest request, ClientRights rights)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var changes = Changed is not null && rights != ClientRights.ReadOnly && ApiOps.IsWrite(request.Op);
+        if (changes)
+        {
+            Changed!.Note();
+        }
+
         var response = Answer(request, rights);
+        if (changes)
+        {
+            Changed!.Note();   // a long one: from its end
+        }
+
         if (response.Ok && Journal is not null
             && ChangeJournal.For(request, UserName(_session), _session is null ? "command line" : rights == ClientRights.Administrator ? "administrator" : "app", DateTime.UtcNow) is { } change)
         {

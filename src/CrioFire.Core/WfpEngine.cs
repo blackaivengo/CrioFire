@@ -751,10 +751,21 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
         policy.Set(name, enabled);
         policy.Save(policyPath);
 
+        RefreshAutoRules(policy);
+    }
+
+    /// <summary>
+    /// Makes the automatic permits in force as the policy (and this version of CrioFire) has them. False
+    /// in Learning mode, which has none.
+    /// </summary>
+    public bool RefreshAutoRules(AutoRulePolicy policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        ThrowIfDisposed();
         var filters = ListFilters();
         if (!filters.Any(f => f.Kind == FilterKind.DefaultBlock))
         {
-            return;   // Learning mode: nothing to change until the mode changes
+            return false;   // nothing to change until the mode changes
         }
 
         using var tx = BeginTransaction();
@@ -765,6 +776,7 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
 
         AddBuiltIns(policy);
         tx.Commit();
+        return true;
     }
 
     /// <summary>Which automatic permits are switched on, and which are in force right now.</summary>
@@ -773,7 +785,7 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
         ThrowIfDisposed();
         var policy = AutoRulePolicy.Load(policyPath ?? AutoRulePolicy.DefaultPath);
         var active = ListFilters().Where(f => f.Kind == FilterKind.BuiltInAllow).Select(f => f.BuiltIn).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return AutoRulePolicy.Names.Select(n => (n, policy.IsEnabled(n), active.Contains(n))).ToList();
+        return AutoRulePolicy.Names.Select(n => (n, policy.IsEnabled(n), n == AutoRulePolicy.Essential ? policy.IsEnabled(n) && active.Contains(AutoRulePolicy.WindowsServices) : active.Contains(n))).ToList();
     }
 
     /// <summary>
@@ -1587,7 +1599,25 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
         {
             var svchost = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "svchost.exe");
             using var svchostId = AppId.FromFile(svchost);
-            foreach (var layer in layers)
+            if (policy.IsEnabled(AutoRulePolicy.Essential))
+            {
+                foreach (var needed in AutoRulePolicy.EssentialServices)
+                {
+                    using var sd = SecurityDescriptor.FromSddl(ServiceSid.Sddl(ServiceSid.For(needed)));
+                    var condition = new FWPM_FILTER_CONDITION0
+                    {
+                        fieldKey = WfpIds.ConditionAleUserId,
+                        matchType = FWP_MATCH_TYPE.FWP_MATCH_EQUAL,
+                        conditionValue = new FWP_VALUE0 { type = FWP_DATA_TYPE.FWP_SECURITY_DESCRIPTOR_TYPE, value = new FWP_VALUE_UNION { byteBlob = sd.Blob } },
+                    };
+                    foreach (var layer in layers)
+                    {
+                        AddFilter(layer, $"CrioFire: allow the Windows service {needed}", FilterDescriptions.BuiltInAllow(AutoRulePolicy.WindowsServices), FwpActionType.FWP_ACTION_PERMIT, BuiltInWeight, &condition, 1);
+                    }
+                }
+            }
+
+            foreach (var layer in policy.IsEnabled(AutoRulePolicy.Essential) ? [] : layers)
             {
                 AddAppIdFilter(layer, svchostId, "CrioFire: allow Windows services", FilterDescriptions.BuiltInAllow(AutoRulePolicy.WindowsServices), FwpActionType.FWP_ACTION_PERMIT, BuiltInWeight);
             }
@@ -1607,9 +1637,12 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
         if (policy.IsEnabled(AutoRulePolicy.WindowsKernel))
         {
             using var systemId = AppId.ForKernel();
+            var near = LocalNetwork.KernelRule();
             foreach (var layer in layers)
             {
-                AddAppIdFilter(layer, systemId, "CrioFire: allow Windows kernel", FilterDescriptions.BuiltInAllow(AutoRulePolicy.WindowsKernel), FwpActionType.FWP_ACTION_PERMIT, BuiltInWeight);
+                var family = layer == FilterLayers.ConnectV6 ? System.Net.Sockets.AddressFamily.InterNetworkV6 : System.Net.Sockets.AddressFamily.InterNetwork;
+                AddNetFilter(layer, near, near.AddressList.Where(a => a.Family == family).ToList(), systemId, "CrioFire: allow Windows kernel (local network and VPNs)",
+                    FilterDescriptions.BuiltInAllow(AutoRulePolicy.WindowsKernel), FwpActionType.FWP_ACTION_PERMIT, BuiltInWeight);
             }
         }
 

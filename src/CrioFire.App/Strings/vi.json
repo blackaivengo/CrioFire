@@ -543,7 +543,6 @@
   "Remove {0} rules": "Gỡ {0} quy tắc",
   "Off": "Tắt",
   "On in Ask and Allow-list modes": "Bật trong chế độ Hỏi và Danh sách cho phép",
-  "Kernel-mode traffic such as file and printer sharing (SMB), NetBIOS and ICMP may connect out.": "Lưu lượng nhân như chia sẻ tệp và máy in (SMB), NetBIOS và ICMP được phép kết nối ra ngoài.",
   "Local network": "Mạng cục bộ",
   "Every program may reach printers, file shares, casting and other devices on your own network (private and link-local addresses), ": "Mọi chương trình có thể truy cập máy in, thư mục chia sẻ, thiết bị truyền hình ảnh và các thiết bị khác trong mạng của bạn (địa chỉ riêng tư và link-local), ",
   "on home and work networks only, never on public ones. Programs you blocked stay blocked. Off unless you turn it on.": "chỉ trên mạng ở nhà và cơ quan, không bao giờ trên mạng công cộng. Chương trình bạn đã chặn vẫn bị chặn. Tắt cho đến khi bạn bật.",
@@ -965,5 +964,9 @@
   "No other computer connected to this PC.": "Không có máy tính nào khác kết nối đến PC này.",
   "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} từ internet, {1} từ mạng cục bộ, {2} qua VPN",
   "Block a whole network after 5 of its addresses were blocked within a week": "Chặn cả mạng khi 5 địa chỉ của mạng đó bị chặn trong một tuần",
-  "While many addresses attack the same account, block each after one failed sign-in to it": "Khi nhiều địa chỉ tấn công cùng một tài khoản, chặn từng địa chỉ sau một lần đăng nhập thất bại vào tài khoản đó"
+  "While many addresses attack the same account, block each after one failed sign-in to it": "Khi nhiều địa chỉ tấn công cùng một tài khoản, chặn từng địa chỉ sau một lần đăng nhập thất bại vào tài khoản đó",
+  "The automatic rules were changed.": "Đã thay đổi các quy tắc tự động.",
+  "Only the services Windows needs": "Chỉ các dịch vụ Windows cần",
+  "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "Tên miền, giờ, Windows Update, tài khoản và VPN. Dịch vụ khác cần có quy tắc, trong đó có BITS, thứ mà chương trình có thể dùng để gửi tệp vượt qua tường lửa. Một số tính năng có thể ngừng cho đến khi bạn cho phép dịch vụ của chúng.",
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Lưu lượng nhân như chia sẻ tệp và máy in (SMB) và NetBIOS có thể kết nối với mạng cục bộ và VPN, không kết nối ra internet."
 }

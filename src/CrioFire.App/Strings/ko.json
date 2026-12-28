@@ -543,7 +543,6 @@
   "Remove {0} rules": "규칙 {0}개 제거",
   "Off": "꺼짐",
   "On in Ask and Allow-list modes": "확인 모드와 허용 목록 모드에서 켜짐",
-  "Kernel-mode traffic such as file and printer sharing (SMB), NetBIOS and ICMP may connect out.": "파일 및 프린터 공유(SMB), NetBIOS, ICMP 같은 커널 트래픽이 외부로 연결할 수 있습니다.",
   "Local network": "로컬 네트워크",
   "Every program may reach printers, file shares, casting and other devices on your own network (private and link-local addresses), ": "모든 프로그램이 내 네트워크의 프린터, 파일 공유, 캐스팅 기기 및 기타 장치(개인 주소와 링크 로컬 주소)에 연결할 수 있습니다. ",
   "on home and work networks only, never on public ones. Programs you blocked stay blocked. Off unless you turn it on.": "집과 직장 네트워크에서만 적용되며 공용 네트워크에서는 절대 적용되지 않습니다. 차단한 프로그램은 계속 차단됩니다. 켜기 전까지는 꺼져 있습니다.",
@@ -965,5 +964,9 @@
   "No other computer connected to this PC.": "이 PC에 연결한 다른 컴퓨터가 없습니다.",
   "{0} from the internet, {1} from the local network, {2} through the VPN": "인터넷 {0}, 로컬 네트워크 {1}, VPN {2}",
   "Block a whole network after 5 of its addresses were blocked within a week": "일주일 안에 주소 5개가 차단된 네트워크는 전체를 차단",
-  "While many addresses attack the same account, block each after one failed sign-in to it": "여러 주소가 같은 계정을 공격하는 동안에는 그 계정에 한 번만 로그인 실패해도 차단"
+  "While many addresses attack the same account, block each after one failed sign-in to it": "여러 주소가 같은 계정을 공격하는 동안에는 그 계정에 한 번만 로그인 실패해도 차단",
+  "The automatic rules were changed.": "자동 규칙을 변경했습니다.",
+  "Only the services Windows needs": "Windows에 필요한 서비스만",
+  "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "이름 확인, 시간, Windows 업데이트, 계정 및 VPN. 그 밖의 서비스에는 규칙이 필요하며, 프로그램이 방화벽을 우회해 파일을 보낼 수 있는 BITS도 포함됩니다. 서비스를 허용할 때까지 일부 기능이 멈출 수 있습니다.",
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "파일 및 프린터 공유(SMB), NetBIOS 같은 커널 트래픽은 로컬 네트워크와 VPN에는 연결할 수 있지만 인터넷에는 연결할 수 없습니다."
 }

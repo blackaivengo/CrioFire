@@ -123,7 +123,7 @@ public static class AllowReasons
 
     private static bool BuiltInCovers(string? builtIn, AllowedConnection c) => builtIn?.ToLowerInvariant() switch
     {
-        AutoRulePolicy.WindowsKernel => KnownApps.IsKernel(c.AppPath),
+        AutoRulePolicy.WindowsKernel => KnownApps.IsKernel(c.AppPath) && LocalNetwork.CoversKernel(c.Remote?.Address),
         AutoRulePolicy.LocalNetwork => LocalNetwork.Covers(c.Remote?.Address),
         KnownApps.CrioFireServiceRule => c.AppPath?.EndsWith(@"" + KnownApps.CrioFireService, StringComparison.OrdinalIgnoreCase) == true,
         _ => KnownApps.IsServiceHost(c.AppPath),

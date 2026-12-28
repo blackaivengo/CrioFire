@@ -122,6 +122,10 @@ only by administrators and the service; CrioFire resets their permissions when i
   stay in force while the service is not running; only alerts, history, temporary rules, domain
   rules and the checks on allowed programs wait for it.
 
+- *Rules that vanish.* When rules disappear from the filtering platform without having been changed through
+  CrioFire, the service puts them back within seconds and records it (`criofire changes`, the Windows
+  event log, a SIEM). After five times in ten minutes it stops and says so.
+
 What this cannot do: a program that already runs with administrator rights can take ownership of
 the service, act as SYSTEM, or remove CrioFire's filters from the filtering platform directly. No
 firewall that runs without its own kernel driver and Microsoft's protected-process signing can
@@ -194,6 +198,11 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   CrioFire never lets a domain block reach this PC's own addresses, its routers or its DNS servers,
   and keeps at most 256 addresses per rule; other addresses a blocked domain names are blocked for
   an hour, as asked.
+- **What Windows itself may do** in Ask and Allow-list modes: the kernel ("System") reaches the local network
+  and VPNs, not the internet, where file sharing would hand strangers a hash of your password. A VPN that
+  runs in the kernel (WireGuard's own client) asks once. Services in svchost.exe may connect; with
+  `criofire auto essential on` only those Windows needs (names, time, Windows Update, accounts, VPN), so
+  that a program cannot send files through BITS. Then allow others as they come up.
 - **Automatic rules** are listed under Rules and can be switched off (`criofire auto svchost off`);
   the choice is kept in `%ProgramData%\criofire\auto-rules.txt`. Loopback and inbound handling are
   shown there too.
@@ -311,7 +320,7 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
     also with nobody signed in. A version that fails is tried again after a day.
 
   Either way the service downloads the installer into a folder only administrators can open, and runs
-  it only if its SHA-256 is the published one, CrioSoft LLC signed it, and it is CrioFire in exactly
+  it only if its SHA-256 is the published one, CrioSoft LLC signed it (with a certificate that was not revoked), and it is CrioFire in exactly
   the announced version, newer than this one. The app closes for a moment and opens again; the rules
   stay in force meanwhile, and rules, mode and settings are kept. Copies that did not come from the
   installer (the portable zip) only get the notice. `criofire updates off` turns the check off;

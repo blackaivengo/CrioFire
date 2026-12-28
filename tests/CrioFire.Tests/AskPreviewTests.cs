@@ -40,7 +40,8 @@ public class AskPreviewTests
 
         policy.Set(AutoRulePolicy.LocalNetwork, false);
         Assert.True(AskPreview.WouldBlock(Out(@"C:\Tools\printer.exe", "192.168.1.20", 9100), [], policy));
-        Assert.False(AskPreview.WouldBlock(Out(KnownApps.Kernel, "140.82.112.3"), [], new AutoRulePolicy()));
+        Assert.False(AskPreview.WouldBlock(Out(KnownApps.Kernel, "192.168.1.20"), [], new AutoRulePolicy()));
+        Assert.True(AskPreview.WouldBlock(Out(KnownApps.Kernel, "140.82.112.3"), [], new AutoRulePolicy()));   // file sharing on the internet
     }
 
     [Fact]
