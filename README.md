@@ -220,13 +220,15 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   incoming connections from an address that keeps failing to sign in, whatever user names and
   passwords it tries. The first time for 5 minutes, then for 30 minutes, then for 24 hours, and after
   that until you unblock it (`criofire offenders steps`). Each thing it protects can be turned off and
-  has its own limit, 10 failures in 10 minutes unless you change it (`criofire offenders set rdp
-  --failures 5`). It reads:
+  has its own limit: 10 failures in 10 minutes, for mail servers 10 in 24 hours, unless you change it
+  (`criofire offenders set rdp --failures 5`). It reads:
   - the event logs of Windows (sign-ins over the network), Remote Desktop, OpenSSH, SQL Server and
     Exchange (SMTP);
   - the text logs of hMailServer (SMTP, POP3, IMAP), MailEnable (SMTP, IMAP) and SmarterMail (SMTP),
     in their usual folders or the one given in Settings or with `criofire offenders --mail-logs <folder>`. The mail
-    server's own logging of SMTP conversations must be on.
+    server's own logging of SMTP conversations must be on. Signing in where it is not allowed, and
+    trying to send mail for others without signing in, count too. After a start the service also looks
+    at what these logs hold already.
 
   Addresses of private networks are never blocked, so nobody in the office locks the office out. To
   keep your own fixed address from ever being blocked, add it as an exception first: `criofire

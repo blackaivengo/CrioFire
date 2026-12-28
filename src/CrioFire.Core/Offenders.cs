@@ -43,6 +43,7 @@ public sealed record OffenderSettings(
 {
     public const int DefaultFailures = 10;
     public const int DefaultMinutes = 10;
+    public const int DefaultMailMinutes = 1440;
     public const int MaxSteps = 10;
 
     /// <summary>5 minutes, 30 minutes, 24 hours; then until unblocked.</summary>
@@ -51,7 +52,8 @@ public sealed record OffenderSettings(
     public DefenseSetting For(Defense defense)
     {
         ArgumentNullException.ThrowIfNull(defense);
-        return Defenses?.FirstOrDefault(d => d.Id == defense.Id) ?? new DefenseSetting(defense.Id, true, Failures, Minutes);
+        // Mail servers are tried slowly: once every ten or twenty minutes, all day long.
+        return Defenses?.FirstOrDefault(d => d.Id == defense.Id) ?? new DefenseSetting(defense.Id, true, Failures, defense.Mail && Minutes == DefaultMinutes ? DefaultMailMinutes : Minutes);
     }
 
     /// <summary>The same settings with one defense set on its own.</summary>
@@ -138,6 +140,9 @@ public sealed record OffenderPage(int Total, int Offset, List<Offender> Items);
 /// <param name="Target">What it tried to sign in to: the name of a <see cref="Defense"/>.</param>
 public sealed record SignInFailure(IPAddress Address, string Target)
 {
+    /// <summary>When it happened, where the log says so.</summary>
+    public DateTime? AtUtc { get; init; }
+
     /// <summary>The event logs that record failed sign-ins with the other computer's address: name and query.</summary>
     public static IReadOnlyList<(string Log, string Query)> Logs { get; } =
     [
@@ -208,7 +213,8 @@ public sealed class OffenderTracker
     }
 
     /// <summary>Counts one failure; returns how many there were when the address has now failed too often. Each defense counts for itself.</summary>
-    public int? Observe(string subject, string target, DefenseSetting setting, DateTime nowUtc)
+    /// <param name="atUtc">When it happened, if not now.</param>
+    public int? Observe(string subject, string target, DefenseSetting setting, DateTime nowUtc, DateTime? atUtc = null)
     {
         ArgumentNullException.ThrowIfNull(setting);
         var key = subject + "|" + target;
@@ -220,7 +226,7 @@ public sealed class OffenderTracker
                 Forget(since);
                 if (_failures.Count >= MaxTracked)
                 {
-                    _failures.Remove(_failures.MinBy(f => f.Value[^1]).Key);
+                    _failures.Remove(_failures.MinBy(f => f.Value.Count == 0 ? DateTime.MinValue : f.Value[^1]).Key);
                 }
             }
 
@@ -228,9 +234,21 @@ public sealed class OffenderTracker
         }
 
         times.RemoveAll(t => t <= since || t > nowUtc);
-        times.Add(nowUtc);
+        if (atUtc is not { } at || at > nowUtc)
+        {
+            times.Add(nowUtc);
+        }
+        else if (at > since)
+        {
+            times.Add(at);
+        }
         if (times.Count < setting.Failures)
         {
+            if (times.Count == 0)
+            {
+                _failures.Remove(key);
+            }
+
             return null;
         }
 
@@ -265,6 +283,7 @@ public sealed class OffenderStore(string folder)
     private readonly Lock _gate = new();
     private readonly System.Collections.Concurrent.ConcurrentQueue<(string Address, bool Threat)> _seen = new();
     private Dictionary<string, Offender>? _list;
+    private Dictionary<string, DateTime>? _forgiven;
     private bool _unsaved;
     private DateTime _writtenUtc;
 
@@ -278,6 +297,8 @@ public sealed class OffenderStore(string folder)
 
     /// <summary>There once the history was looked through: see <see cref="AddFromHistory"/>.</summary>
     private string HistoryPath => Path.Combine(folder, "history.txt");
+
+    private string ForgivenPath => Path.Combine(folder, "forgiven.json");
 
     private string MailPath => Path.Combine(folder, "mail.json");
 
@@ -342,20 +363,42 @@ public sealed class OffenderStore(string folder)
         {
             var list = List();
             List<Offender> gone = [.. list.Values.Where(o => AddressRange.TryParse(o.Address, out var r) && ranges.Any(x => BlocklistParser.Overlap(x, r!)))];
+            var now = DateTime.UtcNow;
+            var forgiven = Forgiven();
             foreach (var offender in gone)
             {
                 list.Remove(offender.Address);
+                forgiven[offender.Address] = now;
             }
 
             if (gone.Count > 0)
             {
+                foreach (var old in forgiven.Where(f => now - f.Value > TimeSpan.FromDays(2)).Select(f => f.Key).ToList())
+                {
+                    forgiven.Remove(old);   // no failure that old is counted any more
+                }
+
                 Version++;
                 Write();
+                JsonFile.Write(ForgivenPath, JsonSerializer.Serialize(forgiven, OffenderJson.Default.DictionaryStringDateTime));
             }
 
             return gone;
         }
     }
+
+    /// <summary>Failures of an address up to this time are dealt with: they led to its last block, or it was unblocked since.</summary>
+    internal DateTime SettledUtc(string address)
+    {
+        lock (_gate)
+        {
+            var blocked = List().GetValueOrDefault(address)?.SinceUtc ?? DateTime.MinValue;
+            var forgiven = Forgiven().GetValueOrDefault(address);
+            return blocked > forgiven ? blocked : forgiven;
+        }
+    }
+
+    private Dictionary<string, DateTime> Forgiven() => _forgiven ??= JsonFile.Read(ForgivenPath, OffenderJson.Default.DictionaryStringDateTime) ?? [];
 
     /// <summary>Blocks addresses until someone unblocks them; those on the list already keep their history. Returns how many.</summary>
     public int Block(string? addresses, DateTime nowUtc)
@@ -579,7 +622,8 @@ public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<Addre
             {
                 if (Defense.All.FirstOrDefault(d => d.Name == failure.Target) is { } defense && settings.For(defense) is { On: true } setting
                     && OffenderTracker.Subject(failure.Address) is { } subject
-                    && _tracker.Observe(subject.Text, failure.Target, setting, nowUtc) is { } count && !Allowed(subject.Text))
+                    && !(failure.AtUtc is { } at && at <= store.SettledUtc(subject.Text))   // read again after a restart: led to a block already, or was forgiven
+                    && _tracker.Observe(subject.Text, failure.Target, setting, nowUtc, failure.AtUtc) is { } count && !Allowed(subject.Text))
                 {
                     var known = store.Find(subject.Text);
                     if (known?.BlockedAt(nowUtc) == true)
@@ -595,7 +639,7 @@ public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<Addre
                 }
             }
 
-            _tracker.Forget(nowUtc - TimeSpan.FromMinutes(Math.Max(settings.Minutes, settings.Defenses?.Max(d => (int?)d.Minutes) ?? 0)));
+            _tracker.Forget(nowUtc - TimeSpan.FromMinutes(Math.Max(settings.Minutes, OffenderSettings.DefaultMailMinutes)));
         }
 
         // Which addresses are blocked now changes with the list, the settings, the exceptions, and when a time is up.
@@ -626,4 +670,5 @@ public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<Addre
 [JsonSerializable(typeof(OffenderSettings))]
 [JsonSerializable(typeof(List<Offender>))]
 [JsonSerializable(typeof(List<string>))]
+[JsonSerializable(typeof(Dictionary<string, DateTime>))]
 internal sealed partial class OffenderJson : JsonSerializerContext;

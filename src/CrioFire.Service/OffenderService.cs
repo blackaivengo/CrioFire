@@ -55,7 +55,14 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
                         failures.Add(failure);
                     }
 
-                    failures.AddRange(_mail.Values.SelectMany(m => m.Read(DateTime.UtcNow)).Select(MailLogs.Parse).OfType<SignInFailure>());
+                    foreach (var log in _mail.Values)
+                    {
+                        // The first time what the log holds from before, by its own times; then what is new, which is now.
+                        var before = !log.Started;
+                        failures.AddRange(log.Read(DateTime.UtcNow).Select(MailLogs.Parse).OfType<SignInFailure>()
+                            .Where(f => !before || f.AtUtc is not null).Select(f => before ? f : f with { AtUtc = null }));
+                    }
+
                     if (engine.IsInstalled())
                     {
                         if (!lookedBack)
@@ -150,7 +157,7 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
 
         foreach (var log in found.Where(f => !_mail.ContainsKey(f)))
         {
-            _mail[log] = new LogTail(log.Folder, log.Files);
+            _mail[log] = new LogTail(log.Folder, log.Files, readBack: true);
             LogWatching(logger, log.Folder);
         }
 

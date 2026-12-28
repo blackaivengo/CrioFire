@@ -308,7 +308,7 @@ public static class BlocklistParser
         return new AddressRange(a, b, low == high ? a.ToString() : $"{a}-{b}");
     }
 
-    internal static bool Overlap(AddressRange a, AddressRange b) =>
+    public static bool Overlap(AddressRange a, AddressRange b) =>
         a.Family == b.Family && Number(a.Low) <= Number(b.High) && Number(b.Low) <= Number(a.High);
 
     private static AddressRange[] Ranges(params string[] texts) => [.. texts.Select(t => AddressRange.TryParse(t, out var r) ? r! : throw new ArgumentException(t))];

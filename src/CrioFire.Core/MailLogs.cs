@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -5,7 +6,8 @@ using System.Text.RegularExpressions;
 namespace CrioFire.Core;
 
 /// <summary>
-/// Failed sign-ins in the text logs of mail servers (SMTP, and POP3 and IMAP where they log it).
+/// Failed sign-ins in the text logs of mail servers (SMTP, and POP3 and IMAP where they log it), and
+/// attempts to send mail through the server without signing in.
 /// In each format the client's address stands in front of everything the client can write itself,
 /// so nobody can have another address blocked by what they send. Exchange writes to the event log
 /// instead, see <see cref="SignInFailure"/>.
@@ -43,7 +45,7 @@ public static partial class MailLogs
         {
             if (format.Match(line) is { Success: true } m)
             {
-                return IPAddress.TryParse(m.Groups[1].Value, out var ip) ? new SignInFailure(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip, server) : null;
+                return IPAddress.TryParse(m.Groups[1].Value, out var ip) ? new SignInFailure(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip, server) { AtUtc = Time(line) } : null;
             }
         }
 
@@ -51,7 +53,7 @@ public static partial class MailLogs
     }
 
     // "SMTPD"	4120	37	"2026-12-27 12:00:00.123"	"203.0.113.5"	"SENT: 535 Authentication failed. Restarting authentication process."
-    [GeneratedRegex("""^"(?:SMTPD|POP3D|IMAPD)"\t\d+\t\d+\t"[^"]*"\t"([0-9A-Fa-f.:]+)"\t"SENT: (?:535 |-ERR Invalid user name or password|\S+ NO Invalid user name or password)""", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    [GeneratedRegex("""^"(?:SMTPD|POP3D|IMAPD)"\t\d+\t\d+\t"[^"]*"\t"([0-9A-Fa-f.:]+)"\t"SENT: (?:535 |530 |-ERR Invalid user name or password|\S+ NO Invalid user name or password)""", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex HMailServer();
 
     // [2026.12.27] 12:00:00.123 [203.0.113.5][19826035] rsp: 535 Authentication failed
@@ -59,11 +61,25 @@ public static partial class MailLogs
     private static partial Regex SmarterMail();
 
     // 12/27/26 12:00:00	SMTP-IN	6468E567.MAI	2816	203.0.113.5	AUTH	c2VjcmV0	535 Invalid Username or Password	34	14	user@example.com
-    [GeneratedRegex(@"^[0-9/]+ [0-9:]+\tSMTP-IN\t[^\t]*\t\d+\t([0-9A-Fa-f.:]+)\tAUTH\t[^\t]*\t535 ", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    // With signing in allowed only after STARTTLS, a bot that tries without is told "500 Syntax error, command unrecognized."
+    // Mail for others, or in the name of a domain of this server, without signing in: 503, 550 or 551.
+    [GeneratedRegex(@"^[0-9/]+ [0-9:]+\tSMTP-IN\t[^\t]*\t\d+\t([0-9A-Fa-f.:]+)\t(?:AUTH\t[^\t]*\t5\d\d |(?:MAIL|RCPT)\t[^\t]*\t5\d\d This mail server requires authentication)", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex MailEnableSmtp();
 
     [GeneratedRegex(@"^[0-9/]+ [0-9:]+\tIMAP-IN\t[^\t]*\t(?:\d+\t)?([0-9A-Fa-f.:]+)\tLOGIN\t.*NO\s+LOGIN\s+Failed", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
     private static partial Regex MailEnableImap();
+
+    /// <summary>The time a line starts with, in this PC's time zone; null when it has no date.</summary>
+    private static DateTime? Time(string line)
+    {
+        var (text, format) = line switch
+        {
+            ['"', ..] => (line.Split('"') is { Length: > 3 } parts ? parts[3] : string.Empty, "yyyy-MM-dd HH:mm:ss.fff"),
+            ['[', ..] when line.Length > 24 => (line[1..11] + line[12..21], "yyyy.MM.dd HH:mm:ss"),
+            _ => (line.Split('\t')[0], "MM/dd/yy HH:mm:ss"),
+        };
+        return DateTime.TryParseExact(text, format, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal | DateTimeStyles.AdjustToUniversal, out var time) ? time : null;
+    }
 
     private static string? InstallFolder(string key, string value, string below)
     {
@@ -94,10 +110,11 @@ public static partial class MailLogs
 }
 
 /// <summary>
-/// Follows the newest files of a log folder: what is written after the first look, line by line,
+/// Follows the newest files of a log folder: what is written after the first look, or what is there too, line by line,
 /// also when the server starts another file (most do at midnight).
 /// </summary>
-public sealed class LogTail(string folder, string files)
+/// <param name="readBack">The first call returns what the files hold already (the last megabytes of it).</param>
+public sealed class LogTail(string folder, string files, bool readBack = false)
 {
     private const int MaxPerRound = 4 << 20;
     private const int MaxLine = 16 << 10;
@@ -107,7 +124,10 @@ public sealed class LogTail(string folder, string files)
     private bool _started;
     private DateTime _listedUtc;
 
-    /// <summary>The lines written since the last call. The first call returns none.</summary>
+    /// <summary>The folder was looked at before.</summary>
+    public bool Started => _started;
+
+    /// <summary>The lines written since the last call. The first call returns none, or with readBack what is there.</summary>
     public IReadOnlyList<string> Read(DateTime nowUtc)
     {
         var lines = new List<string>();
@@ -125,7 +145,7 @@ public sealed class LogTail(string folder, string files)
                 foreach (var file in newest)
                 {
                     // What was there before we looked is history; a file that appears later is all new.
-                    _open.TryAdd(file, (_started ? 0 : -1, string.Empty));
+                    _open.TryAdd(file, (_started || readBack ? 0 : -1, string.Empty));
                 }
 
                 _started = true;

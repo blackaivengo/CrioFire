@@ -37,6 +37,9 @@ protected, the limits and the latest addresses; the app shows all of them under 
   unblock it. Other times: `criofire offenders steps 10,60,1440`.
 - Each defense has its own limit: `criofire offenders set rdp --failures 5 --minutes 15`. Turn off
   what you don't use: `criofire offenders set sql off`.
+- Bots that attack mail servers are patient: one try every ten or twenty minutes, all day. Count over a
+  day to catch them: `criofire offenders set mailenable --failures 5 --minutes 1440`. Lower numbers
+  catch more, and also a phone that keeps trying an old password.
 - `criofire offenders unblock <address>` lets an address in; `never` also keeps it from being blocked
   again; `block` blocks one by hand.
 

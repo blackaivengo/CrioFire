@@ -61,12 +61,18 @@ public sealed class OffenderTests : IDisposable
     [InlineData("[2026.01.21] 00:06:28.942 [203.0.113.5][19826035] rsp: 535 Authentication failed")]
     [InlineData("08:34:54 [203.0.113.5][34836979] rsp: 535 Authentication failed")]
     [InlineData("09/01/20 00:00:19\tSMTP-IN\t6468E5679CDC4F53AFB8064FA9FA29E6.MAI\t2816\t203.0.113.5\tAUTH\tdmNjMjAxOQ==\t535 Invalid Username or Password\t34\t14\tuser.name@domain.com")]
+    [InlineData("12/27/26 00:10:34\tSMTP-IN\t6A60354715EE4010B3BBCA1C14137273.MAI\t1668\t203.0.113.5\tAUTH\tAUTH LOGIN\t500 Syntax error, command unrecognized.\t41\t12\t\t")]
+    [InlineData("12/27/26 09:54:12\tSMTP-IN\t6A60.MAI\t1668\t203.0.113.5\tMAIL\tMAIL FROM:<info@example.com>\t551 This mail server requires authentication before sending mail from a locally hosted domain. Please reconfigure your mail client to authenticate before sending mail.\t165\t30\t\t")]
+    [InlineData("12/27/26 05:21:13\tSMTP-IN\t6A60.MAI\t1668\t203.0.113.5\tRCPT\tRCPT TO:<x@example.net>\t503 This mail server requires authentication when attempting to send to a non-local e-mail address.\t241\t30\t\t")]
     public void FailedSignInsAreFoundInMailServersLogs(string line) => Assert.Equal("203.0.113.5", MailLogs.Parse(line)?.Address.ToString());
 
     [Theory]
     [InlineData("\"SMTPD\"\t4120\t37\t\"2026-12-27 12:00:00.123\"\t\"203.0.113.5\"\t\"SENT: 235 authenticated.\"")]
     [InlineData("[2026.01.21] 00:06:28.942 [203.0.113.5][19826035] rsp: 250 OK")]
     [InlineData("10/21/20 00:00:52\tSMTP-IN\tABDE.MAI\t1748\t203.0.113.5\tQUIT\tQUIT\t221 Service closing TLS SSL")]
+    [InlineData("12/27/26 12:21:16\tSMTP-IN\tABDE.MAI\t1748\t203.0.113.5\tRCPT\tRCPT TO:<x@example.com>\t554 The IP address of the sender (203.0.113.5) was found in a DNS blacklist database and was therefore refused.\t1\t1")]
+    [InlineData("12/27/26 12:21:16\tSMTP-IN\tABDE.MAI\t1748\t203.0.113.5\tAUTH\tAUTH LOGIN\t334 VXNlcm5hbWU6\t18\t12")]
+    [InlineData("12/27/26 12:21:16\tSMTP-IN\tABDE.MAI\t1748\t203.0.113.5\tUNKN\tGET / HTTP/1.1\t503 Bad sequence of commands\t30\t18")]
     [InlineData("")]
     public void OtherLinesAreNot(string line) => Assert.Null(MailLogs.Parse(line));
 
@@ -164,6 +170,28 @@ public sealed class OffenderTests : IDisposable
         keeper.Tick([], now.AddYears(5));
         Assert.Equal((0, 0), applied[^1]);
         Assert.Equal(1, Assert.Single(keeper.Tick(Attack("203.0.113.5"), now.AddYears(5))).Times);   // forgiven: starts over
+    }
+
+    [Fact]
+    public void SlowAttacksCountAndTheLogIsReadBackAtAStart()
+    {
+        string Line(DateTime utc, string address) => $"{utc.ToLocalTime().ToString("MM/dd/yy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)}\tSMTP-IN\tX.MAI\t1668\t{address}\tAUTH\tAUTH LOGIN\t500 Syntax error, command unrecognized.\t41\t12\t\t";
+        var log = Path.Combine(_dir, "SMTP-Activity-261227.log");
+        File.WriteAllLines(log, [.. Enumerable.Range(1, 12).Select(i => Line(Now.AddMinutes(-12 * i), "203.0.113.5")).Reverse(), .. Enumerable.Range(0, 12).Select(i => Line(Now.AddDays(-2).AddMinutes(i), "203.0.113.6"))]);
+        SignInFailure[] Read() => [.. new LogTail(_dir, "SMTP-Activity-*.log", readBack: true).Read(Now).Select(MailLogs.Parse).OfType<SignInFailure>()];
+        Assert.Equal(Now.AddMinutes(-144), Read()[0].AtUtc);
+
+        var (store, keeper, _, _) = Start(new OffenderSettings(true));   // 10 a day for mail servers, unless set
+        Assert.Equal("203.0.113.5", Assert.Single(keeper.Tick(Read(), Now)).Address);   // not .6: two days ago
+        var (_, restarted, _, _) = Start();
+        Assert.Empty(restarted.Tick(Read(), Now.AddMinutes(6)));                        // the same lines again: dealt with
+        Assert.False(store.Find("203.0.113.5")!.BlockedAt(Now.AddMinutes(6)));
+
+        store.Unblock("203.0.113.5");
+        var (_, again, _, _) = Start();
+        Assert.Empty(again.Tick(Read().Where(f => f.Address.ToString() == "203.0.113.5").Select(f => f with { AtUtc = DateTime.UtcNow.AddMinutes(-1) }), DateTime.UtcNow));   // forgiven
+        Assert.Equal((10, 1440), (new OffenderSettings().For(Defense.All[6]).Failures, new OffenderSettings().For(Defense.All[6]).Minutes));
+        Assert.Equal(10, new OffenderSettings().For(Defense.All[1]).Minutes);
     }
 
     [Fact]
