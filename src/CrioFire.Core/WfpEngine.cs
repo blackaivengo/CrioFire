@@ -591,6 +591,8 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
                 DeleteFilter(filter.FilterId, ignoreMissing: true);
             }
 
+            ReplaceBootFilters(1, []);   // before the sublayer they are in
+            ReplaceBootFilters(2, []);
             var subLayerKey = WfpIds.SubLayerKey;
             var result = Fwpuclnt.FwpmSubLayerDeleteByKey0(_handle, &subLayerKey);
             if (result != FwpErrors.FWP_E_SUBLAYER_NOT_FOUND)
@@ -965,12 +967,79 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
 
         foreach (var block in blocks)
         {
+            Add(block);
+        }
+
+        ReplaceBootFilters(1, [.. blocks.Select(b => (Action)(() => Add(b)))]);
+        tx.Commit();
+
+        void Add(IncomingBlock block)
+        {
             var rule = new NetRule(RuleAction.Block, TrafficDirection.Inbound, block.Udp ? NetProtocol.Udp : NetProtocol.Tcp, string.Empty, string.Empty, null);
             var layer = block.Family == System.Net.Sockets.AddressFamily.InterNetworkV6 ? FilterLayers.RecvAcceptV6 : FilterLayers.RecvAcceptV4;
             AddNetFilter(layer, rule, [.. block.From ?? []], null, "CrioFire: closed for incoming connections", FilterDescriptions.Incoming, FwpActionType.FWP_ACTION_BLOCK, exactly: IncomingWeight, exactPorts: block.Ports);
         }
+    }
 
-        tx.Commit();
+    /// <summary>The most startup filters of one kind.</summary>
+    private const int MostBootFilters = 64;
+
+    /// <summary>Startup filters of one kind: 1 closed ports, 2 panic. Windows leaves them out when it lists filters, so they have keys of their own.</summary>
+    private static Guid BootKey(int kind, int number) => new(0x6b0c9a11, 0x5f27, 0x4c0e, 0x9d, 0x41, 0x2e, 0x7a, 0x13, 0xc5, (byte)kind, (byte)number);
+
+    /// <summary>Set while filters for the time before Windows' filtering service runs are added.</summary>
+    private Guid? _boot;
+
+    /// <summary>
+    /// Between the start of the network driver and that of Windows' filtering service, rules are not in
+    /// force yet; filters marked for that time are. Windows changes over from one to the other without a gap.
+    /// </summary>
+    private void ReplaceBootFilters(int kind, IReadOnlyList<Action> add)
+    {
+        for (var i = 0; i < MostBootFilters; i++)
+        {
+            var key = BootKey(kind, i);
+            var result = Fwpuclnt.FwpmFilterDeleteByKey0(_handle, &key);
+            if (result != FwpErrors.FWP_E_FILTER_NOT_FOUND)
+            {
+                Check("FwpmFilterDeleteByKey0", result);
+            }
+        }
+
+        try
+        {
+            for (var i = 0; i < Math.Min(add.Count, MostBootFilters); i++)
+            {
+                _boot = BootKey(kind, i);
+                add[i]();
+            }
+        }
+        finally
+        {
+            _boot = null;
+        }
+    }
+
+    /// <summary>How many startup filters there are; for tests and diagnostics.</summary>
+    public int CountBootFilters()
+    {
+        ThrowIfDisposed();
+        var count = 0;
+        foreach (var kind in new[] { 1, 2 })
+        {
+            for (var i = 0; i < MostBootFilters; i++)
+            {
+                var key = BootKey(kind, i);
+                FWPM_FILTER0* filter = null;
+                if (Fwpuclnt.FwpmFilterGetByKey0(_handle, &key, &filter) == FwpErrors.ERROR_SUCCESS && filter != null)
+                {
+                    count++;
+                    Fwpuclnt.FwpmFreeMemory0((void**)&filter);
+                }
+            }
+        }
+
+        return count;
     }
 
     private void ReplaceAddressBlocks(FilterKind kind, List<(string Name, string Description, bool InboundOnly, IReadOnlyList<AddressRange> Ranges)> blocks)
@@ -1124,8 +1193,17 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
             }
         }
 
+        ReplaceBootFilters(2, state != PanicState.BlockAll ? [] : [.. FilterLayers.All.Select(layer => (Action)(() => AddPanicBlock(layer)))]);
         tx.Commit();
         return added;
+    }
+
+    private void AddPanicBlock(FilterLayer layer)
+    {
+        var weight = PanicWeight;
+        var notLocal = NotLocal();
+        AddFilter(layer, "CrioFire panic: block all network traffic", FilterDescriptions.Panic(PanicState.BlockAll), FwpActionType.FWP_ACTION_BLOCK,
+            new FWP_VALUE0 { type = FWP_DATA_TYPE.FWP_UINT64, value = new FWP_VALUE_UNION { uint64 = &weight } }, &notLocal, 1);
     }
 
     /// <summary>
@@ -1187,6 +1265,8 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
             DeleteFilter(filter.FilterId, ignoreMissing: true);
         }
 
+        ReplaceBootFilters(1, []);
+        ReplaceBootFilters(2, []);
         tx.Commit();
         return filters.Count;
     }
@@ -1575,7 +1655,8 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
             var filter = new FWPM_FILTER0
             {
                 displayData = new FWPM_DISPLAY_DATA0 { name = pName, description = pDesc },
-                flags = FwpmFlags.FWPM_FILTER_FLAG_PERSISTENT
+                filterKey = _boot ?? Guid.Empty,
+                flags = (_boot is null ? FwpmFlags.FWPM_FILTER_FLAG_PERSISTENT : FwpmFlags.FWPM_FILTER_FLAG_BOOTTIME)
                     | (_managed && action == FwpActionType.FWP_ACTION_PERMIT ? FwpmFlags.FWPM_FILTER_FLAG_CLEAR_ACTION_RIGHT : 0),
                 providerKey = &providerKey,
                 layerKey = layer.Key,

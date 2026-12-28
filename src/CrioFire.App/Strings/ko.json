@@ -968,5 +968,7 @@
   "The automatic rules were changed.": "자동 규칙을 변경했습니다.",
   "Only the services Windows needs": "Windows에 필요한 서비스만",
   "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "이름 확인, 시간, Windows 업데이트, 계정 및 VPN. 그 밖의 서비스에는 규칙이 필요하며, 프로그램이 방화벽을 우회해 파일을 보낼 수 있는 BITS도 포함됩니다. 서비스를 허용할 때까지 일부 기능이 멈출 수 있습니다.",
-  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "파일 및 프린터 공유(SMB), NetBIOS 같은 커널 트래픽은 로컬 네트워크와 VPN에는 연결할 수 있지만 인터넷에는 연결할 수 없습니다."
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "파일 및 프린터 공유(SMB), NetBIOS 같은 커널 트래픽은 로컬 네트워크와 VPN에는 연결할 수 있지만 인터넷에는 연결할 수 없습니다.",
+  "Careful: it runs scripts and commands for any program, and all of them can connect through it now. Allowing it for an hour is safer.": "주의: 모든 프로그램의 스크립트와 명령을 실행하므로 이제 모두 이 프로그램을 통해 연결할 수 있습니다. 한 시간만 허용하는 것이 더 안전합니다.",
+  "Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.": "경고: Windows 방화벽이 꺼져 있습니다. 여기서 차단되지 않은 누구나 열린 모든 포트에 접근할 수 있습니다."
 }

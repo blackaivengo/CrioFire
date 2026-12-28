@@ -507,6 +507,11 @@ static int Run(Backend api, Command command)
             }
 
             Console.WriteLine($"Local network: private addresses{string.Concat(info.Networks.Select(n => ", " + n))}. VPN: {(info.HasVpn ? "found" : "none found")}.");
+            if (s.Scope != IncomingSettings.Everyone && info.FirewallOff is { Count: > 0 } off)
+            {
+                Console.WriteLine($"WARNING: Windows Firewall is off on {string.Join(", ", off)} networks. Whoever is not kept out here reaches every open port.");
+            }
+
             if (info.TrialUntilUtc is { } until)
             {
                 Console.WriteLine($"This is tried out until {until.ToLocalTime():T}. Check that you can still connect (open a second Remote Desktop connection), then: criofire incoming keep");

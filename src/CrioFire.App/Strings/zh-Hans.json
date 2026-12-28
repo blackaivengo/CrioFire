@@ -968,5 +968,7 @@
   "The automatic rules were changed.": "自动规则已更改。",
   "Only the services Windows needs": "仅 Windows 需要的服务",
   "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "域名解析、时间、Windows 更新、帐户和 VPN。其他服务需要规则，其中包括 BITS，程序可利用它绕过防火墙发送文件。在您允许相应服务之前，某些功能可能会停止。",
-  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "文件和打印机共享 (SMB)、NetBIOS 等内核流量可以连接本地网络和 VPN，但不能连接互联网。"
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "文件和打印机共享 (SMB)、NetBIOS 等内核流量可以连接本地网络和 VPN，但不能连接互联网。",
+  "Careful: it runs scripts and commands for any program, and all of them can connect through it now. Allowing it for an hour is safer.": "注意：它会为任何程序运行脚本和命令，现在它们都可以通过它连接。只允许一小时更安全。",
+  "Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.": "警告：Windows 防火墙已关闭。未在此处被阻挡的人可以访问所有开放端口。"
 }

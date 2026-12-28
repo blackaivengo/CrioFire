@@ -144,6 +144,14 @@ public sealed class ProgramIdentityStore(string path)
 
     public string FilePath { get; } = path;
 
+    public IReadOnlyList<ProgramIdentity> Known()
+    {
+        lock (Gate)
+        {
+            return Load().Known;
+        }
+    }
+
     public ProgramIdentity? Known(string app)
     {
         lock (Gate)
@@ -287,6 +295,21 @@ public sealed class IdentityGuard(ProgramIdentityStore store, ISignatureReader s
 
         Store.Record(identity);
         return identity;
+    }
+
+    /// <summary>Whether a recorded program's file was written to since: a look at the folder entry only, so it can be asked often.</summary>
+    public bool AnyTouched()
+    {
+        foreach (var known in Store.Known())
+        {
+            var file = new FileInfo(known.App);
+            if (file.Exists && !known.LooksUnchanged(file) && Store.Changed(known.App) is null)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

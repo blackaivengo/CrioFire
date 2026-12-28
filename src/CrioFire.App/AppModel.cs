@@ -419,6 +419,9 @@ internal sealed class AppModel
         return result;
     }
 
+    /// <summary>Said whenever one of <see cref="ScriptTools"/> is allowed.</summary>
+    private static string ScriptToolNote => L.T("Careful: it runs scripts and commands for any program, and all of them can connect through it now. Allowing it for an hour is safer.");
+
     public bool SetRule(string app, string action, int? expiresMinutes = null)
     {
         var ok = Call(new ApiRequest { Op = ApiOps.SetRule, App = app, Action = action, ExpiresMinutes = expiresMinutes }) is not null;
@@ -427,7 +430,7 @@ internal sealed class AppModel
             Resolve(app);
             var name = KnownApps.DisplayName(app);
             Message?.Invoke(this, action == "allow"
-                ? (expiresMinutes is int m ? L.T($"Allowed {name} for {m} minutes.") : $"Allowed {name}.")
+                ? (expiresMinutes is int m ? L.T($"Allowed {name} for {m} minutes.") : $"Allowed {name}.") + (ScriptTools.Is(app) ? " " + ScriptToolNote : string.Empty)
                 : $"Blocked {name}.");
             NotifyChanged();
         }
@@ -1325,6 +1328,11 @@ internal sealed class AppModel
             if (Call(new ApiRequest { Op = ApiOps.SetRule, App = app, Action = action, Direction = Both(directions), ExpiresMinutes = action == "allow" ? minutes : null }) is not null)
             {
                 done++;
+                if (action == "allow" && ScriptTools.Is(app) && !notes.Contains(ScriptToolNote))
+                {
+                    notes.Add(ScriptToolNote);
+                }
+
                 if (action == "allow")
                 {
                     Resolve(app);
@@ -1380,7 +1388,7 @@ internal sealed class AppModel
             {
                 try
                 {
-                    if (process.MainModule?.FileName is { Length: > 0 } path)
+                    if (process.MainModule?.FileName is { Length: > 0 } path && !ScriptTools.Is(path))
                     {
                         paths.Add(path);
                     }

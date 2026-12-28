@@ -968,5 +968,7 @@
   "The automatic rules were changed.": "Otomatik kurallar değiştirildi.",
   "Only the services Windows needs": "Yalnızca Windows'un ihtiyaç duyduğu hizmetler",
   "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "Adlar, saat, Windows Update, hesaplar ve VPN. Diğerlerine kural gerekir; bunlara programların güvenlik duvarını atlayarak dosya gönderebildiği BITS de dahildir. Bazı özellikler, hizmetlerine izin verene kadar durabilir.",
-  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Dosya ve yazıcı paylaşımı (SMB) ve NetBIOS gibi çekirdek trafiği yerel ağa ve VPN'lere bağlanabilir, internete bağlanamaz."
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Dosya ve yazıcı paylaşımı (SMB) ve NetBIOS gibi çekirdek trafiği yerel ağa ve VPN'lere bağlanabilir, internete bağlanamaz.",
+  "Careful: it runs scripts and commands for any program, and all of them can connect through it now. Allowing it for an hour is safer.": "Dikkat: Her program için komut dosyaları ve komutlar çalıştırır; artık hepsi onun üzerinden bağlanabilir. Bir saatliğine izin vermek daha güvenlidir.",
+  "Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.": "Uyarı: Windows Güvenlik Duvarı kapalı. Burada engellenmeyen herkes tüm açık bağlantı noktalarına ulaşır."
 }

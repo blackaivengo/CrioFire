@@ -968,5 +968,7 @@
   "The automatic rules were changed.": "Aturan otomatis telah diubah.",
   "Only the services Windows needs": "Hanya layanan yang dibutuhkan Windows",
   "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "Nama, waktu, Windows Update, akun, dan VPN. Yang lain memerlukan aturan, termasuk BITS, yang dapat dipakai program untuk mengirim file melewati firewall. Beberapa fitur mungkin berhenti sampai Anda mengizinkan layanannya.",
-  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Lalu lintas kernel seperti berbagi file dan printer (SMB) dan NetBIOS dapat terhubung ke jaringan lokal dan VPN, tidak ke internet."
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Lalu lintas kernel seperti berbagi file dan printer (SMB) dan NetBIOS dapat terhubung ke jaringan lokal dan VPN, tidak ke internet.",
+  "Careful: it runs scripts and commands for any program, and all of them can connect through it now. Allowing it for an hour is safer.": "Hati-hati: program ini menjalankan skrip dan perintah untuk program apa pun, dan kini semuanya dapat terhubung melaluinya. Lebih aman mengizinkannya selama satu jam.",
+  "Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.": "Peringatan: Windows Firewall mati. Siapa pun yang tidak dicegah di sini dapat menjangkau semua port terbuka."
 }

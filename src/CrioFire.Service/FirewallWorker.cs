@@ -18,6 +18,9 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
     /// <summary>How often allowed programs are checked against the files the user allowed.</summary>
     private static readonly TimeSpan IdentityInterval = TimeSpan.FromSeconds(30);
 
+    /// <summary>How often blocked programs are read, to recognize copies of them.</summary>
+    private static readonly TimeSpan CopiesInterval = TimeSpan.FromSeconds(30);
+
     /// <summary>How often Store app rules are checked for app updates (a new version folder).</summary>
     private static readonly TimeSpan PackageInterval = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan LogSettingsInterval = TimeSpan.FromMinutes(1);
@@ -115,6 +118,8 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
             var nextBackup = DateTime.UtcNow + TimeSpan.FromMinutes(1);
             string? lastBackup = null;
             var watch = new RuleWatch();
+            var copies = new BlockedCopies(BlockedCopies.DefaultPath);
+            var nextCopies = DateTime.UtcNow;
             var journal = new ChangeJournal(ChangeJournal.DefaultPath);
             var links = new ServerLinkStore(ServerLinkStore.DefaultPath);
             var nextCheckin = DateTime.UtcNow + TimeSpan.FromSeconds(10);
@@ -257,6 +262,24 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                                 }
                             }
 
+                            if (now >= nextCopies)
+                            {
+                                nextCopies = now + CopiesInterval;
+                                copies.Follow([.. filters.Where(f => f is { Kind: FilterKind.AppRule, Rule.Action: RuleAction.Block }).Select(f => f.Rule!.AppPath).Distinct(StringComparer.OrdinalIgnoreCase)]);
+                            }
+
+                            foreach (var app in allowed.Where(a => a is { AppPath: not null, IsLoopback: false, Rule: not { Kind: FilterKind.AppRule } }).Select(a => a.AppPath!).Distinct(StringComparer.OrdinalIgnoreCase))
+                            {
+                                if (copies.OriginalOf(app) is { } original)
+                                {
+                                    var direction = filters.Where(f => f is { Kind: FilterKind.AppRule, Rule.Action: RuleAction.Block } && string.Equals(f.Rule!.AppPath, original, StringComparison.OrdinalIgnoreCase))
+                                        .Aggregate((TrafficDirection)0, (d, f) => d | f.Rule!.Direction);
+                                    engine.SetAppRule(app, RuleAction.Block, direction == 0 ? TrafficDirection.Outbound : direction);
+                                    LogCopyBlocked(logger, app, original);
+                                    journal.Add(new ChangeEntry(now, "CrioFire", "service", "blockCopy", $"Blocked {app}: it is a copy of {original}, which you blocked. If you remove this rule, it stays allowed."));
+                                }
+                            }
+
                             if (allowed.Count > 0)
                             {
                                 allowedLog.AppendSummaries(AllowedSummary.Aggregate(NameServices(allowed, filters)));
@@ -312,7 +335,7 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                     }
 
                     // A program put in place of an allowed one, or a tampered copy, loses the permission.
-                    if (now >= nextIdentityCheck)
+                    if (now >= nextIdentityCheck || identities.AnyTouched())
                     {
                         nextIdentityCheck = now + IdentityInterval;
                         foreach (var changed in identities.Enforce(engine, now, temporaryRules))
@@ -495,6 +518,9 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Filtering engine call failed.")]
     private static partial void LogWfpError(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Blocked {App}: a copy of the blocked program {Original}.")]
+    private static partial void LogCopyBlocked(ILogger logger, string app, string original);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} filters of CrioFire's rules were removed by something else; {Restored} rules were put back.")]
     private static partial void LogRulesRemoved(ILogger logger, int count, int restored);

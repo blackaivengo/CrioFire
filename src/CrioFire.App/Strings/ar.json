@@ -968,5 +968,7 @@
   "The automatic rules were changed.": "تم تغيير القواعد التلقائية.",
   "Only the services Windows needs": "الخدمات التي يحتاجها Windows فقط",
   "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "الأسماء والوقت وWindows Update والحسابات وVPN. تحتاج الخدمات الأخرى إلى قاعدة، ومنها BITS التي يمكن للبرامج استخدامها لإرسال الملفات متجاوزةً جدار الحماية. قد تتوقف بعض الميزات حتى تسمح بخدمتها.",
-  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "يمكن لحركة النواة مثل مشاركة الملفات والطابعات (SMB) وNetBIOS الاتصال بالشبكة المحلية وشبكات VPN، وليس بالإنترنت."
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "يمكن لحركة النواة مثل مشاركة الملفات والطابعات (SMB) وNetBIOS الاتصال بالشبكة المحلية وشبكات VPN، وليس بالإنترنت.",
+  "Careful: it runs scripts and commands for any program, and all of them can connect through it now. Allowing it for an hour is safer.": "انتبه: إنه يشغّل نصوصًا وأوامر لأي برنامج، ويمكنها جميعًا الاتصال من خلاله الآن. السماح به لمدة ساعة أكثر أمانًا.",
+  "Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.": "تحذير: جدار حماية Windows متوقف. كل من لم يُمنع هنا يصل إلى كل منفذ مفتوح."
 }

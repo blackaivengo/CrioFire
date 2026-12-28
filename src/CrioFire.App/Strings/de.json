@@ -968,5 +968,7 @@
   "The automatic rules were changed.": "Die automatischen Regeln wurden geändert.",
   "Only the services Windows needs": "Nur die Dienste, die Windows braucht",
   "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "Namen, Uhrzeit, Windows Update, Konten und VPN. Andere brauchen eine Regel, darunter BITS, über den Programme Dateien an der Firewall vorbei senden können. Manche Funktionen gehen erst wieder, wenn Sie ihren Dienst erlauben.",
-  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Kernel-Datenverkehr wie Datei- und Druckerfreigabe (SMB) und NetBIOS darf sich mit dem lokalen Netzwerk und VPNs verbinden, nicht mit dem Internet."
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Kernel-Datenverkehr wie Datei- und Druckerfreigabe (SMB) und NetBIOS darf sich mit dem lokalen Netzwerk und VPNs verbinden, nicht mit dem Internet.",
+  "Careful: it runs scripts and commands for any program, and all of them can connect through it now. Allowing it for an hour is safer.": "Vorsicht: Es führt Skripte und Befehle für jedes Programm aus, und alle können sich jetzt darüber verbinden. Sicherer ist, es für eine Stunde zu erlauben.",
+  "Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.": "Warnung: Die Windows-Firewall ist aus. Wer hier nicht ausgeschlossen ist, erreicht jeden offenen Port."
 }

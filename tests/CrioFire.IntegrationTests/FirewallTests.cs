@@ -107,6 +107,31 @@ public sealed class FirewallTests : IDisposable
     }
 
     [Fact]
+    public void ClosedPortsAndPanicHoldWhileWindowsStarts()
+    {
+        var engine = Engine;
+        Assert.Equal(0, engine.CountBootFilters());
+        var blocks = IncomingPlan.Build(new IncomingSettings(IncomingSettings.Everyone, Anyone: "80", Vpn: "3389"), Surroundings.From([]));
+        engine.SetIncoming(blocks);
+        engine.SetIncoming(blocks);
+        Assert.Equal(blocks.Count, engine.CountBootFilters());
+        Assert.Equal(blocks.Count, engine.ListFilters().Count(f => f.Kind == FilterKind.Incoming));   // Windows lists only those in force now
+        engine.SetIncoming([]);
+        Assert.Equal(0, engine.CountBootFilters());
+        engine.SetPanic(PanicState.BlockAll);
+        Assert.Equal(4, engine.CountBootFilters());
+        engine.SetPanic(PanicState.Off);
+        Assert.Equal(0, engine.CountBootFilters());
+        engine.SetIncoming(blocks);
+        engine.RemoveAllFilters();
+        Assert.Equal(0, engine.CountBootFilters());
+        engine.SetIncoming(blocks);
+        engine.Uninstall();
+        Assert.False(engine.IsInstalled());
+        engine.Install();   // leave it installed for Dispose
+    }
+
+    [Fact]
     public void OnlyTheServicesWindowsNeeds()
     {
         var engine = Engine;

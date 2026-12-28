@@ -434,7 +434,8 @@ public partial class SettingsPage : UserControl, IPage
         IncomingAddressPorts.Text = s.AddressPorts ?? string.Empty;
         IncomingText.Text = info is null ? L.T("The CrioFire service is not running, or is too old for this.")
             : (info.Networks.Count == 0 ? L.T("Local network: all private addresses.") : L.T($"Local network: all private addresses, and {string.Join(", ", info.Networks)}."))
-                + " " + (info.HasVpn ? L.T("A VPN was found.") : L.T("No VPN was found."));
+                + " " + (info.HasVpn ? L.T("A VPN was found.") : L.T("No VPN was found."))
+                + (s.Scope != IncomingSettings.Everyone && info.FirewallOff is { Count: > 0 } ? " " + L.T("Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.") : string.Empty);
     }
 
     private IncomingSettings ChosenIncoming()

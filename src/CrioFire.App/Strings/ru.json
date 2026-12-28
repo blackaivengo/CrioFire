@@ -972,5 +972,7 @@
   "The automatic rules were changed.": "Автоматические правила изменены.",
   "Only the services Windows needs": "Только службы, необходимые Windows",
   "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "Имена, время, Центр обновления Windows, учётные записи и VPN. Остальным нужно правило, в том числе BITS, через которую программы могут отправлять файлы в обход брандмауэра. Некоторые функции могут не работать, пока вы не разрешите их службу.",
-  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Трафик ядра, например общий доступ к файлам и принтерам (SMB) и NetBIOS, может идти в локальную сеть и VPN, но не в интернет."
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "Трафик ядра, например общий доступ к файлам и принтерам (SMB) и NetBIOS, может идти в локальную сеть и VPN, но не в интернет.",
+  "Careful: it runs scripts and commands for any program, and all of them can connect through it now. Allowing it for an hour is safer.": "Осторожно: он выполняет сценарии и команды для любой программы, и теперь все они могут подключаться через него. Безопаснее разрешить его на час.",
+  "Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.": "Внимание: брандмауэр Windows выключен. Все, кому здесь не закрыт доступ, достигают любого открытого порта."
 }

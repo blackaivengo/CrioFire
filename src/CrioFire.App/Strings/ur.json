@@ -968,5 +968,7 @@
   "The automatic rules were changed.": "خودکار اصول بدل دیے گئے۔",
   "Only the services Windows needs": "صرف وہ سروسز جو Windows کو درکار ہیں",
   "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "نام، وقت، Windows Update، اکاؤنٹس اور VPN۔ باقی کو اصول درکار ہے، جن میں BITS بھی ہے، جس سے پروگرام فائر وال سے بچ کر فائلیں بھیج سکتے ہیں۔ سروس کی اجازت دینے تک کچھ خصوصیات رک سکتی ہیں۔",
-  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "فائل اور پرنٹر شیئرنگ (SMB) اور NetBIOS جیسی کرنل ٹریفک مقامی نیٹ ورک اور VPN سے جڑ سکتی ہے، انٹرنیٹ سے نہیں۔"
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "فائل اور پرنٹر شیئرنگ (SMB) اور NetBIOS جیسی کرنل ٹریفک مقامی نیٹ ورک اور VPN سے جڑ سکتی ہے، انٹرنیٹ سے نہیں۔",
+  "Careful: it runs scripts and commands for any program, and all of them can connect through it now. Allowing it for an hour is safer.": "احتیاط: یہ کسی بھی پروگرام کے لیے اسکرپٹس اور کمانڈز چلاتا ہے، اور اب وہ سب اس کے ذریعے جڑ سکتے ہیں۔ اسے ایک گھنٹے کے لیے اجازت دینا زیادہ محفوظ ہے۔",
+  "Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.": "انتباہ: Windows فائر وال بند ہے۔ جسے یہاں نہیں روکا گیا وہ ہر کھلی پورٹ تک پہنچ سکتا ہے۔"
 }

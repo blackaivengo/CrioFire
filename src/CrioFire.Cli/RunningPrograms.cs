@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using CrioFire.Core;
 
 namespace CrioFire.Cli;
 
@@ -15,7 +16,7 @@ internal static class RunningPrograms
                 try
                 {
                     var path = process.MainModule?.FileName;
-                    if (!string.IsNullOrEmpty(path))
+                    if (!string.IsNullOrEmpty(path) && !ScriptTools.Is(path))
                     {
                         paths.Add(path);
                     }

@@ -365,7 +365,8 @@ public sealed record IncomingState(IncomingSettings Settings, IncomingSettings? 
 
 /// <param name="Networks">The networks this PC's adapters are in: the local network, next to all private addresses.</param>
 /// <param name="HasVpn">A VPN was found.</param>
-public sealed record IncomingInfo(IncomingSettings Settings, DateTime? TrialUntilUtc, List<string> Networks, bool HasVpn);
+/// <param name="FirewallOff">The kinds of network Windows Firewall is switched off on.</param>
+public sealed record IncomingInfo(IncomingSettings Settings, DateTime? TrialUntilUtc, List<string> Networks, bool HasVpn, List<string>? FirewallOff = null);
 
 /// <summary>%ProgramData%\criofire\incoming\settings.json.</summary>
 public sealed class IncomingStore(string folder)

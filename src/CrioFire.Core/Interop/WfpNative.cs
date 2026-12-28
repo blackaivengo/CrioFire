@@ -46,6 +46,7 @@ internal static class FwpmFlags
     public const uint FWPM_PROVIDER_FLAG_PERSISTENT = 0x00000001;
     public const uint FWPM_SUBLAYER_FLAG_PERSISTENT = 0x00000001;
     public const uint FWPM_FILTER_FLAG_PERSISTENT = 0x00000001;
+    public const uint FWPM_FILTER_FLAG_BOOTTIME = 0x00000002;
 
     /// <summary>A permit that lower-priority sublayers cannot override with a block (a "hard permit").</summary>
     public const uint FWPM_FILTER_FLAG_CLEAR_ACTION_RIGHT = 0x00000008;
@@ -464,6 +465,12 @@ internal static unsafe partial class Fwpuclnt
 
     [LibraryImport(Dll)]
     public static partial uint FwpmFilterDeleteById0(IntPtr engineHandle, ulong id);
+
+    [LibraryImport(Dll)]
+    public static partial uint FwpmFilterDeleteByKey0(IntPtr engineHandle, Guid* key);
+
+    [LibraryImport(Dll)]
+    public static partial uint FwpmFilterGetByKey0(IntPtr engineHandle, Guid* key, FWPM_FILTER0** filter);
 
     [LibraryImport(Dll)]
     public static partial uint FwpmFilterCreateEnumHandle0(IntPtr engineHandle, void* enumTemplate, IntPtr* enumHandle);

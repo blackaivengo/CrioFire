@@ -968,5 +968,7 @@
   "The automatic rules were changed.": "स्वचालित नियम बदल दिए गए।",
   "Only the services Windows needs": "केवल वे सेवाएँ जो Windows को चाहिए",
   "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "नाम, समय, Windows Update, खाते और VPN। बाकी को नियम चाहिए, जिनमें BITS भी है, जिससे प्रोग्राम फ़ायरवॉल को चकमा देकर फ़ाइलें भेज सकते हैं। सेवा की अनुमति देने तक कुछ सुविधाएँ रुक सकती हैं।",
-  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "फ़ाइल और प्रिंटर शेयरिंग (SMB) और NetBIOS जैसा कर्नेल ट्रैफ़िक स्थानीय नेटवर्क और VPN से जुड़ सकता है, इंटरनेट से नहीं।"
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "फ़ाइल और प्रिंटर शेयरिंग (SMB) और NetBIOS जैसा कर्नेल ट्रैफ़िक स्थानीय नेटवर्क और VPN से जुड़ सकता है, इंटरनेट से नहीं।",
+  "Careful: it runs scripts and commands for any program, and all of them can connect through it now. Allowing it for an hour is safer.": "सावधान: यह किसी भी प्रोग्राम के लिए स्क्रिप्ट और कमांड चलाता है, और अब वे सभी इसके ज़रिए जुड़ सकते हैं। इसे एक घंटे के लिए अनुमति देना ज़्यादा सुरक्षित है।",
+  "Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.": "चेतावनी: Windows फ़ायरवॉल बंद है। जिसे यहाँ नहीं रोका गया, वह हर खुले पोर्ट तक पहुँच सकता है।"
 }

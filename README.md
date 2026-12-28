@@ -132,6 +132,19 @@ firewall that runs without its own kernel driver and Microsoft's protected-proce
 prevent that; CrioFire makes it harder and makes it visible. Don't run programs you don't trust as
 administrator.
 
+**Copies of blocked programs.** A block rule names a file. In Learning mode a copy of it under another name
+could connect, so the service recognizes copies by their contents when they first connect, and blocks them as
+well (within seconds, not before the first connection). A program that changes its own contents gets past
+this; Ask and Allow-list mode stop it, as they stop everything without a rule.
+
+**Programs that run others' commands.** PowerShell, the command prompt, Python, curl and the like do what any
+script tells them. *Allow running programs* leaves them out, and the app warns when you allow one. CrioFire
+does not see which script is behind a connection, nor a harmful DLL an allowed program loads.
+
+**While Windows starts.** Closed ports and *Block everything* are also in force between the start of the network
+driver and that of Windows' filtering service, when no rules are loaded yet. Program rules are not: programs
+start later than that.
+
 **Backups.** The service saves the rules to `%ProgramData%\criofire\backups` whenever they change
 (checked every 5 minutes), and before every import or "remove all rules"; the newest 30 are kept.
 Export and Import (on the Rules page, or `criofire export|import`) move rules between PCs as a
@@ -144,8 +157,8 @@ Store. The service renews these rules within a minute when the app updates. Allo
 program inside `WindowsApps` makes this kind of rule automatically.
 
 **Program identity.** When you allow a program, CrioFire records who signed it (its Authenticode
-publisher) and a SHA-256 fingerprint of the file. The service checks allowed programs every 30
-seconds: a new version from the same publisher is accepted, as that is how programs update; another
+publisher) and a SHA-256 fingerprint of the file. The service looks every 2 seconds whether the file of an
+allowed program was written to: a new version from the same publisher is accepted, as that is how programs update; another
 publisher, a lost signature, or new contents of an unsigned program count as a change. In Ask and
 Allow-list mode the program is then blocked until you allow it again (`criofire trust`, or Review in
 the app); in Learning mode it is reported only. Files in the Windows folder and the kernel are not

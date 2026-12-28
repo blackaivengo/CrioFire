@@ -968,5 +968,7 @@
   "The automatic rules were changed.": "自動規則を変更しました。",
   "Only the services Windows needs": "Windows に必要なサービスのみ",
   "Names, time, Windows Update, accounts and VPN. Others need a rule, among them BITS, which programs can use to send files past the firewall. Some features may stop until you allow their service.": "名前解決、時刻、Windows Update、アカウント、VPN。その他には規則が必要です。プログラムがファイアウォールを回避してファイルを送信できる BITS も含まれます。サービスを許可するまで一部の機能が止まることがあります。",
-  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "ファイルとプリンターの共有 (SMB) や NetBIOS などのカーネル通信は、ローカル ネットワークと VPN には接続できますが、インターネットには接続できません。"
+  "Kernel traffic such as file and printer sharing (SMB) and NetBIOS may connect to the local network and VPNs, not to the internet.": "ファイルとプリンターの共有 (SMB) や NetBIOS などのカーネル通信は、ローカル ネットワークと VPN には接続できますが、インターネットには接続できません。",
+  "Careful: it runs scripts and commands for any program, and all of them can connect through it now. Allowing it for an hour is safer.": "注意: これはあらゆるプログラムのスクリプトやコマンドを実行するため、それらすべてがこれを通じて接続できるようになります。1 時間だけ許可するほうが安全です。",
+  "Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.": "警告: Windows ファイアウォールがオフです。ここで締め出されていない相手は、開いているすべてのポートに到達できます。"
 }

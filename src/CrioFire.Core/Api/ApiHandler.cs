@@ -507,7 +507,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
         return new ApiResponse
         {
             Ok = true,
-            Incoming = new IncomingInfo(state.At(now), state.TrialUntilUtc is { } until && until > now ? until : null, [.. around.OwnSubnets], around.Vpn.Count > 0),
+            Incoming = new IncomingInfo(state.At(now), state.TrialUntilUtc is { } until && until > now ? until : null, [.. around.OwnSubnets], around.Vpn.Count > 0, WindowsFirewall.OffOn()),
         };
     }
 
