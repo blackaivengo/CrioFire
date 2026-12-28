@@ -18,7 +18,7 @@ This page explains them in plain words; where they differ, the license texts win
 | A freelancer or small business running CrioFire on **3 computers or fewer** in total | Yes |
 | A business trying CrioFire out: up to 10 computers, once, for up to 30 days | Yes |
 | A business running CrioFire on **more than 3 computers** | No: a license for **every** computer |
-| An IT provider installing CrioFire on clients' computers as a paid service | No: a service provider license |
+| An IT provider installing CrioFire on clients' computers as a paid service | No: the normal price for each client computer, with no extra fee |
 | Anyone selling CrioFire or including it in a product they sell | No: a separate agreement |
 
 "Computers" counts every physical or virtual machine that runs CrioFire, across your company and
@@ -31,6 +31,12 @@ update and email support included while it runs: US$5.50 per computer per year f
 computers and US$5.00 from 100, with 40% off the first year for orders placed by June 30, 2027.
 See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md) for prices and terms, or contact
 <support@criosoft.com>.
+
+## I am an IT provider
+
+You pay the prices above for every client computer you install or manage CrioFire on, and nothing on
+top. The tier follows the total number of computers across your clients. Write to
+<support@criosoft.com> with that number: you get an order that covers use on clients' computers.
 
 ## Can I change the code or share it?
 

@@ -79,7 +79,8 @@ Agreement and may not be distributed outside Customer and its Affiliates.
 
 2.4 **Service providers.** A business that installs or manages the Software on computers owned by
 its clients, as a paid service, may do so only under an Order that says so ("**Service Provider
-Order**"). Each client Computer counts toward the Licensed Computers.
+Order**"). Each client Computer counts toward the Licensed Computers. The Fees are the prices per
+Computer above for the total number of client Computers; there is no additional provider fee.
 
 2.5 **Third-party components.** Components that CrioSoft does not own are licensed under their own
 terms, which are listed with the Software. Nothing in this Agreement limits Customer's rights under
