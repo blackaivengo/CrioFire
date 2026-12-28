@@ -229,6 +229,10 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                             {
                                 allowed = recentAllowed.KeepNew(engine.ReadAllowedConnections(from, now, paths, filters), now);
                                 allowedAskedUntil = now;
+                                foreach (var connection in allowed)
+                                {
+                                    RemoteDesktop.Default.Connected(connection);
+                                }
                             }
 
                             if (allowed.Count > 0)

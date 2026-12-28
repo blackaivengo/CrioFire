@@ -936,5 +936,8 @@
   "Its logs were found.": "এর লগ পাওয়া গেছে।",
   "{0}: give whole numbers.": "{0}: পূর্ণ সংখ্যা দিন।",
   "Give the minutes as whole numbers with commas in between, e.g. 5, 30, 1440.": "মিনিটগুলো কমা দিয়ে আলাদা পূর্ণ সংখ্যায় দিন, যেমন 5, 30, 1440।",
-  "Opening {0}…": "{0} খোলা হচ্ছে…"
+  "Opening {0}…": "{0} খোলা হচ্ছে…",
+  "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "যে পোর্টে রিমোট ডেস্কটপে পৌঁছানো যায়। যে সংযোগের পর সাইন-ইন হয় না তা ব্যর্থ সাইন-ইন হিসেবে গোনা হয়। একাধিক পোর্ট কমা দিয়ে আলাদা করুন; Windows-এ সেট করা পোর্টের জন্য খালি রাখুন।",
+  "on port": "পোর্ট",
+  "Remote Desktop port": "রিমোট ডেস্কটপ পোর্ট"
 }

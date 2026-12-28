@@ -36,10 +36,11 @@ public sealed record DefenseSetting(string Id, bool On = true, int Failures = Of
 /// <param name="MailLogs">A folder with a mail server's logs, when they are not where that server usually keeps them.</param>
 /// <param name="Defenses">The defenses that were set on their own.</param>
 /// <param name="Steps">How many minutes an address is blocked the first time, the second and so on. After the last step it stays blocked until someone unblocks it.</param>
+/// <param name="RdpPorts">The ports Remote Desktop is reached on, e.g. "3390"; null: the one Windows uses.</param>
 /// <param name="KeepThreats">An address that was blocked because a threat blocklist named it stays blocked, also when the list no longer does.</param>
 public sealed record OffenderSettings(
     bool Enabled = false, int Failures = OffenderSettings.DefaultFailures, int Minutes = OffenderSettings.DefaultMinutes, string? MailLogs = null,
-    List<DefenseSetting>? Defenses = null, List<int>? Steps = null, bool KeepThreats = true)
+    List<DefenseSetting>? Defenses = null, List<int>? Steps = null, bool KeepThreats = true, string? RdpPorts = null)
 {
     public const int DefaultFailures = 10;
     public const int DefaultMinutes = 10;
@@ -55,6 +56,9 @@ public sealed record OffenderSettings(
         // Mail servers are tried slowly: once every ten or twenty minutes, all day long.
         return Defenses?.FirstOrDefault(d => d.Id == defense.Id) ?? new DefenseSetting(defense.Id, true, Failures, defense.Mail && Minutes == DefaultMinutes ? DefaultMailMinutes : Minutes);
     }
+
+    /// <summary>The Remote Desktop ports to watch.</summary>
+    public IReadOnlyList<int> PortsOfRemoteDesktop() => RemoteDesktop.ParsePorts(RdpPorts) ?? [RemoteDesktop.PortInUse() ?? RemoteDesktop.UsualPort];
 
     /// <summary>The same settings with one defense set on its own.</summary>
     public OffenderSettings With(DefenseSetting setting)
@@ -85,6 +89,7 @@ public sealed record OffenderSettings(
 
         return Defenses?.FirstOrDefault(d => Defense.All.All(a => a.Id != d.Id)) is { } unknown ? $"There is no '{unknown.Id}' to protect. Known are: {string.Join(", ", Defense.All.Select(d => d.Id))}."
             : Steps is not null && (Steps.Count > MaxSteps || Steps.Any(m => m is < 1 or > 525_600)) ? $"Give up to {MaxSteps} steps of 1 to 525600 minutes."
+            : RdpPorts is not null && RemoteDesktop.ParsePorts(RdpPorts) is null ? "Give the Remote Desktop port as a number from 1 to 65535, several with commas in between."
             : MailLogs is not null && (MailLogs.Length < 4 || !char.IsAsciiLetter(MailLogs[0]) || MailLogs[1] != ':' || MailLogs[2] is not ('\\' or '/')) ? "Give the log folder's full path on this PC, e.g. D:\\Mail\\Logs."
             : null;
     }
@@ -125,7 +130,8 @@ public sealed record Offender(
 /// <param name="MailServers">Mail servers whose text logs are followed.</param>
 /// <param name="BlockedNow">Addresses blocked at this moment.</param>
 /// <param name="Kept">All addresses in the list, those whose time is up included.</param>
-public sealed record OffenderInfo(OffenderSettings Settings, List<string> MailServers, int BlockedNow = 0, int Kept = 0);
+/// <param name="RdpPort">The port Windows' Remote Desktop uses now.</param>
+public sealed record OffenderInfo(OffenderSettings Settings, List<string> MailServers, int BlockedNow = 0, int Kept = 0, int? RdpPort = null);
 
 /// <summary>Which addresses to show.</summary>
 /// <param name="State">now (blocked), forever (until someone unblocks them), ended (their time is up), or null for all.</param>
@@ -143,11 +149,12 @@ public sealed record SignInFailure(IPAddress Address, string Target)
     /// <summary>When it happened, where the log says so.</summary>
     public DateTime? AtUtc { get; init; }
 
-    /// <summary>The event logs that record failed sign-ins with the other computer's address: name and query.</summary>
+    /// <summary>The event logs that record sign-ins with the other computer's address: name and query.</summary>
     public static IReadOnlyList<(string Log, string Query)> Logs { get; } =
     [
         ("Security", "*[System[EventID=4625]]"),
         ("Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational", "*[System[EventID=140]]"),
+        (RemoteDesktop.SignInLog, RemoteDesktop.SignInQuery),   // successful ones, see RemoteDesktop
         ("OpenSSH/Operational", "*[System[EventID=4]]"),
         ("Application", "*[System[EventID=18456 or EventID=1035]]"),   // SQL Server, Exchange
     ];
@@ -255,6 +262,9 @@ public sealed class OffenderTracker
         _failures.Remove(key);
         return times.Count;
     }
+
+    /// <summary>Someone signed in after all: the failures before were typing mistakes.</summary>
+    public void Forgive(string subject, string target) => _failures.Remove(subject + "|" + target);
 
     /// <summary>Drops addresses that have not failed since then.</summary>
     public void Forget(DateTime sinceUtc)
@@ -564,7 +574,7 @@ public sealed class OffenderStore(string folder)
     public OffenderInfo Info(DateTime nowUtc)
     {
         var all = All();
-        return new(Settings(), JsonFile.Read(MailPath, OffenderJson.Default.ListString) ?? [], all.Count(o => o.BlockedAt(nowUtc)), all.Count);
+        return new(Settings(), JsonFile.Read(MailPath, OffenderJson.Default.ListString) ?? [], all.Count(o => o.BlockedAt(nowUtc)), all.Count, RemoteDesktop.PortInUse());
     }
 
     /// <summary>Addresses in the order of their numbers, IPv4 first.</summary>
@@ -606,6 +616,9 @@ public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<Addre
     private string? _judged;
     private string? _applied;
     private DateTime _nextEnd = DateTime.MaxValue;
+
+    /// <summary>Someone signed in to Remote Desktop from this address.</summary>
+    public void SignedIn(string subject) => _tracker.Forgive(subject, RemoteDesktop.Name);
 
     /// <summary>One round; returns the addresses that were blocked in it.</summary>
     public IReadOnlyList<Offender> Tick(IEnumerable<SignInFailure> failures, DateTime nowUtc)

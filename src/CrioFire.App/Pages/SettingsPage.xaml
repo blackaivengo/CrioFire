@@ -187,6 +187,7 @@
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding On, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}">
@@ -199,6 +200,11 @@
                 <TextBlock Grid.Column="2" Text="failed sign-ins within" VerticalAlignment="Center" FontSize="13" Margin="10,0" />
                 <TextBox Grid.Column="3" Style="{StaticResource Field}" Width="64" MinHeight="34" Text="{Binding Minutes, Mode=TwoWay}" AutomationProperties.Name="Minutes" />
                 <TextBlock Grid.Column="4" Text="minutes" VerticalAlignment="Center" FontSize="13" Margin="10,0" />
+                <StackPanel Grid.Column="5" Orientation="Horizontal" Visibility="{Binding PortVisibility}"
+                            ToolTip="The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.">
+                  <TextBlock Text="on port" VerticalAlignment="Center" FontSize="13" Margin="4,0,10,0" />
+                  <TextBox Style="{StaticResource Field}" Width="110" MinHeight="34" Text="{Binding Port, Mode=TwoWay}" AutomationProperties.Name="Remote Desktop port" />
+                </StackPanel>
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

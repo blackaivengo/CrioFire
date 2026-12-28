@@ -936,5 +936,8 @@
   "Its logs were found.": "عُثر على سجلاته.",
   "{0}: give whole numbers.": "{0}: أدخل أرقامًا صحيحة.",
   "Give the minutes as whole numbers with commas in between, e.g. 5, 30, 1440.": "أدخل الدقائق كأرقام صحيحة مفصولة بفواصل، مثل 5, 30, 1440.",
-  "Opening {0}…": "جارٍ فتح {0}…"
+  "Opening {0}…": "جارٍ فتح {0}…",
+  "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "المنفذ الذي يتم الوصول عبره إلى سطح المكتب البعيد. الاتصالات التي لا يتبعها تسجيل دخول تُحتسب محاولات فاشلة. افصل بين المنافذ بفواصل؛ واتركه فارغًا للمنفذ المضبوط في Windows.",
+  "on port": "على المنفذ",
+  "Remote Desktop port": "منفذ سطح المكتب البعيد"
 }

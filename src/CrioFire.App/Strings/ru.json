@@ -940,5 +940,8 @@
   "Its logs were found.": "Журналы найдены.",
   "{0}: give whole numbers.": "{0}: укажите целые числа.",
   "Give the minutes as whole numbers with commas in between, e.g. 5, 30, 1440.": "Укажите минуты целыми числами через запятую, например 5, 30, 1440.",
-  "Opening {0}…": "Открывается: {0}…"
+  "Opening {0}…": "Открывается: {0}…",
+  "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "Порт, на котором доступен удалённый рабочий стол. Подключения к нему, за которыми не последовал вход, считаются неудачными входами. Несколько портов через запятую; пусто — порт, заданный в Windows.",
+  "on port": "на порту",
+  "Remote Desktop port": "Порт удалённого рабочего стола"
 }

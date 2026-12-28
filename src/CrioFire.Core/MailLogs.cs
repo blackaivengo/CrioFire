@@ -66,7 +66,9 @@ public static partial class MailLogs
     [GeneratedRegex(@"^[0-9/]+ [0-9:]+\tSMTP-IN\t[^\t]*\t\d+\t([0-9A-Fa-f.:]+)\t(?:AUTH\t[^\t]*\t5\d\d |(?:MAIL|RCPT)\t[^\t]*\t5\d\d This mail server requires authentication)", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex MailEnableSmtp();
 
-    [GeneratedRegex(@"^[0-9/]+ [0-9:]+\tIMAP-IN\t[^\t]*\t(?:\d+\t)?([0-9A-Fa-f.:]+)\tLOGIN\t.*NO\s+LOGIN\s+Failed", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
+    // 12/27/26 12:00:00	IMAP-IN		3520	203.0.113.5	AUTHENTICATE	c2VjcmV0	2 NO AUTHENTICATE LOGIN failed - Invalid username or password.	64	0
+    // 12/27/26 12:00:00	IMAP-IN		3520	203.0.113.5	LOGIN	LOGIN user@example.com **********	4 NO LOGIN Failed - Invalid username or password.	51	39
+    [GeneratedRegex(@"^[0-9/]+ [0-9:]+\tIMAP-IN\t[^\t]*\t(?:\d+\t)?([0-9A-Fa-f.:]+)\t(?:LOGIN|AUTHENTICATE)\t.*NO\s+(?:LOGIN|AUTHENTICATE)\b.*Failed", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
     private static partial Regex MailEnableImap();
 
     /// <summary>The time a line starts with, in this PC's time zone; null when it has no date.</summary>

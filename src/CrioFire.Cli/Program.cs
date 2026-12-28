@@ -481,7 +481,7 @@ static int Run(Backend api, Command command)
                             On = command.All ? command.Enabled : s.For(d).On,
                             Failures = command.OffenderFailures ?? s.For(d).Failures,
                             Minutes = command.OffenderMinutes ?? s.For(d).Minutes,
-                        })),
+                        })) with { RdpPorts = command.RdpPorts is null ? now.RdpPorts : command.RdpPorts.Equals("default", StringComparison.OrdinalIgnoreCase) ? null : command.RdpPorts },
                     },
                 };
             }
@@ -511,7 +511,7 @@ static int Run(Backend api, Command command)
             foreach (var defense in Defense.All)
             {
                 var d = settings.For(defense);
-                Console.WriteLine($"  {defense.Id,-12} {(d.On ? $"{d.Failures} failed sign-ins in {d.Minutes} minutes" : "not protected")}{(defense.Mail && offenders.MailServers.Contains(defense.Name, StringComparer.OrdinalIgnoreCase) ? "  (its logs were found)" : string.Empty)}");
+                Console.WriteLine($"  {defense.Id,-12} {(d.On ? $"{d.Failures} failed sign-ins in {d.Minutes} minutes" : "not protected")}{(defense.Mail && offenders.MailServers.Contains(defense.Name, StringComparer.OrdinalIgnoreCase) ? "  (its logs were found)" : defense.Id == "rdp" && d.On ? $"  (port {settings.RdpPorts ?? $"{offenders.RdpPort ?? RemoteDesktop.UsualPort}, as set in Windows"})" : string.Empty)}");
             }
 
             Console.WriteLine($"Blocked for {string.Join(", then ", (settings.Steps ?? OffenderSettings.DefaultSteps).Select(Time).Append("until someone unblocks it"))}.");

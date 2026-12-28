@@ -224,6 +224,9 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   (`criofire offenders set rdp --failures 5`). It reads:
   - the event logs of Windows (sign-ins over the network), Remote Desktop, OpenSSH, SQL Server and
     Exchange (SMTP);
+  - for Remote Desktop also its port, because Windows does not reliably record who failed to sign in:
+    connections from the internet that no sign-in follows within 3 minutes count as failed. The port is
+    the one set in Windows, or another one you give (`criofire offenders set rdp --port 3390`);
   - the text logs of hMailServer (SMTP, POP3, IMAP), MailEnable (SMTP, IMAP) and SmarterMail (SMTP),
     in their usual folders or the one given in Settings or with `criofire offenders --mail-logs <folder>`. The mail
     server's own logging of SMTP conversations must be on. Signing in where it is not allowed, and

@@ -936,5 +936,8 @@
   "Its logs were found.": "Se encontraron sus registros.",
   "{0}: give whole numbers.": "{0}: escribe números enteros.",
   "Give the minutes as whole numbers with commas in between, e.g. 5, 30, 1440.": "Escribe los minutos como números enteros separados por comas, p. ej. 5, 30, 1440.",
-  "Opening {0}…": "Abriendo {0}…"
+  "Opening {0}…": "Abriendo {0}…",
+  "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "El puerto por el que se accede a Escritorio remoto. Las conexiones a él sin un inicio de sesión posterior cuentan como intentos fallidos. Varios puertos separados por comas; vacío para el configurado en Windows.",
+  "on port": "en el puerto",
+  "Remote Desktop port": "Puerto de Escritorio remoto"
 }

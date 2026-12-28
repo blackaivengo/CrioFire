@@ -405,9 +405,15 @@ public partial class SettingsPage : UserControl, IPage
         public string Failures { get; set; } = string.Empty;
 
         public string Minutes { get; set; } = string.Empty;
+
+        /// <summary>Remote Desktop only.</summary>
+        public string Port { get; set; } = string.Empty;
+
+        public Visibility PortVisibility => Name == RemoteDesktop.Name ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private OffenderSettings _offenderSettings = new();
+    private int? _rdpPort;   // the one set in Windows
 
     private void ShowOffenders(OffenderInfo? info)
     {
@@ -420,6 +426,7 @@ public partial class SettingsPage : UserControl, IPage
             : info.BlockedNow == 0 ? L.T("On. No address is blocked now.")
             : L.T($"On. Addresses blocked now: {Fmt.Count(info.BlockedNow)}.");
         var settings = _offenderSettings = info?.Settings ?? new OffenderSettings();
+        _rdpPort = info?.RdpPort;
         DefenseList.ItemsSource = Defense.All.Select(d => new DefenseRow
         {
             Id = d.Id,
@@ -428,6 +435,7 @@ public partial class SettingsPage : UserControl, IPage
             On = settings.For(d).On,
             Failures = settings.For(d).Failures.ToString(culture),
             Minutes = settings.For(d).Minutes.ToString(culture),
+            Port = settings.RdpPorts ?? (info?.RdpPort ?? RemoteDesktop.UsualPort).ToString(CultureInfo.InvariantCulture),
         }).ToList();
         StepsBox.Text = string.Join(", ", (settings.Steps ?? OffenderSettings.DefaultSteps).Select(m => m.ToString(culture)));
         MailLogsBox.Text = settings.MailLogs ?? string.Empty;
@@ -465,6 +473,7 @@ public partial class SettingsPage : UserControl, IPage
             return;
         }
 
+        var port = DefenseList.Items.OfType<DefenseRow>().First(r => r.Name == RemoteDesktop.Name).Port.Trim();
         var folder = MailLogsBox.Text.Trim();
         var settings = _offenderSettings with
         {
@@ -473,6 +482,7 @@ public partial class SettingsPage : UserControl, IPage
             Steps = [.. steps.OfType<int>()],
             MailLogs = folder.Length == 0 ? null : folder,
             KeepThreats = KeepThreatsSwitch.IsChecked == true,
+            RdpPorts = port.Length == 0 || port == _rdpPort?.ToString(CultureInfo.InvariantCulture) ? null : port,   // follows Windows when it is the same
         };
         if (settings.Problem() is { } problem)
         {

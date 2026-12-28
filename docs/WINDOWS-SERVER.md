@@ -40,6 +40,9 @@ protected, the limits and the latest addresses; the app shows all of them under 
 - Bots that attack mail servers are patient: one try every ten or twenty minutes, all day. Count over a
   day to catch them: `criofire offenders set mailenable --failures 5 --minutes 1440`. Lower numbers
   catch more, and also a phone that keeps trying an old password.
+- Remote Desktop is watched on the port set in Windows. If it is reached on another one (a router or
+  proxy in front changes it), say so: `criofire offenders set rdp --port 3390`. A monitoring service
+  that only opens the port looks like an attack: make an exception for it.
 - `criofire offenders unblock <address>` lets an address in; `never` also keeps it from being blocked
   again; `block` blocks one by hand.
 

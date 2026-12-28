@@ -936,5 +936,8 @@
   "Its logs were found.": "ログが見つかりました。",
   "{0}: give whole numbers.": "{0}: 整数を入力してください。",
   "Give the minutes as whole numbers with commas in between, e.g. 5, 30, 1440.": "分数をコンマ区切りの整数で入力してください (例: 5, 30, 1440)。",
-  "Opening {0}…": "{0} を開いています…"
+  "Opening {0}…": "{0} を開いています…",
+  "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "リモート デスクトップに接続するポート。接続後にサインインがなかった場合は、サインイン失敗として数えます。複数のポートはコンマで区切ります。空の場合は Windows で設定されたポートを使います。",
+  "on port": "ポート",
+  "Remote Desktop port": "リモート デスクトップのポート"
 }

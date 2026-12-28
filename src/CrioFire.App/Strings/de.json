@@ -936,5 +936,8 @@
   "Its logs were found.": "Protokolle gefunden.",
   "{0}: give whole numbers.": "{0}: Geben Sie ganze Zahlen ein.",
   "Give the minutes as whole numbers with commas in between, e.g. 5, 30, 1440.": "Geben Sie die Minuten als ganze Zahlen mit Kommas an, z. B. 5, 30, 1440.",
-  "Opening {0}…": "{0} wird geöffnet…"
+  "Opening {0}…": "{0} wird geöffnet…",
+  "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "Der Port, über den Remotedesktop erreichbar ist. Verbindungen dorthin, auf die keine Anmeldung folgt, zählen als fehlgeschlagene Anmeldungen. Mehrere Ports mit Kommas trennen; leer für den in Windows eingestellten.",
+  "on port": "auf Port",
+  "Remote Desktop port": "Remotedesktop-Port"
 }

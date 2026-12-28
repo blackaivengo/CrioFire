@@ -102,6 +102,7 @@ public sealed record Command(
     int? OffenderMinutes = null,
     int? OffenderHours = null,
     List<int>? OffenderSteps = null,
+    string? RdpPorts = null,
     string? MailLogs = null,
     Func<LogExportSettings, LogExportSettings>? LogExport = null);
 
@@ -167,7 +168,8 @@ internal static class CommandLine
           criofire offenders set <defense>|all [on|off] [--failures <n>] [--minutes <n>]
                                               What is protected, and after how many failures in how many
                                               minutes. Defenses: windows, rdp, ssh, sql, exchange,
-                                              hmailserver, mailenable, smartermail
+                                              hmailserver, mailenable, smartermail. For rdp also
+                                              --port <n>|default: where Remote Desktop is reached
           criofire offenders steps 5,30,1440  Minutes an address is blocked the first time, the second and
                                               so on; after the last one it stays blocked
           criofire offenders block|unblock|never <address>
@@ -342,7 +344,7 @@ internal static class CommandLine
         return new Command(CommandKind.LogExport, LogExport: change);
     }
 
-    private const string OffendersUsage = "Usage: criofire offenders [on|off] | set <defense>|all [on|off] [--failures <n>] [--minutes <n>] | steps <minutes,minutes,...>|default | block|unblock|never <address> | --mail-logs <folder>|default. Defenses: ";
+    private const string OffendersUsage = "Usage: criofire offenders [on|off] | set <defense>|all [on|off] [--failures <n>] [--minutes <n>] [--port <n>|default] | steps <minutes,minutes,...>|default | block|unblock|never <address> | --mail-logs <folder>|default. Defenses: ";
 
     private static Command ParseOffenders(string[] rest, out string? error)
     {
@@ -402,6 +404,10 @@ internal static class CommandLine
                 && int.TryParse(rest[++i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number))
             {
                 command = word == "--failures" ? command with { OffenderFailures = number } : command with { OffenderMinutes = number };
+            }
+            else if (word == "--port" && id == "rdp" && i + 1 < rest.Length)
+            {
+                command = command with { RdpPorts = rest[++i] };
             }
             else
             {

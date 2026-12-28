@@ -936,5 +936,8 @@
   "Its logs were found.": "로그를 찾았습니다.",
   "{0}: give whole numbers.": "{0}: 정수를 입력하세요.",
   "Give the minutes as whole numbers with commas in between, e.g. 5, 30, 1440.": "분을 쉼표로 구분한 정수로 입력하세요. 예: 5, 30, 1440.",
-  "Opening {0}…": "{0} 여는 중…"
+  "Opening {0}…": "{0} 여는 중…",
+  "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "원격 데스크톱에 접속하는 포트입니다. 연결 후 로그인이 없으면 로그인 실패로 계산합니다. 여러 포트는 쉼표로 구분하고, Windows에 설정된 포트를 쓰려면 비워 두세요.",
+  "on port": "포트",
+  "Remote Desktop port": "원격 데스크톱 포트"
 }

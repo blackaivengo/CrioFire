@@ -63,6 +63,8 @@ public sealed class OffenderTests : IDisposable
     [InlineData("09/01/20 00:00:19\tSMTP-IN\t6468E5679CDC4F53AFB8064FA9FA29E6.MAI\t2816\t203.0.113.5\tAUTH\tdmNjMjAxOQ==\t535 Invalid Username or Password\t34\t14\tuser.name@domain.com")]
     [InlineData("12/27/26 00:10:34\tSMTP-IN\t6A60354715EE4010B3BBCA1C14137273.MAI\t1668\t203.0.113.5\tAUTH\tAUTH LOGIN\t500 Syntax error, command unrecognized.\t41\t12\t\t")]
     [InlineData("12/27/26 09:54:12\tSMTP-IN\t6A60.MAI\t1668\t203.0.113.5\tMAIL\tMAIL FROM:<info@example.com>\t551 This mail server requires authentication before sending mail from a locally hosted domain. Please reconfigure your mail client to authenticate before sending mail.\t165\t30\t\t")]
+    [InlineData("12/28/26 00:06:54\tIMAP-IN\t\t3520\t203.0.113.5\tAUTHENTICATE\tc2VjcmV0\t2 NO AUTHENTICATE LOGIN failed - Invalid username or password.\t64\t0\texample.com\t")]
+    [InlineData("12/28/26 00:06:56\tIMAP-IN\t\t3520\t203.0.113.5\tLOGIN\tLOGIN user@example.com **********\t4 NO LOGIN Failed - Invalid username or password.\t51\t39\t\t")]
     [InlineData("12/27/26 05:21:13\tSMTP-IN\t6A60.MAI\t1668\t203.0.113.5\tRCPT\tRCPT TO:<x@example.net>\t503 This mail server requires authentication when attempting to send to a non-local e-mail address.\t241\t30\t\t")]
     public void FailedSignInsAreFoundInMailServersLogs(string line) => Assert.Equal("203.0.113.5", MailLogs.Parse(line)?.Address.ToString());
 
@@ -73,6 +75,8 @@ public sealed class OffenderTests : IDisposable
     [InlineData("12/27/26 12:21:16\tSMTP-IN\tABDE.MAI\t1748\t203.0.113.5\tRCPT\tRCPT TO:<x@example.com>\t554 The IP address of the sender (203.0.113.5) was found in a DNS blacklist database and was therefore refused.\t1\t1")]
     [InlineData("12/27/26 12:21:16\tSMTP-IN\tABDE.MAI\t1748\t203.0.113.5\tAUTH\tAUTH LOGIN\t334 VXNlcm5hbWU6\t18\t12")]
     [InlineData("12/27/26 12:21:16\tSMTP-IN\tABDE.MAI\t1748\t203.0.113.5\tUNKN\tGET / HTTP/1.1\t503 Bad sequence of commands\t30\t18")]
+    [InlineData("12/28/26 00:06:51\tIMAP-IN\t\t3520\t203.0.113.5\tCAPABILITY\tCAPABILITY\t* CAPABILITY IMAP4rev1 IMAP4 AUTH=LOGIN AUTH=CRAM-MD5 IDLE\t142\t14\t\t")]
+    [InlineData("12/28/26 00:06:51\tIMAP-IN\t\t3520\t203.0.113.5\tAUTHENTICATE\tx\t2 OK AUTHENTICATE CRAM-MD5.\t142\t14\t\t")]
     [InlineData("")]
     public void OtherLinesAreNot(string line) => Assert.Null(MailLogs.Parse(line));
 

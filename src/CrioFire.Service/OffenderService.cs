@@ -63,6 +63,10 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
                             .Where(f => !before || f.AtUtc is not null).Select(f => before ? f : f with { AtUtc = null }));
                     }
 
+                    RemoteDesktop.Default.Watch(settings.Enabled && settings.For(Defense.All.First(d => d.Name == RemoteDesktop.Name)).On ? settings.PortsOfRemoteDesktop() : []);
+                    failures.AddRange(RemoteDesktop.Default.Take([.. failures], DateTime.UtcNow, out var signedIn));
+                    signedIn.ForEach(keeper.SignedIn);
+
                     if (engine.IsInstalled())
                     {
                         if (!lookedBack)
@@ -181,7 +185,16 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
         using var record = e.EventRecord;
         try
         {
-            if (record is not null && SignInFailure.Parse(record.ToXml()) is { } failure)
+            if (record?.ToXml() is not { } xml)
+            {
+                return;
+            }
+
+            if (RemoteDesktop.ParseSignIn(xml) is { } address)
+            {
+                RemoteDesktop.Default.SignedIn(address, DateTime.UtcNow);
+            }
+            else if (SignInFailure.Parse(xml) is { } failure)
             {
                 _failures.Writer.TryWrite(failure);
             }

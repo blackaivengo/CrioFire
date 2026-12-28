@@ -87,6 +87,7 @@ public sealed class NetEventFeed
     public void Add(AllowedConnection connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
+        RemoteDesktop.Default.Connected(connection);   // also while allowed connections are not recorded
         lock (_gate)
         {
             _received++;
