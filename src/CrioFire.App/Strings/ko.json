@@ -963,5 +963,7 @@
   "A VPN was found.": "VPN을 찾았습니다.",
   "No VPN was found.": "VPN을 찾지 못했습니다.",
   "No other computer connected to this PC.": "이 PC에 연결한 다른 컴퓨터가 없습니다.",
-  "{0} from the internet, {1} from the local network, {2} through the VPN": "인터넷 {0}, 로컬 네트워크 {1}, VPN {2}"
+  "{0} from the internet, {1} from the local network, {2} through the VPN": "인터넷 {0}, 로컬 네트워크 {1}, VPN {2}",
+  "Block a whole network after 5 of its addresses were blocked within a week": "일주일 안에 주소 5개가 차단된 네트워크는 전체를 차단",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "여러 주소가 같은 계정을 공격하는 동안에는 그 계정에 한 번만 로그인 실패해도 차단"
 }

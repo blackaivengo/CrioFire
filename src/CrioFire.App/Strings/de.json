@@ -963,5 +963,7 @@
   "A VPN was found.": "Ein VPN wurde gefunden.",
   "No VPN was found.": "Kein VPN gefunden.",
   "No other computer connected to this PC.": "Kein anderer Computer hat sich mit diesem PC verbunden.",
-  "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} aus dem Internet, {1} aus dem lokalen Netzwerk, {2} über das VPN"
+  "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} aus dem Internet, {1} aus dem lokalen Netzwerk, {2} über das VPN",
+  "Block a whole network after 5 of its addresses were blocked within a week": "Ein ganzes Netz blockieren, wenn 5 seiner Adressen innerhalb einer Woche blockiert wurden",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "Solange viele Adressen dasselbe Konto angreifen, jede nach einer fehlgeschlagenen Anmeldung daran blockieren"
 }

@@ -18,6 +18,7 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
     private readonly Channel<SignInFailure> _failures = Channel.CreateBounded<SignInFailure>(new BoundedChannelOptions(20_000) { FullMode = BoundedChannelFullMode.DropOldest });
     private readonly Dictionary<string, EventLogWatcher> _watchers = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<(string Server, string Folder, string Files), LogTail> _mail = [];
+    private readonly Dictionary<(string Folder, bool Ftp), IisLog> _iis = [];
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -30,6 +31,7 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
             var lookForLogs = DateTime.MinValue;
             string? reported = null;
             string? mailFolder = null;
+            var iis = (Web: false, Ftp: false);
             var lookedBack = false;
             while (!stoppingToken.IsCancellationRequested)
             {
@@ -41,11 +43,13 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
                         StopWatching();
                         lookForLogs = DateTime.MinValue;
                     }
-                    else if (DateTime.UtcNow >= lookForLogs || settings.MailLogs != mailFolder)
+                    else if (DateTime.UtcNow >= lookForLogs || settings.MailLogs != mailFolder || iis != On(settings))
                     {
                         Watch();   // again now and then: OpenSSH or SQL Server may be installed later
                         mailFolder = settings.MailLogs;
                         FollowMail(store, mailFolder);
+                        iis = On(settings);
+                        FollowIis(iis.Web, iis.Ftp);
                         lookForLogs = DateTime.UtcNow + LogsAgain;
                     }
 
@@ -64,6 +68,11 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
                     }
 
                     RemoteDesktop.Default.Watch(settings.Enabled && settings.For(Defense.All.First(d => d.Name == RemoteDesktop.Name)).On ? settings.PortsOfRemoteDesktop() : []);
+                    foreach (var log in _iis.Values)
+                    {
+                        failures.AddRange(log.Read(DateTime.UtcNow));
+                    }
+
                     if (RemoteDesktop.Default.Knocking)
                     {
                         try
@@ -180,9 +189,28 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
         store.SaveMailServers([.. found.Select(f => f.Server == "Mail" ? f.Folder : f.Server).Distinct(StringComparer.OrdinalIgnoreCase)]);
     }
 
+    private static (bool Web, bool Ftp) On(OffenderSettings settings) =>
+        (settings.For(Defense.All.First(d => d.Id == "web")).On, settings.For(Defense.All.First(d => d.Id == "ftp")).On);
+
+    private void FollowIis(bool web, bool ftp)
+    {
+        var found = IisLog.Find(web, ftp);
+        foreach (var gone in _iis.Keys.Except(found).ToList())
+        {
+            _iis.Remove(gone);
+        }
+
+        foreach (var log in found.Where(f => !_iis.ContainsKey(f)))
+        {
+            _iis[log] = new IisLog(log.Folder, log.Ftp);
+            LogWatching(logger, log.Folder);
+        }
+    }
+
     private void StopWatching()
     {
         _mail.Clear();
+        _iis.Clear();
         foreach (var watcher in _watchers.Values)
         {
             watcher.EventRecordWritten -= OnEvent;

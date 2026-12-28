@@ -42,6 +42,112 @@ public sealed class OffenderTests : IDisposable
         Assert.Equal(target, failure?.Target);
     }
 
+    private OffenderKeeper Keeper(OffenderStore store, string exceptions, List<string> blocked) => new(store,
+        () => AddressRange.TryParseList(exceptions, out var r, out _) ? r : [],
+        (signIns, _) =>
+        {
+            blocked.Clear();
+            blocked.AddRange(signIns.SelectMany(r => new[] { r.Low.ToString(), r.High.ToString() }));
+        });
+
+    [Fact]
+    public void AWholeNetworkIsBlockedAfterSeveralOfItsAddresses()
+    {
+        var store = new OffenderStore(_dir);
+        store.Save(new OffenderSettings(Enabled: true, Failures: 2));
+        List<string> blocked = [];
+        var keeper = Keeper(store, "198.51.100.200", blocked);
+        SignInFailure[] Fail(string address) => [new(IPAddress.Parse(address), "SSH"), new(IPAddress.Parse(address), "SSH")];
+        for (var i = 1; i < OffenderKeeper.NetworkAfter; i++)
+        {
+            Assert.Single(keeper.Tick(Fail($"203.0.113.{i}"), Now));
+            Assert.Single(keeper.Tick(Fail($"198.51.100.{i}"), Now));
+        }
+
+        var added = keeper.Tick(Fail("203.0.113.99"), Now.AddHours(1));
+        Assert.Equal(["203.0.113.99", "203.0.113.0/24"], added.Select(o => o.Address));
+        Assert.Equal(Now.AddHours(25), added[1].UntilUtc);
+        Assert.Contains("203.0.113.255", blocked);
+        Assert.Single(keeper.Tick(Fail("198.51.100.99"), Now.AddHours(1)));                  // an exception is in that network
+
+        // It comes back after a day: until someone unblocks it.
+        Assert.Null(keeper.Tick(Fail("203.0.113.50"), Now.AddHours(30)).Single(o => o.Address == "203.0.113.0/24").UntilUtc);
+        store.Unblock("203.0.113.0/24");
+        Assert.DoesNotContain(store.All(), o => o.Address.StartsWith("203.", StringComparison.Ordinal));
+        Assert.Equal("2001:db8:1::/48", OffenderKeeper.NetworkOf("2001:db8:1:2::/64"));
+        Assert.Null(OffenderKeeper.NetworkOf("203.0.113.0/24"));
+    }
+
+    [Fact]
+    public void OneFailureIsEnoughOnAnAccountThatManyAttack()
+    {
+        var store = new OffenderStore(_dir);
+        store.Save(new OffenderSettings(Enabled: true, Networks: false));
+        var keeper = Keeper(store, string.Empty, []);
+        SignInFailure Fail(int i, string account) => new(IPAddress.Parse($"203.0.{i}.5"), "MailEnable") { Account = account };
+        for (var i = 1; i < TargetedAccounts.Attackers; i++)
+        {
+            Assert.Empty(keeper.Tick([Fail(i, i % 2 == 0 ? "info@example.com" : "INFO")], Now));
+        }
+
+        Assert.Equal("203.0.40.5", keeper.Tick([Fail(40, "info")], Now).Single().Address);
+        Assert.Empty(keeper.Tick([Fail(41, "someone.else")], Now));
+        Assert.Empty(keeper.Tick([Fail(42, "info")], Now.AddDays(2)));                       // the attack is over
+        for (var i = 1; i < TargetedAccounts.Attackers; i++)
+        {
+            Assert.Empty(keeper.Tick([Fail(100 + i, string.Empty)], Now.AddDays(4)));        // the server did not say whose account
+            Assert.Empty(keeper.Tick([Fail(100 + i, string.Empty) with { Target = RemoteDesktop.Name }], Now.AddDays(4)));
+        }
+
+        Assert.Single(keeper.Tick([Fail(150, string.Empty)], Now.AddDays(4)));
+        Assert.Empty(keeper.Tick([Fail(151, string.Empty) with { Target = RemoteDesktop.Name }], Now.AddDays(4)));
+        store.Save(store.Settings() with { Accounts = false });
+        Assert.Empty(keeper.Tick([.. Enumerable.Range(50, 15).Select(i => Fail(i, "sales"))], Now.AddDays(2)));
+    }
+
+    [Fact]
+    public void TheAccountIsReadFromTheLogs()
+    {
+        Assert.Equal("user.name@domain.com", MailLogs.Parse("09/01/20 00:00:19\tSMTP-IN\t6468.MAI\t2816\t203.0.113.5\tAUTH\tdmNj\t535 Invalid Username or Password\t34\t14\tuser.name@domain.com")!.Account);
+        Assert.Equal("user@example.com", MailLogs.Parse("12/28/26 00:06:56\tIMAP-IN\t\t3520\t203.0.113.5\tLOGIN\tLOGIN user@example.com **********\t4 NO LOGIN Failed - Invalid username or password.\t51\t39\t\t")!.Account);
+        Assert.Null(MailLogs.Parse("12/28/26 00:06:54\tIMAP-IN\t\t3520\t203.0.113.5\tAUTHENTICATE\tc2VjcmV0\t2 NO AUTHENTICATE LOGIN failed - Invalid username or password.\t64\t0\texample.com\t")!.Account);
+        Assert.Equal("admin", SignInFailure.Parse(Event(Security, 4625, """<Data Name="TargetUserName">admin</Data><Data Name="LogonType">3</Data><Data Name="IpAddress">203.0.113.5</Data>"""))!.Account);
+        Assert.Equal("root", SignInFailure.Parse(Event("OpenSSH", 4, """<Data Name="payload">Failed password for invalid user root from 203.0.113.7 port 5555 ssh2</Data>"""))!.Account);
+        Assert.Equal("203.0.113.5", MailLogs.Parse("12/28/26 00:06:56\tPOP-IN\t\t3520\t203.0.113.5\tPASS\tPASS **********\t-ERR Unable to log on\t51\t39")!.Address.ToString());
+        Assert.Null(MailLogs.Parse("12/28/26 00:06:56\tPOP-IN\t\t3520\t203.0.113.5\tPASS\tPASS **********\t+OK\t51\t39"));
+    }
+
+    [Fact]
+    public void SignInsToWebsitesAndFtpAreFoundInTheLogsOfIis()
+    {
+        var web = IisLog.Columns("date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs(User-Agent) cs(Referer) sc-status sc-substatus sc-win32-status time-taken");
+        static string Web(string method, string page, string status, string win32) => $"2026-12-28 12:00:00 192.0.2.1 {method} {page} - 443 - 203.0.113.5 Mozilla/5.0+(8.8.8.8) - {status} 1 {win32} 15";
+        foreach (var line in new[] { Web("POST", "/wp-login.php", "200", "0"), Web("POST", "/Mondo/lang/sys/login.aspx", "302", "0"), Web("POST", "/owa/auth.owa", "302", "0"), Web("POST", "/account/sign-in", "200", "0"), Web("GET", "/private/", "401", "1326") })
+        {
+            Assert.Equal(("203.0.113.5", "Websites"), (IisLog.Parse(line, web, ftp: false)?.Address.ToString(), IisLog.Parse(line, web, ftp: false)?.Target));
+        }
+
+        foreach (var line in new[] { Web("GET", "/wp-login.php", "200", "0"), Web("POST", "/contact", "200", "0"), Web("POST", "/login/style.css", "200", "0"), Web("GET", "/private/", "401", "5"), Web("GET", "/private/", "401", "2148074254"), "#Software: Microsoft", "x" })
+        {
+            Assert.Null(IisLog.Parse(line, web, ftp: false));
+        }
+
+        // A site's own columns, also when they change in the middle; nothing from before CrioFire looked.
+        var folder = Directory.CreateDirectory(Path.Combine(_dir, "FTPSVC2")).FullName;
+        Directory.CreateDirectory(Path.Combine(_dir, "W3SVC1"));
+        var file = Path.Combine(folder, "u_ex261228.log");
+        File.WriteAllText(file, "#Software: Microsoft\n#Fields: date time c-ip cs-method sc-status\n2026-12-28 11:00:00 203.0.113.9 PASS 530\n");
+        var log = new IisLog(folder, ftp: true);
+        Assert.Empty(log.Read(Now));
+        File.AppendAllText(file, "2026-12-28 12:00:00 203.0.113.5 PASS 530\n2026-12-28 12:00:00 203.0.113.6 PASS 230\n#Fields: date time cs-method sc-status c-ip\n2026-12-28 12:00:01 PASS 530 203.0.113.7\n");
+        Assert.Equal(["203.0.113.5", "203.0.113.7"], log.Read(Now.AddSeconds(2)).Select(f => f.Address.ToString()));
+        Assert.Equal((folder, true), Assert.Single(IisLog.Find(web: false, ftp: true, _dir)));
+        Assert.Equal(2, IisLog.Find(web: true, ftp: true, _dir).Count);
+        Assert.Empty(IisLog.Find(true, true, Path.Combine(_dir, "none")));
+        Assert.False(new OffenderSettings().For(Defense.All.Single(d => d.Id == "web")).On);
+        Assert.True(new OffenderSettings().For(Defense.All.Single(d => d.Id == "ftp")).On);
+    }
+
     [Fact]
     public void AUserNameCannotHaveSomebodyElseBlocked()
     {
@@ -345,7 +451,7 @@ public sealed class OffenderTests : IDisposable
         foreach (var bad in new[]
         {
             new OffenderSettings(Failures: 1), new OffenderSettings(MailLogs: @"\\server\logs"), new OffenderSettings(Steps: [5, 0]),
-            new OffenderSettings(Defenses: [new DefenseSetting("ftp")]), new OffenderSettings(Defenses: [new DefenseSetting("ssh", Minutes: 0)]),
+            new OffenderSettings(Defenses: [new DefenseSetting("gopher")]), new OffenderSettings(Defenses: [new DefenseSetting("ssh", Minutes: 0)]),
         })
         {
             Assert.False(Set(new ApiRequest { OffenderSettings = bad }).Ok);
@@ -371,7 +477,7 @@ public sealed class OffenderTests : IDisposable
         Assert.Equal([10, 60], CommandLine.Parse(["offenders", "steps", "10,60"], out _).OffenderSteps);
         Assert.Equal(@"D:\Mail\Logs", CommandLine.Parse(["offenders", "--mail-logs", @"D:\Mail\Logs"], out _).MailLogs);
         Assert.Equal("203.0.113.5", CommandLine.Parse(["offenders", "never", "203.0.113.5"], out _).FilePath);
-        foreach (var bad in new string[][] { ["set", "ftp", "on"], ["set", "ssh"], ["set", "ssh", "--failures", "many"], ["steps", "5,x"], ["--hours", "4"] })
+        foreach (var bad in new string[][] { ["set", "gopher", "on"], ["set", "ssh"], ["set", "ssh", "--failures", "many"], ["steps", "5,x"], ["--hours", "4"] })
         {
             Assert.Equal(CommandKind.Help, CommandLine.Parse(["offenders", .. bad], out error).Kind);
             Assert.NotNull(error);
@@ -386,7 +492,7 @@ public sealed class OffenderTests : IDisposable
         var store = new OffenderStore(_dir);
         var settings = store.Settings();
         Assert.True(settings is { Enabled: true, KeepThreats: true });
-        Assert.All(Defense.All, d => Assert.Equal(new DefenseSetting(d.Id, true, 4, 7), settings.For(d)));
+        Assert.All(Defense.All, d => Assert.Equal(new DefenseSetting(d.Id, d.On, 4, 7), settings.For(d)));
         Assert.Equal((1, Offender.SignIn), (store.All()[0].Times, store.All()[0].Source));
     }
 }

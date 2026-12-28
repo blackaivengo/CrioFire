@@ -967,5 +967,7 @@
   "A VPN was found.": "VPN найдена.",
   "No VPN was found.": "VPN не найдена.",
   "No other computer connected to this PC.": "Другие компьютеры к этому ПК не подключались.",
-  "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} из интернета, {1} из локальной сети, {2} через VPN"
+  "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} из интернета, {1} из локальной сети, {2} через VPN",
+  "Block a whole network after 5 of its addresses were blocked within a week": "Блокировать всю сеть, если за неделю заблокировано 5 её адресов",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "Пока одну учётную запись атакует много адресов, блокировать каждый после одного неудачного входа в неё"
 }

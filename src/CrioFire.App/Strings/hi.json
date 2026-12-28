@@ -963,5 +963,7 @@
   "A VPN was found.": "एक VPN मिला।",
   "No VPN was found.": "कोई VPN नहीं मिला।",
   "No other computer connected to this PC.": "कोई दूसरा कंप्यूटर इस PC से नहीं जुड़ा।",
-  "{0} from the internet, {1} from the local network, {2} through the VPN": "इंटरनेट से {0}, स्थानीय नेटवर्क से {1}, VPN से {2}"
+  "{0} from the internet, {1} from the local network, {2} through the VPN": "इंटरनेट से {0}, स्थानीय नेटवर्क से {1}, VPN से {2}",
+  "Block a whole network after 5 of its addresses were blocked within a week": "एक हफ़्ते में 5 पते ब्लॉक होने पर पूरा नेटवर्क ब्लॉक करें",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "जब कई पते एक ही खाते पर हमला करें, तो उस पर एक असफल साइन-इन के बाद ही हर पते को ब्लॉक करें"
 }

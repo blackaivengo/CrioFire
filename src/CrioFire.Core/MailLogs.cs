@@ -32,6 +32,7 @@ public static partial class MailLogs
         Add("hMailServer", "hmailserver_*.log", InstallFolder(@"SOFTWARE\hMailServer", "InstallLocation", "Logs"), Path.Combine(programs86, "hMailServer", "Logs"), Path.Combine(programs, "hMailServer", "Logs"));
         Add("MailEnable", "SMTP-Activity-*.log", Path.Combine(programs86, "Mail Enable", "Logging", "SMTP"), Path.Combine(programs, "Mail Enable", "Logging", "SMTP"));
         Add("MailEnable", "IMAP-Activity-*.log", Path.Combine(programs86, "Mail Enable", "Logging", "IMAP"), Path.Combine(programs, "Mail Enable", "Logging", "IMAP"));
+        Add("MailEnable", "POP-Activity-*.log", Path.Combine(programs86, "Mail Enable", "Logging", "POP"), Path.Combine(programs, "Mail Enable", "Logging", "POP"));
         Add("SmarterMail", "*smtpLog*.log", Path.Combine(drive ?? string.Empty, "SmarterMail", "Logs"),
             Path.Combine(programs86, "SmarterTools", "SmarterMail", "Logs"), Path.Combine(programs, "SmarterTools", "SmarterMail", "Logs"));
         return found;
@@ -41,11 +42,11 @@ public static partial class MailLogs
     public static SignInFailure? Parse(string line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        foreach (var (server, format) in new[] { ("hMailServer", HMailServer()), ("SmarterMail", SmarterMail()), ("MailEnable", MailEnableSmtp()), ("MailEnable", MailEnableImap()) })
+        foreach (var (server, format) in new[] { ("hMailServer", HMailServer()), ("SmarterMail", SmarterMail()), ("MailEnable", MailEnableSmtp()), ("MailEnable", MailEnableImap()), ("MailEnable", MailEnablePop()) })
         {
             if (format.Match(line) is { Success: true } m)
             {
-                return IPAddress.TryParse(m.Groups[1].Value, out var ip) ? new SignInFailure(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip, server) { AtUtc = Time(line) } : null;
+                return IPAddress.TryParse(m.Groups[1].Value, out var ip) ? new SignInFailure(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip, server) { AtUtc = Time(line), Account = Account(line) } : null;
             }
         }
 
@@ -70,6 +71,20 @@ public static partial class MailLogs
     // 12/27/26 12:00:00	IMAP-IN		3520	203.0.113.5	LOGIN	LOGIN user@example.com **********	4 NO LOGIN Failed - Invalid username or password.	51	39
     [GeneratedRegex(@"^[0-9/]+ [0-9:]+\tIMAP-IN\t[^\t]*\t(?:\d+\t)?([0-9A-Fa-f.:]+)\t(?:LOGIN|AUTHENTICATE)\t.*NO\s+(?:LOGIN|AUTHENTICATE)\b.*Failed", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
     private static partial Regex MailEnableImap();
+
+    // 12/27/26 12:00:00	POP-IN	...	3520	203.0.113.5	PASS	**********	-ERR ...   (built like the other two; no real sample seen yet)
+    [GeneratedRegex(@"^[0-9/]+ [0-9:]+\tPOP3?-IN\t[^\t]*\t(?:\d+\t)?([0-9A-Fa-f.:]+)\t(?:PASS|APOP|AUTH)\t[^\t]*\t-ERR", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
+    private static partial Regex MailEnablePop();
+
+    /// <summary>Whose mailbox, in MailEnable's lines: the last column (SMTP), or the first word after LOGIN (IMAP).</summary>
+    private static string? Account(string line)
+    {
+        var parts = line.Split('\t');
+        return parts.Length < 9 ? null
+            : parts[1] == "SMTP-IN" && parts[5] == "AUTH" && parts.Length > 10 && parts[10].Length > 0 ? parts[10]
+            : parts[1] == "IMAP-IN" && Array.IndexOf(parts, "LOGIN") is > 0 and var at && at + 1 < parts.Length && parts[at + 1].Split(' ') is [_, { Length: > 0 } user, ..] ? user.Trim('"')
+            : null;
+    }
 
     /// <summary>The time a line starts with, in this PC's time zone; null when it has no date.</summary>
     private static DateTime? Time(string line)

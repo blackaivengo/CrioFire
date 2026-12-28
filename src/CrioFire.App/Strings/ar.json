@@ -963,5 +963,7 @@
   "A VPN was found.": "تم العثور على شبكة VPN.",
   "No VPN was found.": "لم يتم العثور على شبكة VPN.",
   "No other computer connected to this PC.": "لم يتصل أي كمبيوتر آخر بهذا الكمبيوتر.",
-  "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} من الإنترنت، {1} من الشبكة المحلية، {2} عبر VPN"
+  "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} من الإنترنت، {1} من الشبكة المحلية، {2} عبر VPN",
+  "Block a whole network after 5 of its addresses were blocked within a week": "حظر الشبكة بأكملها بعد حظر 5 من عناوينها خلال أسبوع",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "عندما تهاجم عناوين كثيرة الحساب نفسه، احظر كلًّا منها بعد محاولة تسجيل دخول فاشلة واحدة إليه"
 }

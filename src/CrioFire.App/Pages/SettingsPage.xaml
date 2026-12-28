@@ -269,7 +269,13 @@
         <TextBox x:Name="StepsBox" Style="{StaticResource Field}" Width="260" HorizontalAlignment="Left" AutomationProperties.Name="Minutes blocked, step by step" />
         <TextBlock Text="Folder with your mail server's logs, if they are not in their usual place." Style="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,14,0,6" />
         <TextBox x:Name="MailLogsBox" Style="{StaticResource Field}" Width="440" HorizontalAlignment="Left" AutomationProperties.Name="Mail log folder" />
-        <CheckBox x:Name="KeepThreatsSwitch" Style="{StaticResource Switch}" Margin="0,16,0,14">
+        <CheckBox x:Name="NetworksSwitch" Style="{StaticResource Switch}" Margin="0,16,0,0">
+          <TextBlock Text="Block a whole network after 5 of its addresses were blocked within a week" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="AccountsSwitch" Style="{StaticResource Switch}" Margin="0,10,0,0">
+          <TextBlock Text="While many addresses attack the same account, block each after one failed sign-in to it" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox x:Name="KeepThreatsSwitch" Style="{StaticResource Switch}" Margin="0,10,0,14">
           <TextBlock Text="Keep addresses blocked that a threat blocklist named, also when the list no longer does" TextWrapping="Wrap" />
         </CheckBox>
         <StackPanel Orientation="Horizontal">

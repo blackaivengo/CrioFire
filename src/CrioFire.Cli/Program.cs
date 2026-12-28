@@ -539,11 +539,13 @@ static int Run(Backend api, Command command)
                     OffenderSettings = change switch
                     {
                         "on" or "off" => now with { Enabled = change == "on" },
+                        "networks" => now with { Networks = command.Enabled },
+                        "accounts" => now with { Accounts = command.Enabled },
                         "steps" => now with { Steps = command.OffenderSteps },
                         "mail-logs" => now with { MailLogs = command.MailLogs!.Equals("default", StringComparison.OrdinalIgnoreCase) ? null : command.MailLogs },
                         _ => Defense.All.Where(d => command.FilePath == "all" || d.Id == command.FilePath).Aggregate(now, (s, d) => s.With(s.For(d) with
                         {
-                            On = command.All ? command.Enabled : s.For(d).On,
+                            On = command.All && (d.On || !command.Enabled || command.FilePath == d.Id) ? command.Enabled : s.For(d).On,   // "all on" leaves out what needs a decision of its own
                             Failures = command.OffenderFailures ?? s.For(d).Failures,
                             Minutes = command.OffenderMinutes ?? s.For(d).Minutes,
                         })) with { RdpPorts = command.RdpPorts is null ? now.RdpPorts : command.RdpPorts.Equals("default", StringComparison.OrdinalIgnoreCase) ? null : command.RdpPorts },
@@ -580,6 +582,7 @@ static int Run(Backend api, Command command)
             }
 
             Console.WriteLine($"Blocked for {string.Join(", then ", (settings.Steps ?? OffenderSettings.DefaultSteps).Select(Time).Append("until someone unblocks it"))}.");
+            Console.WriteLine($"Whole networks: {(settings.Networks ? $"blocked after {OffenderKeeper.NetworkAfter} of their addresses in a week" : "never blocked")}. Accounts many addresses attack: {(settings.Accounts ? "one failure is enough" : "no special rule")}.");
             if (settings.MailLogs is not null)
             {
                 Console.WriteLine($"Mail server logs: {settings.MailLogs}");

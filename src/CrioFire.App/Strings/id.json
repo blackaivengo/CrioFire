@@ -963,5 +963,7 @@
   "A VPN was found.": "VPN ditemukan.",
   "No VPN was found.": "VPN tidak ditemukan.",
   "No other computer connected to this PC.": "Tidak ada komputer lain yang terhubung ke PC ini.",
-  "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} dari internet, {1} dari jaringan lokal, {2} melalui VPN"
+  "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} dari internet, {1} dari jaringan lokal, {2} melalui VPN",
+  "Block a whole network after 5 of its addresses were blocked within a week": "Blokir seluruh jaringan setelah 5 alamatnya diblokir dalam seminggu",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "Saat banyak alamat menyerang akun yang sama, blokir masing-masing setelah satu kali gagal masuk ke akun itu"
 }

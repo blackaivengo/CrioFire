@@ -370,6 +370,8 @@
   "Minutes blocked, step by step": "Minutes blocked, step by step",
   "Folder with your mail server's logs, if they are not in their usual place.": "Folder with your mail server's logs, if they are not in their usual place.",
   "Mail log folder": "Mail log folder",
+  "Block a whole network after 5 of its addresses were blocked within a week": "Block a whole network after 5 of its addresses were blocked within a week",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "While many addresses attack the same account, block each after one failed sign-in to it",
   "Keep addresses blocked that a threat blocklist named, also when the list no longer does": "Keep addresses blocked that a threat blocklist named, also when the list no longer does",
   "See blocked addresses →": "See blocked addresses →",
   "Logs for other systems": "Logs for other systems",

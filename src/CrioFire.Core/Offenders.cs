@@ -12,7 +12,8 @@ namespace CrioFire.Core;
 /// <param name="Id">For the command line and the settings file.</param>
 /// <param name="Name">Shown, and kept with the addresses it had blocked. Also a <see cref="SignInFailure.Target"/>.</param>
 /// <param name="Mail">A mail server.</param>
-public sealed record Defense(string Id, string Name, bool Mail = false)
+/// <param name="On">Whether it is protected when nobody set it.</param>
+public sealed record Defense(string Id, string Name, bool Mail = false, bool On = true)
 {
     public static IReadOnlyList<Defense> All { get; } =
     [
@@ -24,6 +25,8 @@ public sealed record Defense(string Id, string Name, bool Mail = false)
         new("hmailserver", "hMailServer", Mail: true),
         new("mailenable", "MailEnable", Mail: true),
         new("smartermail", "SmarterMail", Mail: true),
+        new("ftp", "FTP"),
+        new("web", "Websites", On: false),   // behind a proxy or a CDN every visitor has the same few addresses
     ];
 }
 
@@ -37,10 +40,12 @@ public sealed record DefenseSetting(string Id, bool On = true, int Failures = Of
 /// <param name="Defenses">The defenses that were set on their own.</param>
 /// <param name="Steps">How many minutes an address is blocked the first time, the second and so on. After the last step it stays blocked until someone unblocks it.</param>
 /// <param name="RdpPorts">The ports Remote Desktop is reached on, e.g. "3390"; null: the one Windows uses.</param>
+/// <param name="Networks">A whole network is blocked when several of its addresses were.</param>
+/// <param name="Accounts">While many addresses attack one account, a single failure on it is enough.</param>
 /// <param name="KeepThreats">An address that was blocked because a threat blocklist named it stays blocked, also when the list no longer does.</param>
 public sealed record OffenderSettings(
     bool Enabled = false, int Failures = OffenderSettings.DefaultFailures, int Minutes = OffenderSettings.DefaultMinutes, string? MailLogs = null,
-    List<DefenseSetting>? Defenses = null, List<int>? Steps = null, bool KeepThreats = true, string? RdpPorts = null)
+    List<DefenseSetting>? Defenses = null, List<int>? Steps = null, bool KeepThreats = true, string? RdpPorts = null, bool Networks = true, bool Accounts = true)
 {
     public const int DefaultFailures = 10;
     public const int DefaultMinutes = 10;
@@ -54,7 +59,7 @@ public sealed record OffenderSettings(
     {
         ArgumentNullException.ThrowIfNull(defense);
         // Mail servers are tried slowly: once every ten or twenty minutes, all day long.
-        return Defenses?.FirstOrDefault(d => d.Id == defense.Id) ?? new DefenseSetting(defense.Id, true, Failures, defense.Mail && Minutes == DefaultMinutes ? DefaultMailMinutes : Minutes);
+        return Defenses?.FirstOrDefault(d => d.Id == defense.Id) ?? new DefenseSetting(defense.Id, defense.On, Failures, defense.Mail && Minutes == DefaultMinutes ? DefaultMailMinutes : Minutes);
     }
 
     /// <summary>The Remote Desktop ports to watch.</summary>
@@ -146,6 +151,9 @@ public sealed record OffenderPage(int Total, int Offset, List<Offender> Items);
 /// <param name="Target">What it tried to sign in to: the name of a <see cref="Defense"/>.</param>
 public sealed record SignInFailure(IPAddress Address, string Target)
 {
+    /// <summary>Whose account, where the log says so. The attacker's own words: only compared with each other, never shown.</summary>
+    public string? Account { get; init; }
+
     /// <summary>When it happened, where the log says so.</summary>
     public DateTime? AtUtc { get; init; }
 
@@ -184,13 +192,13 @@ public sealed record SignInFailure(IPAddress Address, string Target)
         string? Field(string name) => data.FirstOrDefault(d => (string?)d.Attribute("Name") == name)?.Value;
         return (id, provider) switch
         {
-            ("4625", "Microsoft-Windows-Security-Auditing") => Create(Field("IpAddress"), Field("LogonType") == "10" ? "Remote Desktop" : "Windows"),
+            ("4625", "Microsoft-Windows-Security-Auditing") => Create(Field("IpAddress"), Field("LogonType") == "10" ? "Remote Desktop" : "Windows", Field("TargetUserName")),
             ("140", "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS") => Create(Field("IPString"), "Remote Desktop"),
-            ("4", "OpenSSH") => Create(Match(@"^(?:sshd[^:]*: )?Failed \S+ for .* from (\S+) port \d+(?: ssh2)?(?:: \S+ \S+)?$", Field("payload")), "SSH"),
+            ("4", "OpenSSH") => Create(Match(@"^(?:sshd[^:]*: )?Failed \S+ for .* from (\S+) port \d+(?: ssh2)?(?:: \S+ \S+)?$", Field("payload")), "SSH", Match(@"^(?:sshd[^:]*: )?Failed \S+ for (?:invalid user )?(.*) from \S+ port ", Field("payload"))),
             // Only a wrong user name or password: other errors here are Exchange servers failing to trust each other.
             ("1035", "MSExchangeTransport" or "MSExchangeFrontEndTransport") when data.Count >= 4 && data[0].Value == "LogonDenied" => Create(data[3].Value, "Exchange"),
             ("18456", _) when provider == "MSSQLSERVER" || provider.StartsWith("MSSQL$", StringComparison.Ordinal) =>
-                Create(Match(@"\[CLIENT: ([^\]\s]+)\]\s*$", data.Count > 0 ? data.Where(d => d.Value.Length > 0).LastOrDefault()?.Value : null), "SQL Server"),
+                Create(Match(@"\[CLIENT: ([^\]\s]+)\]\s*$", data.Count > 0 ? data.Where(d => d.Value.Length > 0).LastOrDefault()?.Value : null), "SQL Server", data.Count > 0 ? data[0].Value : null),
             _ => null,
         };
     }
@@ -198,8 +206,8 @@ public sealed record SignInFailure(IPAddress Address, string Target)
     private static string? Match(string pattern, string? text) =>
         text is not null && Regex.Match(text, pattern, RegexOptions.Singleline | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)) is { Success: true } m ? m.Groups[1].Value : null;
 
-    private static SignInFailure? Create(string? address, string target) =>
-        IPAddress.TryParse(address, out var ip) ? new SignInFailure(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip, target) : null;
+    private static SignInFailure? Create(string? address, string target, string? account = null) =>
+        IPAddress.TryParse(address, out var ip) ? new SignInFailure(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip, target) { Account = account } : null;
 }
 
 /// <summary>Counts failed sign-ins per address. In memory; a flood of different addresses can't make it grow without limit.</summary>
@@ -273,6 +281,78 @@ public sealed class OffenderTracker
         {
             _failures.Remove(quiet);
         }
+    }
+}
+
+/// <summary>
+/// Finds accounts that many addresses attack together, each of them too seldom to stand out. In
+/// memory, with an upper limit; names are kept as a hash.
+/// </summary>
+public sealed class TargetedAccounts
+{
+    /// <summary>So many addresses failing on one account within a day are an attack.</summary>
+    public const int Attackers = 10;
+
+    private const int MaxAccounts = 5_000;
+    private static readonly TimeSpan Day = TimeSpan.FromDays(1);
+
+    private readonly Dictionary<string, Dictionary<string, DateTime>> _seen = new(StringComparer.Ordinal);
+
+    /// <summary>Notes a failure; true when the account is under attack from many addresses.</summary>
+    public bool Observe(string subject, SignInFailure failure, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(failure);
+        // Mail servers often don't say whose account it was (or refuse before a name was given). Those
+        // count together. Not for Remote Desktop: there it would be the administrator's own mistake.
+        if (string.IsNullOrWhiteSpace(failure.Account) && Defense.All.All(d => d.Name != failure.Target || !d.Mail))
+        {
+            return false;
+        }
+
+        var at = failure.AtUtc is { } t && t < nowUtc ? t : nowUtc;
+        if (nowUtc - at > Day)
+        {
+            return false;
+        }
+
+        // "INFO@Example.com" and "info" are the same mailbox to an attacker.
+        var name = (failure.Account ?? string.Empty).Trim().ToUpperInvariant();
+        name = name[(name.LastIndexOf('\\') + 1)..].Split('@')[0];
+        var key = failure.Target + "|" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(name)));
+        if (!_seen.TryGetValue(key, out var from))
+        {
+            if (_seen.Count >= MaxAccounts)
+            {
+                foreach (var quiet in _seen.Where(s => s.Value.Values.All(v => nowUtc - v > Day)).Select(s => s.Key).ToList())
+                {
+                    _seen.Remove(quiet);
+                }
+
+                if (_seen.Count >= MaxAccounts)
+                {
+                    _seen.Remove(_seen.MinBy(s => s.Value.Values.Max()).Key);
+                }
+            }
+
+            _seen[key] = from = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        }
+
+        if (from.Count < Attackers * 4 || from.ContainsKey(subject))
+        {
+            from[subject] = at;
+        }
+
+        if (from.Count < Attackers)
+        {
+            return false;
+        }
+
+        foreach (var old in from.Where(f => nowUtc - f.Value > Day).Select(f => f.Key).ToList())
+        {
+            from.Remove(old);
+        }
+
+        return from.Count >= Attackers;
     }
 }
 
@@ -612,13 +692,57 @@ public sealed class OffenderStore(string folder)
 /// <param name="apply">Blocks these: the first for incoming connections only, the second both ways.</param>
 public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<AddressRange>> exceptions, Action<IReadOnlyList<AddressRange>, IReadOnlyList<AddressRange>> apply)
 {
+    /// <summary>So many blocked addresses of one network within a week, and the whole network is blocked.</summary>
+    public const int NetworkAfter = 5;
+
+    private static readonly TimeSpan Week = TimeSpan.FromDays(7);
+
     private readonly OffenderTracker _tracker = new();
+    private readonly TargetedAccounts _targeted = new();
+    private readonly Dictionary<string, DateTime> _signedIn = new(StringComparer.Ordinal);
     private string? _judged;
     private string? _applied;
     private DateTime _nextEnd = DateTime.MaxValue;
 
     /// <summary>Someone signed in to Remote Desktop from this address.</summary>
-    public void SignedIn(string subject) => _tracker.Forgive(subject, RemoteDesktop.Name);
+    public void SignedIn(string subject)
+    {
+        _tracker.Forgive(subject, RemoteDesktop.Name);
+        _signedIn[subject] = DateTime.UtcNow;
+    }
+
+    /// <summary>The network an address belongs to: the last number of an IPv4 address left open, or an IPv6 /48 (often one customer's).</summary>
+    public static string? NetworkOf(string subject)
+    {
+        ArgumentNullException.ThrowIfNull(subject);
+        return !IPAddress.TryParse(subject.Split('/')[0], out var ip) || (subject.Contains('/', StringComparison.Ordinal) && ip.AddressFamily == AddressFamily.InterNetwork) ? null
+            : ip.AddressFamily == AddressFamily.InterNetwork ? $"{new IPAddress([.. ip.GetAddressBytes()[..3], 0])}/24"
+            : subject.EndsWith("/64", StringComparison.Ordinal) ? $"{new IPAddress([.. ip.GetAddressBytes()[..6], .. new byte[10]])}/48" : null;
+    }
+
+    /// <summary>Blocks the network of an address that was just blocked, when it is one of several there. Null: not (yet).</summary>
+    private Offender? BlockNetwork(Offender latest, OffenderSettings settings, Func<string, bool> allowed, DateTime nowUtc)
+    {
+        if (NetworkOf(latest.Address) is not { } network || allowed(network) || !AddressRange.TryParse(network, out var range) || range is null)
+        {
+            return null;
+        }
+
+        var known = store.Find(network);
+        var there = store.All().Where(o => o.Source == Offender.SignIn && nowUtc - o.SinceUtc < Week && NetworkOf(o.Address) == network).ToList();
+        if (known?.BlockedAt(nowUtc) == true || there.Count < NetworkAfter
+            || _signedIn.Any(s => nowUtc - s.Value < Week && AddressRange.TryParse(s.Key, out var r) && BlocklistParser.Overlap(range, r!)))   // someone of ours is there too
+        {
+            return null;
+        }
+
+        // Several addresses are no typing mistake: it starts with the longest time.
+        var times = (known?.Times ?? 0) + 1;
+        var offender = new Offender(network, nowUtc, settings.Until(times - 1 + Math.Max(1, (settings.Steps ?? OffenderSettings.DefaultSteps).Count), nowUtc), latest.Reason,
+            there.Sum(o => o.Failures), times, known?.FirstUtc ?? nowUtc, Offender.SignIn, known?.Attempts ?? 0, known?.LastUtc);
+        store.Put(offender, nowUtc);
+        return offender;
+    }
 
     /// <summary>One round; returns the addresses that were blocked in it.</summary>
     public IReadOnlyList<Offender> Tick(IEnumerable<SignInFailure> failures, DateTime nowUtc)
@@ -636,7 +760,7 @@ public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<Addre
                 if (Defense.All.FirstOrDefault(d => d.Name == failure.Target) is { } defense && settings.For(defense) is { On: true } setting
                     && OffenderTracker.Subject(failure.Address) is { } subject
                     && !(failure.AtUtc is { } at && at <= store.SettledUtc(subject.Text))   // read again after a restart: led to a block already, or was forgiven
-                    && _tracker.Observe(subject.Text, failure.Target, setting, nowUtc, failure.AtUtc) is { } count && !Allowed(subject.Text))
+                    && _tracker.Observe(subject.Text, failure.Target, _targeted.Observe(subject.Text, failure, nowUtc) && settings.Accounts ? setting with { Failures = 1 } : setting, nowUtc, failure.AtUtc) is { } count && !Allowed(subject.Text))
                 {
                     var known = store.Find(subject.Text);
                     if (known?.BlockedAt(nowUtc) == true)
@@ -649,6 +773,10 @@ public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<Addre
                         times, known?.FirstUtc ?? known?.SinceUtc ?? nowUtc, Offender.SignIn, known?.Attempts ?? 0, known?.LastUtc);
                     store.Put(offender, nowUtc);
                     added.Add(offender);
+                    if (settings.Networks && BlockNetwork(offender, settings, Allowed, nowUtc) is { } network)
+                    {
+                        added.Add(network);
+                    }
                 }
             }
 

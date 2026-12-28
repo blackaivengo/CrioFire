@@ -963,5 +963,7 @@
   "A VPN was found.": "একটি VPN পাওয়া গেছে।",
   "No VPN was found.": "কোনো VPN পাওয়া যায়নি।",
   "No other computer connected to this PC.": "অন্য কোনো কম্পিউটার এই পিসিতে সংযোগ করেনি।",
-  "{0} from the internet, {1} from the local network, {2} through the VPN": "ইন্টারনেট থেকে {0}, স্থানীয় নেটওয়ার্ক থেকে {1}, VPN দিয়ে {2}"
+  "{0} from the internet, {1} from the local network, {2} through the VPN": "ইন্টারনেট থেকে {0}, স্থানীয় নেটওয়ার্ক থেকে {1}, VPN দিয়ে {2}",
+  "Block a whole network after 5 of its addresses were blocked within a week": "এক সপ্তাহে ৫টি ঠিকানা ব্লক হলে পুরো নেটওয়ার্ক ব্লক করুন",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "অনেক ঠিকানা একই অ্যাকাউন্টে আক্রমণ করলে, সেটিতে একবার ব্যর্থ সাইন-ইনের পরই প্রতিটি ব্লক করুন"
 }

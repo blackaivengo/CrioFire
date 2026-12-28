@@ -963,5 +963,7 @@
   "A VPN was found.": "Bir VPN bulundu.",
   "No VPN was found.": "VPN bulunamadı.",
   "No other computer connected to this PC.": "Bu bilgisayara başka bir bilgisayar bağlanmadı.",
-  "{0} from the internet, {1} from the local network, {2} through the VPN": "İnternetten {0}, yerel ağdan {1}, VPN üzerinden {2}"
+  "{0} from the internet, {1} from the local network, {2} through the VPN": "İnternetten {0}, yerel ağdan {1}, VPN üzerinden {2}",
+  "Block a whole network after 5 of its addresses were blocked within a week": "Bir hafta içinde 5 adresi engellenen ağın tamamını engelle",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "Birçok adres aynı hesaba saldırırken her birini o hesapta tek başarısız oturum açmadan sonra engelle"
 }

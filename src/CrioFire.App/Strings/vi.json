@@ -963,5 +963,7 @@
   "A VPN was found.": "Đã tìm thấy VPN.",
   "No VPN was found.": "Không tìm thấy VPN.",
   "No other computer connected to this PC.": "Không có máy tính nào khác kết nối đến PC này.",
-  "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} từ internet, {1} từ mạng cục bộ, {2} qua VPN"
+  "{0} from the internet, {1} from the local network, {2} through the VPN": "{0} từ internet, {1} từ mạng cục bộ, {2} qua VPN",
+  "Block a whole network after 5 of its addresses were blocked within a week": "Chặn cả mạng khi 5 địa chỉ của mạng đó bị chặn trong một tuần",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "Khi nhiều địa chỉ tấn công cùng một tài khoản, chặn từng địa chỉ sau một lần đăng nhập thất bại vào tài khoản đó"
 }

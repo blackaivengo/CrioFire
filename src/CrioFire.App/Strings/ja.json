@@ -963,5 +963,7 @@
   "A VPN was found.": "VPN が見つかりました。",
   "No VPN was found.": "VPN は見つかりませんでした。",
   "No other computer connected to this PC.": "他のコンピューターからこの PC への接続はありません。",
-  "{0} from the internet, {1} from the local network, {2} through the VPN": "インターネットから {0}、ローカル ネットワークから {1}、VPN 経由 {2}"
+  "{0} from the internet, {1} from the local network, {2} through the VPN": "インターネットから {0}、ローカル ネットワークから {1}、VPN 経由 {2}",
+  "Block a whole network after 5 of its addresses were blocked within a week": "1 週間に 5 つのアドレスがブロックされたネットワークは全体をブロックする",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "多数のアドレスが同じアカウントを攻撃している間は、そのアカウントへのサインイン失敗 1 回でブロックする"
 }

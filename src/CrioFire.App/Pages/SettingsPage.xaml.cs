@@ -505,6 +505,8 @@ public partial class SettingsPage : UserControl, IPage
         StepsBox.Text = string.Join(", ", (settings.Steps ?? OffenderSettings.DefaultSteps).Select(m => m.ToString(culture)));
         MailLogsBox.Text = settings.MailLogs ?? string.Empty;
         KeepThreatsSwitch.IsChecked = settings.KeepThreats;
+        NetworksSwitch.IsChecked = settings.Networks;
+        AccountsSwitch.IsChecked = settings.Accounts;
     }
 
     private async Task ChangeOffendersAsync(ApiRequest request)
@@ -547,6 +549,8 @@ public partial class SettingsPage : UserControl, IPage
             Steps = [.. steps.OfType<int>()],
             MailLogs = folder.Length == 0 ? null : folder,
             KeepThreats = KeepThreatsSwitch.IsChecked == true,
+            Networks = NetworksSwitch.IsChecked == true,
+            Accounts = AccountsSwitch.IsChecked == true,
             RdpPorts = port.Length == 0 || port == _rdpPort?.ToString(CultureInfo.InvariantCulture) ? null : port,   // follows Windows when it is the same
         };
         if (settings.Problem() is { } problem)

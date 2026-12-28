@@ -171,8 +171,10 @@ internal static class CommandLine
           criofire offenders set <defense>|all [on|off] [--failures <n>] [--minutes <n>]
                                               What is protected, and after how many failures in how many
                                               minutes. Defenses: windows, rdp, ssh, sql, exchange,
-                                              hmailserver, mailenable, smartermail. For rdp also
+                                              hmailserver, mailenable, smartermail, ftp, web. For rdp also
                                               --port <n>|default: where Remote Desktop is reached
+          criofire offenders networks on|off  Block a whole network after 5 of its addresses in a week
+          criofire offenders accounts on|off  One failure is enough while many addresses attack an account
           criofire offenders steps 5,30,1440  Minutes an address is blocked the first time, the second and
                                               so on; after the last one it stays blocked
           criofire offenders block|unblock|never <address>
@@ -415,7 +417,7 @@ internal static class CommandLine
         }
     }
 
-    private const string OffendersUsage = "Usage: criofire offenders [on|off] | set <defense>|all [on|off] [--failures <n>] [--minutes <n>] [--port <n>|default] | steps <minutes,minutes,...>|default | block|unblock|never <address> | --mail-logs <folder>|default. Defenses: ";
+    private const string OffendersUsage = "Usage: criofire offenders [on|off] | set <defense>|all [on|off] [--failures <n>] [--minutes <n>] [--port <n>|default] | networks|accounts on|off | steps <minutes,minutes,...>|default | block|unblock|never <address> | --mail-logs <folder>|default. Defenses: ";
 
     private static Command ParseOffenders(string[] rest, out string? error)
     {
@@ -427,6 +429,7 @@ internal static class CommandLine
             "on" or "off" when rest.Length == 1 => new Command(CommandKind.Offenders, UpdateAction: word),
             "block" or "unblock" or "never" when rest.Length == 2 => new Command(CommandKind.Offenders, UpdateAction: word, FilePath: rest[1]),
             "--mail-logs" when rest.Length == 2 => new Command(CommandKind.Offenders, UpdateAction: "mail-logs", MailLogs: rest[1]),
+            "networks" or "accounts" when rest.Length == 2 && rest[1].ToLowerInvariant() is "on" or "off" => new Command(CommandKind.Offenders, UpdateAction: word, Enabled: rest[1].Equals("on", StringComparison.OrdinalIgnoreCase)),
             "steps" when rest.Length == 2 && Steps(rest[1]) is { } steps => new Command(CommandKind.Offenders, UpdateAction: word, OffenderSteps: steps),
             "set" when rest.Length > 2 && rest[1].ToLowerInvariant() is var id && (id == "all" || Defense.All.Any(d => d.Id == id)) => ParseDefense(id, rest[2..]),
             _ => null,

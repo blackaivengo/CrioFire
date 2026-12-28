@@ -245,11 +245,25 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
     from one address within that time count at once. Only connections that were really made count, so
     nobody can have another address blocked with forged packets. The port is the one set in Windows, or
     another one you give (`criofire offenders set rdp --port 3390`);
-  - the text logs of hMailServer (SMTP, POP3, IMAP), MailEnable (SMTP, IMAP) and SmarterMail (SMTP),
+  - the text logs of hMailServer (SMTP, POP3, IMAP), MailEnable (SMTP, IMAP, POP) and SmarterMail (SMTP),
     in their usual folders or the one given in Settings or with `criofire offenders --mail-logs <folder>`. The mail
     server's own logging of SMTP conversations must be on. Signing in where it is not allowed, and
     trying to send mail for others without signing in, count too. After a start the service also looks
     at what these logs hold already.
+
+  - the logs of IIS in their usual folder: FTP, and websites (off until you turn it on:
+    `criofire offenders set web on --failures 20`). For a website a refused Windows or basic sign-in
+    counts, and every time a sign-in form is sent (login pages, WordPress, Outlook on the web), because
+    the log does not say whether the password was right. **Leave it off behind a proxy or a CDN** such as
+    Cloudflare: all visitors then have its addresses.
+
+  Botnets try each password from another address. Two things help against that: when 5 addresses of one
+  network (IPv4 /24, IPv6 /48) were blocked within a week, the whole network is, for a day and then until you
+  unblock it, unless someone signed in to Remote Desktop from there or it holds an exception
+  (`criofire offenders networks off`); and while 10 or more addresses attack the same account within a day,
+  one failed sign-in to it is enough (`criofire offenders accounts off`); mail servers often do not log whose
+  account it was, and those failures count together. The real owner's typing mistake
+  then costs 5 minutes, the first time.
 
   Addresses of private networks are never blocked, so nobody in the office locks the office out. To
   keep your own fixed address from ever being blocked, add it as an exception first: `criofire

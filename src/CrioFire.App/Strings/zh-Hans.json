@@ -963,5 +963,7 @@
   "A VPN was found.": "找到了 VPN。",
   "No VPN was found.": "未找到 VPN。",
   "No other computer connected to this PC.": "没有其他电脑连接到这台电脑。",
-  "{0} from the internet, {1} from the local network, {2} through the VPN": "来自互联网 {0}，来自本地网络 {1}，通过 VPN {2}"
+  "{0} from the internet, {1} from the local network, {2} through the VPN": "来自互联网 {0}，来自本地网络 {1}，通过 VPN {2}",
+  "Block a whole network after 5 of its addresses were blocked within a week": "一周内有 5 个地址被阻止时，阻止整个网络",
+  "While many addresses attack the same account, block each after one failed sign-in to it": "当许多地址攻击同一帐户时，对该帐户登录失败一次即阻止该地址"
 }
