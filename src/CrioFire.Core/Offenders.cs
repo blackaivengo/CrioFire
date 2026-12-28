@@ -114,6 +114,9 @@ public sealed record Offender(
     public const string ThreatReason = "Threat blocklist";
     public const string ManualReason = "Blocked by hand";
 
+    /// <summary>Failed to sign in; to what was not kept.</summary>
+    public const string SignInReason = "Failed sign-ins";
+
     public bool BlockedAt(DateTime nowUtc) => UntilUtc is not { } until || until > nowUtc;
 }
 
@@ -273,6 +276,9 @@ public sealed class OffenderStore(string folder)
 
     private string BlockedPath => Path.Combine(folder, "blocked.json");
 
+    /// <summary>There once the history was looked through: see <see cref="AddFromHistory"/>.</summary>
+    private string HistoryPath => Path.Combine(folder, "history.txt");
+
     private string MailPath => Path.Combine(folder, "mail.json");
 
     /// <summary>Goes up when an address comes, goes or changes its time: the firewall has to follow.</summary>
@@ -415,6 +421,63 @@ public sealed class OffenderStore(string folder)
         }
     }
 
+    /// <summary>
+    /// Once: puts the addresses on the list that were blocked before CrioFire kept one, from the
+    /// history of blocked connections. Returns how many.
+    /// </summary>
+    public int AddFromHistory(Func<IEnumerable<LoggedEvent>> history, Func<string, bool> allowed, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(history);
+        ArgumentNullException.ThrowIfNull(allowed);
+        if (File.Exists(HistoryPath))
+        {
+            return 0;
+        }
+
+        var keepThreats = Settings().KeepThreats;
+        var found = new Dictionary<string, (bool Threat, DateTime First, DateTime Last, int Count)>(StringComparer.Ordinal);
+        foreach (var e in history())
+        {
+            if (e.Allowed || e.Kind is not (nameof(FilterKind.Blocklist) or nameof(FilterKind.Offender))
+                || !IPEndPoint.TryParse(e.Remote ?? string.Empty, out var remote) || OffenderTracker.Subject(remote.Address) is not { } subject)
+            {
+                continue;
+            }
+
+            var threat = e.Kind == nameof(FilterKind.Blocklist);
+            var time = DateTime.SpecifyKind(e.TimeUtc, DateTimeKind.Utc);
+            found[subject.Text] = found.TryGetValue(subject.Text, out var f)
+                ? (f.Threat || threat, time < f.First ? time : f.First, time > f.Last ? time : f.Last, f.Count + 1)
+                : (threat, time, time, 1);
+        }
+
+        var added = 0;
+        lock (_gate)
+        {
+            foreach (var (address, f) in found)
+            {
+                if (List().ContainsKey(address) || allowed(address) || (f.Threat && !keepThreats))
+                {
+                    continue;
+                }
+
+                // The versions before blocked failed sign-ins for a day.
+                Put(f.Threat
+                    ? new Offender(address, f.First, null, Offender.ThreatReason, 0, FirstUtc: f.First, Source: Offender.Threat, Attempts: f.Count, LastUtc: f.Last)
+                    : new Offender(address, f.First, f.First.AddDays(1), Offender.SignInReason, 0, FirstUtc: f.First, Attempts: f.Count, LastUtc: f.Last), nowUtc);
+                added++;
+            }
+
+            if (added > 0)
+            {
+                Write();
+            }
+        }
+
+        File.WriteAllText(HistoryPath, "The history of blocked connections was looked through for addresses to put on the list.\n");
+        return added;
+    }
+
     /// <summary>Writes the list when it changed: at once, or every now and then.</summary>
     public void Flush(DateTime nowUtc, bool now = false)
     {
@@ -473,11 +536,13 @@ public sealed class OffenderStore(string folder)
     {
         if (_list is null)
         {
-            _list = new Dictionary<string, Offender>(StringComparer.OrdinalIgnoreCase);
-            foreach (var offender in JsonFile.Read(BlockedPath, OffenderJson.Default.ListOffender) ?? [])
+            var list = new Dictionary<string, Offender>(StringComparer.OrdinalIgnoreCase);
+            foreach (var offender in JsonFile.ReadToChange(BlockedPath, OffenderJson.Default.ListOffender) ?? [])
             {
-                _list[offender.Address] = offender;
+                list[offender.Address] = offender;
             }
+
+            _list = list;
         }
 
         return _list;

@@ -445,6 +445,31 @@ internal static class JsonFile
         File.Move(path + ".tmp", path, overwrite: true);
     }
 
+    /// <summary>
+    /// Reads what is about to be changed and written back. A file that is there but cannot be read
+    /// is not the same as none: it is tried again, and then the error is reported, never written over.
+    /// </summary>
+    public static T? ReadToChange<T>(string path, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)
+        where T : class
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return File.Exists(path) ? JsonSerializer.Deserialize(File.ReadAllText(path), type) : null;
+            }
+            catch (JsonException)
+            {
+                File.Copy(path, path + ".damaged", overwrite: true);   // kept for someone to look at
+                return null;
+            }
+            catch (Exception ex) when (attempt < 5 && ex is (IOException or UnauthorizedAccessException))
+            {
+                Thread.Sleep(100 * attempt);   // a virus scanner or a backup has it open
+            }
+        }
+    }
+
     public static T? Read<T>(string path, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)
         where T : class
     {

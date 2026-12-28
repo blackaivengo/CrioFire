@@ -30,6 +30,7 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
             var lookForLogs = DateTime.MinValue;
             string? reported = null;
             string? mailFolder = null;
+            var lookedBack = false;
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
@@ -57,6 +58,15 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
                     failures.AddRange(_mail.Values.SelectMany(m => m.Read(DateTime.UtcNow)).Select(MailLogs.Parse).OfType<SignInFailure>());
                     if (engine.IsInstalled())
                     {
+                        if (!lookedBack)
+                        {
+                            var allowed = exceptions.Exceptions();
+                            var log = new TrafficLog(TrafficLog.DefaultPath);
+                            store.AddFromHistory(() => TrafficHistory.Read(log, DateTime.UtcNow.AddDays(-365)),
+                                a => AddressRange.TryParse(a, out var r) && allowed.Any(x => BlocklistParser.Overlap(x, r!)), DateTime.UtcNow);
+                            lookedBack = true;
+                        }
+
                         foreach (var offender in keeper.Tick(failures, DateTime.UtcNow))
                         {
                             security.Add(offender);

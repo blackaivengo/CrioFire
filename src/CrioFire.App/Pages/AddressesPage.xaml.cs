@@ -57,8 +57,8 @@ public partial class AddressesPage : UserControl, IPage
 
     public FrameworkElement? Actions => null;
 
-    /// <summary>No timer: it would jump the list while you select in it. There is a Refresh button.</summary>
-    public TimeSpan? AutoRefresh => null;
+    /// <summary>The list on screen is only touched when something in it changed.</summary>
+    public TimeSpan? AutoRefresh => TimeSpan.FromSeconds(10);
 
     public bool FocusSearch()
     {
@@ -105,12 +105,15 @@ public partial class AddressesPage : UserControl, IPage
         }
 
         _offset = page.Offset;
-        var kept = Selected().ToHashSet(StringComparer.Ordinal);
         var rows = page.Items.Select(o => ToRow(o, now)).ToList();
-        Table.ItemsSource = rows;
-        foreach (var row in rows.Where(r => kept.Contains(r.Address)))
+        if (Table.ItemsSource is not List<AddressRow> shown || !shown.SequenceEqual(rows))
         {
-            Table.SelectedItems.Add(row);
+            var kept = Selected().ToHashSet(StringComparer.Ordinal);
+            Table.ItemsSource = rows;
+            foreach (var row in rows.Where(r => kept.Contains(r.Address)))
+            {
+                Table.SelectedItems.Add(row);
+            }
         }
 
         if (data.Info is { } info)
@@ -136,7 +139,7 @@ public partial class AddressesPage : UserControl, IPage
         return new AddressRow(
             o.Address,
             o.UntilUtc is not { } until ? L.T("Until unblocked") : blocked ? L.T($"Until {Time(until)}") : L.T($"Time was up {Time(until)}"),
-            o.Source switch { Offender.Threat => L.T("Threat blocklist"), Offender.Manual => L.T("Blocked by hand"), _ => o.Reason },
+            o.Source switch { Offender.Threat => L.T("Threat blocklist"), Offender.Manual => L.T("Blocked by hand"), _ => o.Reason == Offender.SignInReason ? L.T("Failed sign-ins") : o.Reason },
             Fmt.Count(o.Times),
             Fmt.Count(o.Failures),
             Fmt.Count(o.Attempts),

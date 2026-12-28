@@ -223,6 +223,47 @@ public sealed class OffenderTests : IDisposable
     }
 
     [Fact]
+    public void AddressesBlockedBeforeTheListExistedComeFromTheHistory()
+    {
+        LoggedEvent Stopped(double hoursAgo, string remote, string kind) => new(Now.AddHours(-hoursAgo), "x", "TCP", remote, "in", kind);
+        LoggedEvent[] history =
+        [
+            Stopped(9, "203.0.113.40:5000", nameof(FilterKind.Blocklist)), Stopped(2, "203.0.113.40:5001", nameof(FilterKind.Blocklist)),
+            Stopped(30, "203.0.113.41:5000", nameof(FilterKind.Offender)), Stopped(3, "203.0.113.42:5000", nameof(FilterKind.Offender)),
+            Stopped(1, "203.0.113.43:5000", nameof(FilterKind.DefaultBlock)), Stopped(1, "192.168.1.5:5000", nameof(FilterKind.Blocklist)),
+            Stopped(1, "203.0.113.44:5000", nameof(FilterKind.Blocklist)), Stopped(1, "203.0.113.45:5000", nameof(FilterKind.Blocklist)),
+        ];
+        var store = new OffenderStore(_dir);
+        store.Block("203.0.113.45", Now);
+        Assert.Equal(3, store.AddFromHistory(() => history, a => a == "203.0.113.44", Now));
+        var threat = store.Find("203.0.113.40")!;
+        Assert.Equal((Offender.Threat, null, 2, Now.AddHours(-9), Now.AddHours(-2)), (threat.Source, threat.UntilUtc, threat.Attempts, threat.FirstUtc, threat.LastUtc));
+        Assert.False(store.Find("203.0.113.41")!.BlockedAt(Now));
+        Assert.Equal(Now.AddHours(21), store.Find("203.0.113.42")!.UntilUtc);
+        Assert.Equal(Offender.Manual, store.Find("203.0.113.45")!.Source);
+
+        store.Unblock("203.0.113.40");
+        Assert.Equal(0, new OffenderStore(_dir).AddFromHistory(() => throw new InvalidOperationException("read again"), _ => false, Now));   // only once
+        Assert.Equal(3, new OffenderStore(_dir).All().Count);
+    }
+
+    [Fact]
+    public void AListThatCannotBeReadIsNotWrittenOver()
+    {
+        var path = Path.Combine(_dir, "blocked.json");
+        new OffenderStore(_dir).Block("203.0.113.5", Now);
+        using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.ThrowsAny<IOException>(() => new OffenderStore(_dir).All());
+        }
+
+        Assert.Single(new OffenderStore(_dir).All());
+        File.WriteAllText(path, "[{\"address\":");
+        Assert.Empty(new OffenderStore(_dir).All());
+        Assert.True(File.Exists(path + ".damaged"));
+    }
+
+    [Fact]
     public void TheListIsFilteredSortedAndPaged()
     {
         var store = new OffenderStore(_dir);

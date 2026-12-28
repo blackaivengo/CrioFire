@@ -1,6 +1,7 @@
 using CrioFire.Core;
 using CrioFire.Service;
 using Microsoft.Extensions.Hosting.WindowsServices;
+using Microsoft.Extensions.Logging.EventLog;
 
 // criofire-svc.exe: the privileged Windows service (service name "criofire").
 // FirewallWorker logs blocked connections; ApiService serves the local API on \\.\pipe\criofire;
@@ -17,6 +18,7 @@ builder.Services.AddWindowsService(options => options.ServiceName = "criofire");
 // Our own Event Log writer instead of the standard one, which can stop the service when a write
 // is refused; the console only when someone runs the program by hand.
 builder.Logging.ClearProviders();
+builder.Services.Configure<EventLogSettings>(settings => settings.SourceName = "criofire");   // the name of the service, as documented; not of its program
 builder.Services.AddSingleton<ILoggerProvider, SafeEventLogProvider>();
 builder.Logging.AddFilter<SafeEventLogProvider>(level => level >= LogLevel.Warning);
 builder.Logging.AddFilter<SafeEventLogProvider>(LogExportService.Category, LogLevel.Information);   // only written when an administrator turned it on

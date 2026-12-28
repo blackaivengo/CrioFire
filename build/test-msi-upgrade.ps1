@@ -93,6 +93,12 @@ function Check-Installed([string] $version, [string] $step, [bool] $hasRule = $t
         $rules = & $cli list | Out-String
         Check ($rules -match 'Block' -and $rules -notmatch 'No CrioFire rules') "$($step): the rule added earlier is still there"
     }
+    if ($hasRule) {
+        $offenders = & $cli offenders | Out-String
+        Check ($offenders -match 'Attack protection: on' -and $offenders -match 'ssh\s+7 failed sign-ins in 9 minutes') "$($step): attack protection is still set as before ($($offenders.Trim()))"
+        Check ($offenders -match '203\.0\.113\.77\s+Blocked by hand') "$($step): the blocked address is still on the list"
+        Check ((& $cli blocklist | Out-String) -match '198\.51\.100\.9') "$($step): the exception is still there"
+    }
     $run = (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name CrioFire -ErrorAction SilentlyContinue).CrioFire
     Check ($run -match 'criofire-ui\.exe" --tray --machine$') "$($step): the app still starts at sign-in ($run)"
 }
@@ -116,6 +122,10 @@ Invoke-Msi "/i `"$newer`" CRIOFIRE_MODE=learning CRIOFIRE_ALLOW_RUNNING=0 CRIOFI
 Check-Installed '99.0.0' 'newer version' -hasRule $false
 & $cli block --tcp --port 9 | Out-Host
 Check ($LASTEXITCODE -eq 0) 'a rule can be added'
+foreach ($set in @('offenders', 'on'), @('offenders', 'set', 'ssh', 'on', '--failures', '7', '--minutes', '9'), @('offenders', 'block', '203.0.113.77'), @('blocklist', 'except', '198.51.100.9')) {
+    & $cli @set | Out-Host
+    Check ($LASTEXITCODE -eq 0) "criofire $($set -join ' ')"
+}
 # The upgrades below run with the service locked: Windows Installer may still stop and replace it.
 & $cli protection on | Out-Host
 Check ($LASTEXITCODE -eq 0) 'tamper protection can be turned on'
