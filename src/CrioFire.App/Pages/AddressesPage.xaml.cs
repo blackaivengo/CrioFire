@@ -24,17 +24,25 @@ public partial class AddressesPage : UserControl, IPage
     private bool _descending = true;
     private int _offset;
     private Answer? _loaded;
+    private OffenderFilter? _shown;
 
     private sealed record Answer(OffenderFilter Filter, OffenderPage? Page, OffenderInfo? Info, string? Error);
 
     /// <summary>One row.</summary>
-    public sealed record AddressRow(string Address, string Until, string Reason, string Times, string Failures, string Attempts, string First, string Since, Brush ChipBrush, Brush ChipTextBrush);
+    public sealed record AddressRow(string Address, string Until, string Reason, string Times, string Failures, string Attempts, string First, string Since, Brush ChipBrush, Brush ChipTextBrush)
+    {
+        public bool Forever { get; init; }
+
+        /// <summary>Its time is up: only remembered.</summary>
+        public bool Ended { get; init; }
+    }
 
     internal AddressesPage(AppModel model)
     {
         _model = model;
         InitializeComponent();
         GridLayout.FillHeight(this, minimum: 560);
+        RowMenu.Attach<AddressRow>(Table, d => d as AddressRow, (menu, owner, row) => FillMenu(menu, owner, SelectedRows() is { Count: > 1 } many && many.Contains(row) ? many : [row]));
         _sorts = new Dictionary<GridViewColumn, string>
         {
             [AddressColumn] = "address", [UntilColumn] = "until", [ReasonColumn] = "reason", [TimesColumn] = "times",
@@ -109,13 +117,14 @@ public partial class AddressesPage : UserControl, IPage
         if (Table.ItemsSource is not List<AddressRow> shown || !shown.SequenceEqual(rows))
         {
             var kept = Selected().ToHashSet(StringComparer.Ordinal);
-            Table.ItemsSource = rows;
+            GridLayout.ReplaceRows(Table, rows, stay: _shown == data.Filter);   // refreshed: stay where the reader is
             foreach (var row in rows.Where(r => kept.Contains(r.Address)))
             {
                 Table.SelectedItems.Add(row);
             }
         }
 
+        _shown = data.Filter;
         if (data.Info is { } info)
         {
             Subtitle = L.T($"{Fmt.Count(info.BlockedNow)} blocked now, {Fmt.Count(info.Kept)} on the list. They stay here until you unblock them.");
@@ -146,7 +155,11 @@ public partial class AddressesPage : UserControl, IPage
             Time(o.FirstUtc ?? o.SinceUtc),
             Time(o.SinceUtc),
             (Brush)FindResource(blocked ? "ChipFireBrush" : "InsetBrush"),
-            (Brush)FindResource(blocked ? "ChipFireTextBrush" : "Text2Brush"));
+            (Brush)FindResource(blocked ? "ChipFireTextBrush" : "Text2Brush"))
+        {
+            Forever = o.UntilUtc is null,
+            Ended = !blocked,
+        };
     }
 
     // ---- filters, order, pages ----
@@ -195,6 +208,48 @@ public partial class AddressesPage : UserControl, IPage
     }
 
     // ---- actions ----
+
+    /// <summary>The right-click menu: for the row under the mouse, or for all selected ones when it is among them.</summary>
+    private void FillMenu(ContextMenu menu, Window owner, IReadOnlyList<AddressRow> rows)
+    {
+        List<string> addresses = [.. rows.Select(r => r.Address)];
+        menu.Items.Add(RowMenu.Heading(rows.Count == 1 ? addresses[0] : L.T($"{rows.Count} selected rows")));
+        menu.Items.Add(RowMenu.Item(rows.All(r => r.Ended) ? L.T("Remove from the list") : L.T("Unblock"), async () => await ChangeAsync("unblock", addresses)));
+        menu.Items.Add(RowMenu.Item(L.T("Block permanently"), async () => await ChangeAsync("block", addresses), enabled: rows.Any(r => !r.Forever), danger: true));
+        menu.Items.Add(RowMenu.Item(L.T("Never block"), async () => await ChangeAsync("never", addresses)));
+        if (rows.Count == 1)
+        {
+            // A network (203.0.113.0/24, or the /64 an IPv6 attacker has) is looked up by its first address.
+            var address = addresses[0];
+            var first = address.Split('/', '-')[0].Trim();
+            var search = address == first ? address : first.EndsWith("::", StringComparison.Ordinal) ? first[..^1] : first;
+            menu.Items.Add(new Separator());
+            menu.Items.Add(RowMenu.Item(L.T($"Show connections with {address}"), () => _model.OpenActivity(new ActivityQuery("all", Minutes: 43200, Search: search))));
+            menu.Items.Add(RowMenu.Item(L.T($"Look up {first} online"), () => RowMenu.Browse($"https://ipinfo.io/{first}")));
+            menu.Items.Add(RowMenu.Item(L.T("Network tools…"), () => NetworkToolsWindow.Open(owner, _model, address), enabled: NetworkTools.Address(address) is not null));
+        }
+
+        menu.Items.Add(new Separator());
+        menu.Items.Add(RowMenu.Item(L.T("Copy address"), () => RowMenu.Copy(_model, string.Join(Environment.NewLine, addresses))));
+    }
+
+    /// <summary>For <see cref="PageCheck"/>: builds the menu for one row and for several.</summary>
+    internal void CheckMenu()
+    {
+        var now = DateTime.UtcNow;
+        List<AddressRow> rows = [ToRow(new Offender("203.0.113.5", now, null, "MailEnable", 3), now), ToRow(new Offender("2001:db8::/64", now, now.AddMinutes(-1), "MailEnable", 3), now)];
+        foreach (var some in new List<AddressRow>[] { [rows[0]], [rows[1]], rows })
+        {
+            var menu = new ContextMenu();
+            FillMenu(menu, Window.GetWindow(this)!, some);
+            if (menu.Items.Count < 6)
+            {
+                throw new InvalidOperationException("The menu of a blocked address is not complete.");
+            }
+        }
+    }
+
+    private List<AddressRow> SelectedRows() => [.. Table.SelectedItems.OfType<AddressRow>()];
 
     private List<string> Selected() => [.. Table.SelectedItems.OfType<AddressRow>().Select(r => r.Address)];
 

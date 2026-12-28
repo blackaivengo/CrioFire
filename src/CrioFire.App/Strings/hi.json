@@ -939,5 +939,7 @@
   "Opening {0}…": "{0} खुल रहा है…",
   "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "वह पोर्ट जिस पर रिमोट डेस्कटॉप उपलब्ध है। जिन कनेक्शन के बाद साइन-इन नहीं होता, वे असफल साइन-इन गिने जाते हैं। कई पोर्ट अल्पविराम से अलग करें; Windows में सेट पोर्ट के लिए खाली छोड़ें।",
   "on port": "पोर्ट",
-  "Remote Desktop port": "रिमोट डेस्कटॉप पोर्ट"
+  "Remote Desktop port": "रिमोट डेस्कटॉप पोर्ट",
+  "Block permanently": "स्थायी रूप से ब्लॉक करें",
+  "Remove from the list": "सूची से हटाएँ"
 }

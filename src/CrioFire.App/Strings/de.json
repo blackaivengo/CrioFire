@@ -939,5 +939,7 @@
   "Opening {0}…": "{0} wird geöffnet…",
   "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "Der Port, über den Remotedesktop erreichbar ist. Verbindungen dorthin, auf die keine Anmeldung folgt, zählen als fehlgeschlagene Anmeldungen. Mehrere Ports mit Kommas trennen; leer für den in Windows eingestellten.",
   "on port": "auf Port",
-  "Remote Desktop port": "Remotedesktop-Port"
+  "Remote Desktop port": "Remotedesktop-Port",
+  "Block permanently": "Dauerhaft blockieren",
+  "Remove from the list": "Aus der Liste entfernen"
 }

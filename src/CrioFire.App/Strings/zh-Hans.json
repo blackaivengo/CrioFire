@@ -939,5 +939,7 @@
   "Opening {0}…": "正在打开{0}…",
   "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "远程桌面使用的端口。连接到该端口后没有登录的，计为登录失败。多个端口用逗号分隔；留空则使用 Windows 中设置的端口。",
   "on port": "端口",
-  "Remote Desktop port": "远程桌面端口"
+  "Remote Desktop port": "远程桌面端口",
+  "Block permanently": "永久阻止",
+  "Remove from the list": "从列表中移除"
 }

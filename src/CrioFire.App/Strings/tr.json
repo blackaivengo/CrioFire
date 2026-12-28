@@ -939,5 +939,7 @@
   "Opening {0}…": "{0} açılıyor…",
   "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "Uzak Masaüstü'ne erişilen bağlantı noktası. Ardından oturum açılmayan bağlantılar başarısız oturum açma sayılır. Birden çok bağlantı noktasını virgülle ayırın; Windows'ta ayarlı olan için boş bırakın.",
   "on port": "bağlantı noktası:",
-  "Remote Desktop port": "Uzak Masaüstü bağlantı noktası"
+  "Remote Desktop port": "Uzak Masaüstü bağlantı noktası",
+  "Block permanently": "Kalıcı olarak engelle",
+  "Remove from the list": "Listeden kaldır"
 }

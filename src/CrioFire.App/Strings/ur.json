@@ -939,5 +939,7 @@
   "Opening {0}…": "{0} کھل رہا ہے…",
   "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "وہ پورٹ جس پر ریموٹ ڈیسک ٹاپ دستیاب ہے۔ جن کنکشنز کے بعد سائن اِن نہ ہو وہ ناکام سائن اِن شمار ہوتے ہیں۔ کئی پورٹس کوما سے الگ کریں؛ Windows میں مقرر پورٹ کے لیے خالی چھوڑیں۔",
   "on port": "پورٹ",
-  "Remote Desktop port": "ریموٹ ڈیسک ٹاپ پورٹ"
+  "Remote Desktop port": "ریموٹ ڈیسک ٹاپ پورٹ",
+  "Block permanently": "مستقل طور پر بلاک کریں",
+  "Remove from the list": "فہرست سے ہٹائیں"
 }

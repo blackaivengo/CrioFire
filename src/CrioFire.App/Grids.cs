@@ -181,6 +181,20 @@ internal sealed class Pager
 /// <summary>How a list uses the room it has.</summary>
 internal static class GridLayout
 {
+    /// <summary>Shows other rows without losing the place: a new list of rows otherwise starts at the top.</summary>
+    /// <param name="stay">False for another page or filter: that starts at the top.</param>
+    public static void ReplaceRows(ListView list, System.Collections.IEnumerable rows, bool stay)
+    {
+        var view = MouseWheel.Inside(list);
+        var place = stay ? view?.VerticalOffset ?? 0 : 0;
+        list.ItemsSource = rows;
+        if (view is not null)
+        {
+            list.UpdateLayout();
+            view.ScrollToVerticalOffset(place);
+        }
+    }
+
     /// <summary>
     /// Gives the last column whatever width the other columns leave (never less than
     /// <paramref name="minimum"/>), also after the window or another column is resized.

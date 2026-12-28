@@ -221,7 +221,18 @@ internal static class RowMenu
 {
     /// <param name="convert">Turns a row's data into a target, or null for rows without a menu.</param>
     /// <param name="selection">For lists with multi-select: the selected connections.</param>
-    public static void Attach(FrameworkElement list, AppModel model, Func<object, MenuTarget?> convert, Func<IReadOnlyList<TrafficItem>>? selection = null)
+    public static void Attach(FrameworkElement list, AppModel model, Func<object, MenuTarget?> convert, Func<IReadOnlyList<TrafficItem>>? selection = null) =>
+        Attach(list, convert, (menu, owner, target) =>
+        {
+            var selected = selection?.Invoke() ?? [];
+            Fill(menu, model, owner, target, selected.Count > 1 ? selected : null);
+        });
+
+    /// <summary>A right-click menu for the rows of any list.</summary>
+    /// <param name="convert">Turns a row's data into what the menu is about, or null for no menu.</param>
+    /// <param name="fill">Puts the items into the empty menu.</param>
+    public static void Attach<T>(FrameworkElement list, Func<object, T?> convert, Action<ContextMenu, Window, T> fill)
+        where T : class
     {
         var menu = new ContextMenu();
         list.ContextMenu = menu;
@@ -235,9 +246,8 @@ internal static class RowMenu
                 return;
             }
 
-            var selected = selection?.Invoke() ?? [];
             menu.Items.Clear();
-            Fill(menu, model, owner, target, selected.Count > 1 ? selected : null);
+            fill(menu, owner, target);
         };
     }
 
@@ -268,7 +278,8 @@ internal static class RowMenu
         return new MenuTarget(app, null, address, port);
     }
 
-    private static MenuTarget? Find(DependencyObject? source, DependencyObject list, Func<object, MenuTarget?> convert)
+    private static T? Find<T>(DependencyObject? source, DependencyObject list, Func<object, T?> convert)
+        where T : class
     {
         for (var d = source; d is not null && d != list; d = d is Visual or Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
         {
@@ -284,7 +295,7 @@ internal static class RowMenu
     private static void Fill(ContextMenu menu, AppModel model, Window owner, MenuTarget t, IReadOnlyList<TrafficItem>? many)
     {
         var title = many is not null ? L.T($"{many.Count} selected rows") : t.Who;
-        menu.Items.Add(new MenuItem { Header = title, IsHitTestVisible = false, Focusable = false, FontWeight = FontWeights.SemiBold });
+        menu.Items.Add(Heading(title));
 
         if (many is not null)
         {
@@ -360,7 +371,9 @@ internal static class RowMenu
         menu.Items.Add(Item(L.T("Copy details"), () => Copy(model, ConnectionFacts.AsText(t.Who, t.App, ConnectionFacts.For(t, model)))));
     }
 
-    private static MenuItem Item(string header, Action action, bool enabled = true, bool danger = false)
+    internal static MenuItem Heading(string title) => new() { Header = title, IsHitTestVisible = false, Focusable = false, FontWeight = FontWeights.SemiBold };
+
+    internal static MenuItem Item(string header, Action action, bool enabled = true, bool danger = false)
     {
         var item = new MenuItem { Header = header, IsEnabled = enabled };
         if (danger)

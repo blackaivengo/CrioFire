@@ -939,5 +939,7 @@
   "Opening {0}…": "جارٍ فتح {0}…",
   "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "المنفذ الذي يتم الوصول عبره إلى سطح المكتب البعيد. الاتصالات التي لا يتبعها تسجيل دخول تُحتسب محاولات فاشلة. افصل بين المنافذ بفواصل؛ واتركه فارغًا للمنفذ المضبوط في Windows.",
   "on port": "على المنفذ",
-  "Remote Desktop port": "منفذ سطح المكتب البعيد"
+  "Remote Desktop port": "منفذ سطح المكتب البعيد",
+  "Block permanently": "حظر دائم",
+  "Remove from the list": "إزالة من القائمة"
 }

@@ -30,6 +30,7 @@ internal static class PageCheck
             app.MainWindow = window;
             window.Start(showWindow: true);
             await window.CheckPagesAsync();
+            MouseWheel.Check();
             Finish(report, null);
         }
         catch (Exception ex)

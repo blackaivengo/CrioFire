@@ -939,5 +939,7 @@
   "Opening {0}…": "Membuka {0}…",
   "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "Port untuk mengakses Desktop Jarak Jauh. Koneksi ke port ini yang tidak diikuti proses masuk dihitung sebagai gagal masuk. Beberapa port dipisahkan koma; kosongkan untuk port yang diatur di Windows.",
   "on port": "pada port",
-  "Remote Desktop port": "Port Desktop Jarak Jauh"
+  "Remote Desktop port": "Port Desktop Jarak Jauh",
+  "Block permanently": "Blokir permanen",
+  "Remove from the list": "Hapus dari daftar"
 }

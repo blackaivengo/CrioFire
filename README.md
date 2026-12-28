@@ -240,7 +240,8 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   blocklist except <address>`. Windows records failed sign-ins only when *Audit Logon: Failure* is on:
   the default on Windows Server, not on Windows 10 and 11.
 - **Blocked addresses**: every address blocked for failing to sign in, for being on a threat
-  blocklist, or by hand, on a page of its own: sort, filter, search, unblock. An address stays on the
+  blocklist, or by hand, on a page of its own: sort, filter, search, unblock. Right-click an address to unblock it,
+  block it permanently, never block it, see its connections, look it up or open the network tools. It stays on the
   list until you remove it, also when its time is up, so CrioFire knows how often it came back. One
   that a threat blocklist named stays blocked, also when the list no longer names it (a setting). A
   blocklist's addresses appear once they were stopped, not all of them at once. The list holds up to

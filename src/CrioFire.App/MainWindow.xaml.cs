@@ -152,6 +152,11 @@ public partial class MainWindow : Window
                 dashboard.ShowSampleIncidents();
             }
 
+            if (_pages[name] is AddressesPage addresses)
+            {
+                addresses.CheckMenu();
+            }
+
             PageCheck.BuildTemplates((DependencyObject)_pages[name]);
             foreach (var glow in new[] { "off", "on", "auto" })
             {

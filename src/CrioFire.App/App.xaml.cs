@@ -17,6 +17,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        MouseWheel.Initialize();
 
         if (e.Args is [PageCheck.Argument, var report, var language])
         {

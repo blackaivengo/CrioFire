@@ -939,5 +939,7 @@
   "Opening {0}…": "{0} を開いています…",
   "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "リモート デスクトップに接続するポート。接続後にサインインがなかった場合は、サインイン失敗として数えます。複数のポートはコンマで区切ります。空の場合は Windows で設定されたポートを使います。",
   "on port": "ポート",
-  "Remote Desktop port": "リモート デスクトップのポート"
+  "Remote Desktop port": "リモート デスクトップのポート",
+  "Block permanently": "無期限にブロック",
+  "Remove from the list": "一覧から削除"
 }

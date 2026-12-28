@@ -939,5 +939,7 @@
   "Opening {0}…": "Abrindo {0}…",
   "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "A porta usada pela Área de Trabalho Remota. Conexões a ela sem um login em seguida contam como falhas de login. Várias portas separadas por vírgulas; vazio para a definida no Windows.",
   "on port": "na porta",
-  "Remote Desktop port": "Porta da Área de Trabalho Remota"
+  "Remote Desktop port": "Porta da Área de Trabalho Remota",
+  "Block permanently": "Bloquear permanentemente",
+  "Remove from the list": "Remover da lista"
 }

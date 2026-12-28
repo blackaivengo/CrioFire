@@ -943,5 +943,7 @@
   "Opening {0}…": "Открывается: {0}…",
   "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "Порт, на котором доступен удалённый рабочий стол. Подключения к нему, за которыми не последовал вход, считаются неудачными входами. Несколько портов через запятую; пусто — порт, заданный в Windows.",
   "on port": "на порту",
-  "Remote Desktop port": "Порт удалённого рабочего стола"
+  "Remote Desktop port": "Порт удалённого рабочего стола",
+  "Block permanently": "Заблокировать навсегда",
+  "Remove from the list": "Удалить из списка"
 }

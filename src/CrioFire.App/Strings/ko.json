@@ -939,5 +939,7 @@
   "Opening {0}…": "{0} 여는 중…",
   "The port Remote Desktop is reached on. Connections to it that no sign-in follows count as failed sign-ins. Several ports with commas in between; empty for the one set in Windows.": "원격 데스크톱에 접속하는 포트입니다. 연결 후 로그인이 없으면 로그인 실패로 계산합니다. 여러 포트는 쉼표로 구분하고, Windows에 설정된 포트를 쓰려면 비워 두세요.",
   "on port": "포트",
-  "Remote Desktop port": "원격 데스크톱 포트"
+  "Remote Desktop port": "원격 데스크톱 포트",
+  "Block permanently": "영구 차단",
+  "Remove from the list": "목록에서 제거"
 }
