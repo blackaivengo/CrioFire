@@ -11,7 +11,9 @@ maintainer's approval in GitHub, and only that approved job can get an Azure tok
 4. The **Sign** job pauses: GitHub shows "Review deployments". Approve it (web or mobile app).
 5. The job signs CrioFire's own binaries, builds the x64 and ARM64 MSI installers (CrioFire and
    CrioFire Server) from them and signs those too, verifies every signature names CrioSoft LLC, adds a portable zip per
-   architecture, writes `SHA256SUMS.txt` and creates a **draft** GitHub Release.
+   architecture, writes `SHA256SUMS.txt`, records with GitHub which commit and run built the files
+   (`criofire.sigstore.json`; check a download with `gh attestation verify <file> --repo blackaivengo/CrioFire`)
+   and creates a **draft** GitHub Release.
 6. Check the draft, then publish it. Installed copies with the update check on (the default) see
    the published release within a day: they read GitHub's "latest release", which skips drafts and
    releases marked **pre-release**. Mark a preview tag (`v0.2.0-beta.1`) as a pre-release before

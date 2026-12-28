@@ -4,11 +4,21 @@
 
 Please do **not** open a public issue for security problems.
 
-Report privately through GitHub: **Security -> Report a vulnerability** on this repository
-(private vulnerability reporting). Include the CrioFire version, Windows version and
+Report privately through GitHub:
+<https://github.com/blackaivengo/CrioFire/security/advisories/new>. If you cannot use GitHub, write to
+<support@criosoft.com> with "Security" in the subject and without the details; we will agree on a safe
+way to send them. Include the CrioFire version, Windows version and
 architecture, and steps to reproduce.
 
 We aim to acknowledge reports within 3 business days and to agree on a disclosure date with you.
+
+Only the newest release gets security fixes.
+
+## Research
+
+Test on computers you own or may test. We won't take legal action over good-faith research that stays
+within this policy, avoids other people's data and gives us a fair chance to fix the problem before it
+is published. There is no paid bounty; we credit you in the release notes if you want.
 
 ## Scope
 
@@ -17,6 +27,8 @@ escalation through `criofire-svc` or its local API, tampering with signed releas
 anything that could leave a PC unexpectedly cut off from the network.
 
 ## What a firewall cannot do
+
+The full list is in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md).
 
 CrioFire controls which programs may use the network. Malware already running with
 administrator rights can remove any user-mode filter, and code injected into an allowed program

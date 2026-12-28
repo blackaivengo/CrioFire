@@ -522,7 +522,8 @@ See [docs/RELEASING.md](docs/RELEASING.md).
 ## Contributing and security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as described in
-[SECURITY.md](SECURITY.md).
+[SECURITY.md](SECURITY.md). What CrioFire does not stop is on one page:
+[docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md).
 
 ## License
 
