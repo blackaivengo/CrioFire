@@ -115,7 +115,7 @@ public sealed class FirewallTests : IDisposable
         engine.SetIncoming(blocks);
         engine.SetIncoming(blocks);
         Assert.Equal(blocks.Count, engine.CountBootFilters());
-        Assert.Equal(blocks.Count, engine.ListFilters().Count(f => f.Kind == FilterKind.Incoming));   // Windows lists only those in force now
+        Assert.Equal(blocks.Count, engine.ListFilters().Count(f => f.Kind == FilterKind.Incoming));   // listed once
         engine.SetIncoming([]);
         Assert.Equal(0, engine.CountBootFilters());
         engine.SetPanic(PanicState.BlockAll);

@@ -984,7 +984,7 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
     /// <summary>The most startup filters of one kind.</summary>
     private const int MostBootFilters = 64;
 
-    /// <summary>Startup filters of one kind: 1 closed ports, 2 panic. Windows leaves them out when it lists filters, so they have keys of their own.</summary>
+    /// <summary>Startup filters of one kind: 1 closed ports, 2 panic. They have keys of their own, and ListFilters leaves them out: each repeats a filter that is there already.</summary>
     private static Guid BootKey(int kind, int number) => new(0x6b0c9a11, 0x5f27, 0x4c0e, 0x9d, 0x41, 0x2e, 0x7a, 0x13, 0xc5, (byte)kind, (byte)number);
 
     /// <summary>Set while filters for the time before Windows' filtering service runs are added.</summary>
@@ -1271,7 +1271,7 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
         return filters.Count;
     }
 
-    /// <summary>Lists the filters that belong to the criofire-provider.</summary>
+    /// <summary>Lists the filters that belong to the criofire-provider, without those that only hold while Windows starts.</summary>
     public IReadOnlyList<CrioFireFilter> ListFilters()
     {
         ThrowIfDisposed();
@@ -1292,7 +1292,7 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
                     for (var i = 0; i < count; i++)
                     {
                         var f = entries[i];
-                        if (f->providerKey == null || *f->providerKey != WfpIds.ProviderKey)
+                        if (f->providerKey == null || *f->providerKey != WfpIds.ProviderKey || (f->flags & FwpmFlags.FWPM_FILTER_FLAG_BOOTTIME) != 0)   // those for the start of Windows: see ReplaceBootFilters
                         {
                             continue;
                         }
