@@ -953,9 +953,9 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
 
         foreach (var block in blocks)
         {
-            var rule = new NetRule(RuleAction.Block, TrafficDirection.Inbound, block.Udp ? NetProtocol.Udp : NetProtocol.Tcp, block.Ports is null ? string.Empty : string.Join(',', block.Ports), string.Empty, null);
+            var rule = new NetRule(RuleAction.Block, TrafficDirection.Inbound, block.Udp ? NetProtocol.Udp : NetProtocol.Tcp, string.Empty, string.Empty, null);
             var layer = block.Family == System.Net.Sockets.AddressFamily.InterNetworkV6 ? FilterLayers.RecvAcceptV6 : FilterLayers.RecvAcceptV4;
-            AddNetFilter(layer, rule, [.. block.From ?? []], null, "CrioFire: closed for incoming connections", FilterDescriptions.Incoming, FwpActionType.FWP_ACTION_BLOCK, exactly: IncomingWeight);
+            AddNetFilter(layer, rule, [.. block.From ?? []], null, "CrioFire: closed for incoming connections", FilterDescriptions.Incoming, FwpActionType.FWP_ACTION_BLOCK, exactly: IncomingWeight, exactPorts: block.Ports);
         }
 
         tx.Commit();
@@ -1663,16 +1663,21 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
     /// Builds one filter's conditions. WFP ORs conditions on the same field and ANDs different
     /// fields: (app) AND (protocol: tcp OR udp) AND (port: a OR b) AND (address: x OR y).
     /// </summary>
-    private ulong AddNetFilter(FilterLayer layer, NetRule rule, List<AddressRange> addresses, AppId? appId, string name, string description, uint action, byte? weight = null, ulong? exactly = null)
+    private ulong AddNetFilter(FilterLayer layer, NetRule rule, List<AddressRange> addresses, AppId? appId, string name, string description, uint action, byte? weight = null, ulong? exactly = null, IReadOnlyList<PortRange>? exactPorts = null)
     {
+        var ports = exactPorts ?? rule.PortList;
+        if (ports.Count == 0 && (exactPorts is not null || rule.Ports.Trim() is not ("" or "*")))
+        {
+            throw new ArgumentException($"'{rule.Ports}' is not a list of ports.");   // without the condition the filter would match every port
+        }
+
         byte[] protocols = rule.Protocol switch
         {
             NetProtocol.Tcp => [6],
             NetProtocol.Udp => [17],
-            _ when rule.PortList.Count > 0 => [6, 17],   // ports only exist for TCP and UDP
+            _ when ports.Count > 0 => [6, 17],   // ports only exist for TCP and UDP
             _ => [],
         };
-        var ports = rule.PortList;
         var count = (appId is null ? 0 : 1) + protocols.Length + ports.Count + addresses.Count;
         var portField = layer.Direction == TrafficDirection.Outbound ? WfpIds.ConditionIpRemotePort : WfpIds.ConditionIpLocalPort;
 
