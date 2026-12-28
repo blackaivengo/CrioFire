@@ -123,6 +123,11 @@ public partial class DashboardPage : UserControl, IPage
         IncidentsMore.Tag = incidents;
     }
 
+    /// <summary>For <see cref="PageCheck"/>: one incident of each kind, as a PC with a history shows them.</summary>
+    internal void ShowSampleIncidents() => ShowIncidents(
+        [.. new[] { Incidents.Threat, Incidents.Scan, Incidents.Attacker, Incidents.Knocking, Incidents.Program }.Select(kind =>
+            new Incident(kind, kind == Incidents.Threat ? "high" : "low", DateTime.UtcNow.AddMinutes(-5), DateTime.UtcNow, @"C:\Apps\sample.exe", null, "203.0.113.5", 60, 1, 12, null))]);
+
     private void OnMoreIncidents(object sender, RoutedEventArgs e)
     {
         _allIncidents = true;

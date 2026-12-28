@@ -116,6 +116,12 @@ Check ($machinePath -like "*$installDir*") 'criofire is on the system PATH'
 & $cli block --tcp --port 9 | Out-Host
 Check ($LASTEXITCODE -eq 0) 'a rule can be added with the installed command line'
 
+# Every page of the installed app opens, with the service running and data to show.
+if (-not $Language) {
+    & (Join-Path $PSScriptRoot 'check-app.ps1') -App (Join-Path $installDir 'criofire-ui.exe')
+    Write-Host 'ok   every page of the app opens'
+}
+
 # CrioFire checks its own files against the list the build made.
 $verify = & $cli verify | Out-String
 Check ($LASTEXITCODE -eq 0 -and $verify -match 'All \d+ files') "the installed files are the built ones ($($verify.Trim()))"

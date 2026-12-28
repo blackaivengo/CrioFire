@@ -51,6 +51,11 @@ jobs:
         shell: pwsh
         run: ./build/publish.ps1 -Arch ${{ matrix.arch }} -Version "${{ github.ref_name }}"
 
+      # Compiling does not show that a page can be opened: a wrong style, say, fails only then.
+      - name: Open every page of the app
+        shell: pwsh
+        run: ./build/check-app.ps1 -App out/${{ matrix.arch }}/criofire-ui.exe
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-${{ matrix.arch }}

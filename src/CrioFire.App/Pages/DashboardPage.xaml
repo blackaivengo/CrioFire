@@ -131,7 +131,7 @@
     </UniformGrid>
 
     <!-- Blocked connections that belong together. Only there when something happened. -->
-    <Border x:Name="IncidentsCard" Style="{StaticResource FireCard}" Margin="0,0,0,22" Visibility="Collapsed">
+    <ContentControl x:Name="IncidentsCard" Style="{StaticResource FireCard}" Margin="0,0,0,22" Visibility="Collapsed">
       <StackPanel>
         <DockPanel>
           <Button x:Name="IncidentsMore" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{DynamicResource IceTextBrush}"
@@ -162,7 +162,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
-    </Border>
+    </ContentControl>
 
     <Grid Margin="0,0,0,22">
       <Grid.ColumnDefinitions>

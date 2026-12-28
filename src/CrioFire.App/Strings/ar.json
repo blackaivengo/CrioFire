@@ -891,5 +891,6 @@
   "{0} is blocked as a threat and kept trying to connect": "{0} محظور باعتباره تهديدًا وواصل محاولة الاتصال",
   "{0} kept trying to connect": "واصل {0} محاولة الاتصال",
   "{0} was blocked again and again": "تم حظر {0} مرارًا",
-  "Blocked: {0} · Addresses: {1} · Ports: {2}": "المحظورة: {0} · العناوين: {1} · المنافذ: {2}"
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "المحظورة: {0} · العناوين: {1} · المنافذ: {2}",
+  "This page could not be opened: {0}": "تعذّر فتح هذه الصفحة: {0}"
 }

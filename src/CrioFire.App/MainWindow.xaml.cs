@@ -83,7 +83,7 @@ public partial class MainWindow : Window
         // tray). Not for someone who already used the app before it had a tour.
         ContentRendered += (_, _) =>
         {
-            if (!Prefs.Current.WelcomeShown && !Prefs.Current.TrayHintShown)
+            if (!Checking && !Prefs.Current.WelcomeShown && !Prefs.Current.TrayHintShown)
             {
                 Dispatcher.BeginInvoke(() => _model.ShowWelcome(this), DispatcherPriority.ApplicationIdle);
             }
@@ -118,6 +118,38 @@ public partial class MainWindow : Window
             _tray?.Dispose();
             _tray = null;
         };
+    }
+
+    /// <summary>Set by <see cref="PageCheck"/>: a page that cannot be opened is an error to report, not to live with.</summary>
+    internal bool Checking { get; init; }
+
+    /// <summary>Opens every page as a click in the sidebar does, and builds the row templates that have no rows here.</summary>
+    internal async Task CheckPagesAsync()
+    {
+        foreach (var nav in new[] { NavDashboard, NavActivity, NavRules, NavConnections, NavReports, NavSettings })
+        {
+            var name = (string)nav.Content;
+            nav.IsChecked = true;
+            var waited = Stopwatch.StartNew();
+            while (!_shownPages.Contains(name))
+            {
+                if (waited.Elapsed > TimeSpan.FromSeconds(60))
+                {
+                    throw new TimeoutException($"The {name} page did not open within 60 seconds.");
+                }
+
+                await Task.Delay(50);
+            }
+
+            if (_pages[name] is DashboardPage dashboard)
+            {
+                dashboard.ShowSampleIncidents();
+            }
+
+            PageCheck.BuildTemplates((DependencyObject)_pages[name]);
+            UpdateLayout();
+            await Task.Delay(300);   // drawn, with whatever that raises
+        }
     }
 
     /// <summary>Starts polling and the tray icon; shows the window unless starting in the tray.</summary>
@@ -286,15 +318,25 @@ public partial class MainWindow : Window
 
         if (!_pages.TryGetValue(name, out var page))
         {
-            page = name switch
+            try
             {
-                "Activity" => new ActivityPage(_model),
-                "Rules" => new RulesPage(_model),
-                "Connections" => new ConnectionsPage(_model),
-                "Reports" => new ReportsPage(_model),
-                "Settings" => new SettingsPage(_model),
-                _ => (IPage)new DashboardPage(_model),
-            };
+                page = name switch
+                {
+                    "Activity" => new ActivityPage(_model),
+                    "Rules" => new RulesPage(_model),
+                    "Connections" => new ConnectionsPage(_model),
+                    "Reports" => new ReportsPage(_model),
+                    "Settings" => new SettingsPage(_model),
+                    _ => (IPage)new DashboardPage(_model),
+                };
+            }
+            catch (System.Windows.Markup.XamlParseException ex) when (!Checking)
+            {
+                // A mistake in one page must not take the app, with its alerts and the other pages, down.
+                ShowMessage(L.T($"This page could not be opened: {(ex.InnerException ?? ex).Message}"));
+                return;
+            }
+
             _pages[name] = page;
         }
 

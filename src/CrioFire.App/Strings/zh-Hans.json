@@ -891,5 +891,6 @@
   "{0} is blocked as a threat and kept trying to connect": "{0} 已作为威胁被阻止，但仍不断尝试连接",
   "{0} kept trying to connect": "{0} 不断尝试连接",
   "{0} was blocked again and again": "{0} 被反复阻止",
-  "Blocked: {0} · Addresses: {1} · Ports: {2}": "已阻止：{0} · 地址：{1} · 端口：{2}"
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "已阻止：{0} · 地址：{1} · 端口：{2}",
+  "This page could not be opened: {0}": "无法打开此页面：{0}"
 }

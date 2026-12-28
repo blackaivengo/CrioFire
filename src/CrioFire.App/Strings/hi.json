@@ -891,5 +891,6 @@
   "{0} is blocked as a threat and kept trying to connect": "{0} खतरे के रूप में ब्लॉक है और फिर भी कनेक्ट करने की कोशिश करता रहा",
   "{0} kept trying to connect": "{0} बार-बार कनेक्ट करने की कोशिश करता रहा",
   "{0} was blocked again and again": "{0} को बार-बार ब्लॉक किया गया",
-  "Blocked: {0} · Addresses: {1} · Ports: {2}": "ब्लॉक किए गए: {0} · पते: {1} · पोर्ट: {2}"
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "ब्लॉक किए गए: {0} · पते: {1} · पोर्ट: {2}",
+  "This page could not be opened: {0}": "यह पेज नहीं खोला जा सका: {0}"
 }

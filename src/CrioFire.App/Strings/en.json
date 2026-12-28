@@ -493,6 +493,7 @@
   "No longer on disk: nothing to allow.": "No longer on disk: nothing to allow.",
   "CrioFire is still protecting you": "CrioFire is still protecting you",
   "It keeps running here, next to the clock. Click the icon to open it; right-click for options.": "It keeps running here, next to the clock. Click the icon to open it; right-click for options.",
+  "This page could not be opened: {0}": "This page could not be opened: {0}",
   "Panic: all network traffic is blocked. Your rules are kept.": "Panic: all network traffic is blocked. Your rules are kept.",
   "Panic: everything is allowed. Your rules are paused, not deleted.": "Panic: everything is allowed. Your rules are paused, not deleted.",
   "Panic options...": "Panic options...",

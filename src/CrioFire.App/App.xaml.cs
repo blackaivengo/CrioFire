@@ -18,6 +18,12 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        if (e.Args is [PageCheck.Argument, var report])
+        {
+            PageCheck.Run(this, report);
+            return;
+        }
+
         // Started by the installer's machine-wide entry, but this user turned starting at sign-in off.
         if (e.Args.Any(a => string.Equals(a, AutostartCommand.MachineArgument, StringComparison.OrdinalIgnoreCase)) && Prefs.Current.AutostartOff)
         {

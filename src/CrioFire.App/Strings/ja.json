@@ -891,5 +891,6 @@
   "{0} is blocked as a threat and kept trying to connect": "{0} は脅威としてブロックされていますが、接続を試み続けました",
   "{0} kept trying to connect": "{0} が繰り返し接続を試みました",
   "{0} was blocked again and again": "{0} が繰り返しブロックされました",
-  "Blocked: {0} · Addresses: {1} · Ports: {2}": "ブロック: {0} · アドレス: {1} · ポート: {2}"
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "ブロック: {0} · アドレス: {1} · ポート: {2}",
+  "This page could not be opened: {0}": "このページを開けませんでした: {0}"
 }

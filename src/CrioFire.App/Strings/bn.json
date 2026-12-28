@@ -891,5 +891,6 @@
   "{0} is blocked as a threat and kept trying to connect": "{0} হুমকি হিসেবে ব্লক করা, তবু সংযোগের চেষ্টা চালিয়ে গেছে",
   "{0} kept trying to connect": "{0} বারবার সংযোগের চেষ্টা করেছে",
   "{0} was blocked again and again": "{0} বারবার ব্লক করা হয়েছে",
-  "Blocked: {0} · Addresses: {1} · Ports: {2}": "ব্লক করা: {0} · ঠিকানা: {1} · পোর্ট: {2}"
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "ব্লক করা: {0} · ঠিকানা: {1} · পোর্ট: {2}",
+  "This page could not be opened: {0}": "এই পৃষ্ঠাটি খোলা যায়নি: {0}"
 }

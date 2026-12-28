@@ -78,6 +78,11 @@ jobs:
           }
           exit $code
 
+      # Compiling does not show that a page can be opened: a wrong style, say, fails only then.
+      - name: Open every page of the app
+        shell: pwsh
+        run: ./build/check-app.ps1 -App out/${{ matrix.arch }}/criofire-ui.exe
+
       - name: Test report
         if: always()
         shell: pwsh

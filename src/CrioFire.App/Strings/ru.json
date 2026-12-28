@@ -895,5 +895,6 @@
   "{0} is blocked as a threat and kept trying to connect": "{0}: заблокирован как угроза, но продолжал попытки подключиться",
   "{0} kept trying to connect": "{0}: многократные попытки подключиться",
   "{0} was blocked again and again": "{0}: многократная блокировка",
-  "Blocked: {0} · Addresses: {1} · Ports: {2}": "Заблокировано: {0} · Адресов: {1} · Портов: {2}"
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "Заблокировано: {0} · Адресов: {1} · Портов: {2}",
+  "This page could not be opened: {0}": "Не удалось открыть эту страницу: {0}"
 }

@@ -891,5 +891,6 @@
   "{0} is blocked as a threat and kept trying to connect": "{0} bị chặn vì là mối đe dọa và vẫn tiếp tục cố kết nối",
   "{0} kept trying to connect": "{0} liên tục cố kết nối",
   "{0} was blocked again and again": "{0} bị chặn nhiều lần",
-  "Blocked: {0} · Addresses: {1} · Ports: {2}": "Đã chặn: {0} · Địa chỉ: {1} · Cổng: {2}"
+  "Blocked: {0} · Addresses: {1} · Ports: {2}": "Đã chặn: {0} · Địa chỉ: {1} · Cổng: {2}",
+  "This page could not be opened: {0}": "Không thể mở trang này: {0}"
 }
