@@ -182,7 +182,7 @@ internal static class Who
 
         if (KnownApps.IsKernel(app))
         {
-            return (KnownApps.DisplayName(app), L.T("Kernel-mode traffic: file sharing, NetBIOS, ICMP…"));
+            return (KnownApps.DisplayName(app), L.T("Windows itself: websites (IIS), file sharing, NetBIOS, ICMP…"));
         }
 
         if (KnownApps.IsServiceHost(app))

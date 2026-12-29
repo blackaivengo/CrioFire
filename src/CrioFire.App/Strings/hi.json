@@ -508,7 +508,6 @@
   "Set by your organization; it cannot be changed on this PC.": "आपके संगठन द्वारा तय; इस PC पर बदला नहीं जा सकता।",
   "Allowed. Click to block it instead.": "अनुमति प्राप्त। इसके बजाय ब्लॉक करने के लिए क्लिक करें।",
   "Blocked. Click to allow it instead.": "ब्लॉक। इसके बजाय अनुमति देने के लिए क्लिक करें।",
-  "Kernel-mode traffic: file sharing, NetBIOS, ICMP…": "कर्नेल ट्रैफ़िक: फ़ाइल शेयरिंग, NetBIOS, ICMP…",
   "Windows services (svchost.exe)": "Windows सेवाएँ (svchost.exe)",
   "(unknown program)": "(अज्ञात प्रोग्राम)",
   "No program rule matches the filters.": "कोई प्रोग्राम नियम फ़िल्टर से मेल नहीं खाता।",
@@ -1003,5 +1002,11 @@
   "Unknown location": "अज्ञात स्थान",
   "{0} stopped": "{0} रोके गए",
   "{0} failed sign-ins": "{0} विफल साइन-इन",
-  "addresses blocked: {0}": "ब्लॉक किए गए पते: {0}"
+  "addresses blocked: {0}": "ब्लॉक किए गए पते: {0}",
+  "Windows itself: websites (IIS), file sharing, NetBIOS, ICMP…": "स्वयं Windows: वेबसाइटें (IIS), फ़ाइल शेयरिंग, NetBIOS, ICMP…",
+  "Block Windows for everyone": "सभी के लिए Windows को ब्लॉक करें",
+  "Block only {0}": "केवल {0} को ब्लॉक करें",
+  "Block only these {0} addresses": "केवल इन {0} पतों को ब्लॉक करें",
+  "Block incoming connections to Windows itself?": "स्वयं Windows पर आने वाले कनेक्शन ब्लॉक करें?",
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "सर्वर पर कोई भी, किसी भी पते से, उसकी वेबसाइटों (IIS) या साझा फ़ोल्डरों तक नहीं पहुँच पाएगा।\n\nकिसी एक आगंतुक को रोकने के लिए केवल पता ब्लॉक करें। यदि आपकी वेबसाइट Cloudflare जैसी सेवा के पीछे है, तो पता उस सेवा का है, आगंतुक का नहीं: उसे ब्लॉक न करें।"
 }

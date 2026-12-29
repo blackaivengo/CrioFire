@@ -1288,6 +1288,36 @@ internal sealed class AppModel
             notes.Add($"{unknown} rows have no program CrioFire can make a rule for.");
         }
 
+        // Windows itself takes the connections of IIS websites and file sharing: one click here can take a server's websites off the internet.
+        if (action == "block" && apps.TryGetValue(KnownApps.Kernel, out var ways) && ways.Contains("in"))
+        {
+            var addresses = items.Where(i => KnownApps.IsKernel(i.App) && i.Direction == "in" && i.Remote is not null && NetworkFacts.AddressScope(i.Remote) == "internet")
+                .Select(i => i.Remote!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            List<string> choices = [L.T("Cancel"), L.T("Block Windows for everyone")];
+            if (addresses.Count > 0)
+            {
+                choices.Insert(0, addresses.Count == 1 ? L.T($"Block only {addresses[0]}") : L.T($"Block only these {addresses.Count} addresses"));
+            }
+
+            var choice = ChoiceDialog.Ask(owner, L.T("Block incoming connections to Windows itself?"),
+                L.T("On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it."),
+                choices, defaultIndex: choices.Count - 2, danger: true);
+            if (choice != choices.Count - 1)
+            {
+                apps.Remove(KnownApps.Kernel);
+                if (choice != 0 || addresses.Count == 0)
+                {
+                    return;
+                }
+
+                _ = ChangeAddressesAsync("block", string.Join(',', addresses));
+                if (apps.Count + services.Count == 0)
+                {
+                    return;
+                }
+            }
+        }
+
         var count = apps.Count + services.Count + netRules.Count;
         if (count == 0)
         {

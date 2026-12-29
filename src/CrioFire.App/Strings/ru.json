@@ -512,7 +512,6 @@
   "Set by your organization; it cannot be changed on this PC.": "Задано вашей организацией; на этом ПК изменить нельзя.",
   "Allowed. Click to block it instead.": "Разрешено. Нажмите, чтобы заблокировать.",
   "Blocked. Click to allow it instead.": "Заблокировано. Нажмите, чтобы разрешить.",
-  "Kernel-mode traffic: file sharing, NetBIOS, ICMP…": "Трафик ядра: общий доступ к файлам, NetBIOS, ICMP…",
   "Windows services (svchost.exe)": "Службы Windows (svchost.exe)",
   "(unknown program)": "(неизвестная программа)",
   "No program rule matches the filters.": "Ни одно правило для программ не подходит под фильтры.",
@@ -1007,5 +1006,11 @@
   "Unknown location": "Неизвестное место",
   "{0} stopped": "остановлено: {0}",
   "{0} failed sign-ins": "неудачных попыток входа: {0}",
-  "addresses blocked: {0}": "заблокировано адресов: {0}"
+  "addresses blocked: {0}": "заблокировано адресов: {0}",
+  "Windows itself: websites (IIS), file sharing, NetBIOS, ICMP…": "Сама Windows: веб-сайты (IIS), общий доступ к файлам, NetBIOS, ICMP…",
+  "Block Windows for everyone": "Заблокировать Windows для всех",
+  "Block only {0}": "Заблокировать только {0}",
+  "Block only these {0} addresses": "Заблокировать только эти адреса ({0})",
+  "Block incoming connections to Windows itself?": "Заблокировать входящие соединения с самой Windows?",
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "На сервере никто и ни с какого адреса больше не сможет открыть его веб-сайты (IIS) и общие папки.\n\nЧтобы остановить одного посетителя, заблокируйте только адрес. Если ваш сайт работает через службу вроде Cloudflare, адрес принадлежит этой службе, а не посетителю: не блокируйте его."
 }

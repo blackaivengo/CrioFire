@@ -508,7 +508,6 @@
   "Set by your organization; it cannot be changed on this PC.": "組織によって設定されています。この PC では変更できません。",
   "Allowed. Click to block it instead.": "許可しています。クリックするとブロックに変わります。",
   "Blocked. Click to allow it instead.": "ブロックしています。クリックすると許可に変わります。",
-  "Kernel-mode traffic: file sharing, NetBIOS, ICMP…": "カーネル通信: ファイル共有、NetBIOS、ICMP…",
   "Windows services (svchost.exe)": "Windows サービス (svchost.exe)",
   "(unknown program)": "(不明なプログラム)",
   "No program rule matches the filters.": "フィルターに一致するプログラム ルールはありません。",
@@ -1003,5 +1002,11 @@
   "Unknown location": "不明な場所",
   "{0} stopped": "停止 {0} 件",
   "{0} failed sign-ins": "失敗したサインイン {0} 件",
-  "addresses blocked: {0}": "ブロックしたアドレス: {0}"
+  "addresses blocked: {0}": "ブロックしたアドレス: {0}",
+  "Windows itself: websites (IIS), file sharing, NetBIOS, ICMP…": "Windows 自体: Web サイト (IIS)、ファイル共有、NetBIOS、ICMP…",
+  "Block Windows for everyone": "すべての相手に対して Windows をブロック",
+  "Block only {0}": "{0} だけをブロック",
+  "Block only these {0} addresses": "この {0} 件のアドレスだけをブロック",
+  "Block incoming connections to Windows itself?": "Windows 自体への受信接続をブロックしますか?",
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "サーバーでは、どのアドレスからも、誰も Web サイト (IIS) や共有フォルダーにアクセスできなくなります。\n\n特定の訪問者を止めるには、そのアドレスだけをブロックしてください。Web サイトが Cloudflare などのサービスを経由している場合、アドレスは訪問者ではなくそのサービスのものです。ブロックしないでください。"
 }

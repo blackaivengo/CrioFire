@@ -508,7 +508,6 @@
   "Set by your organization; it cannot be changed on this PC.": "Kuruluşunuz tarafından belirlendi; bu bilgisayarda değiştirilemez.",
   "Allowed. Click to block it instead.": "İzinli. Engellemek için tıklayın.",
   "Blocked. Click to allow it instead.": "Engelli. İzin vermek için tıklayın.",
-  "Kernel-mode traffic: file sharing, NetBIOS, ICMP…": "Çekirdek trafiği: dosya paylaşımı, NetBIOS, ICMP…",
   "Windows services (svchost.exe)": "Windows hizmetleri (svchost.exe)",
   "(unknown program)": "(bilinmeyen program)",
   "No program rule matches the filters.": "Filtrelerle eşleşen program kuralı yok.",
@@ -1003,5 +1002,11 @@
   "Unknown location": "Bilinmeyen konum",
   "{0} stopped": "{0} durduruldu",
   "{0} failed sign-ins": "{0} başarısız oturum açma",
-  "addresses blocked: {0}": "engellenen adres: {0}"
+  "addresses blocked: {0}": "engellenen adres: {0}",
+  "Windows itself: websites (IIS), file sharing, NetBIOS, ICMP…": "Windows’un kendisi: web siteleri (IIS), dosya paylaşımı, NetBIOS, ICMP…",
+  "Block Windows for everyone": "Windows’u herkes için engelle",
+  "Block only {0}": "Yalnızca {0} adresini engelle",
+  "Block only these {0} addresses": "Yalnızca bu {0} adresi engelle",
+  "Block incoming connections to Windows itself?": "Windows’un kendisine gelen bağlantılar engellensin mi?",
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "Bir sunucuda, hiç kimse hiçbir adresten web sitelerine (IIS) veya paylaşılan klasörlere artık ulaşamaz.\n\nTek bir ziyaretçiyi durdurmak için yalnızca adresi engelleyin. Web siteniz Cloudflare gibi bir hizmetin arkasındaysa adres ziyaretçiye değil o hizmete aittir: engellemeyin."
 }

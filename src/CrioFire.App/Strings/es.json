@@ -508,7 +508,6 @@
   "Set by your organization; it cannot be changed on this PC.": "Establecido por tu organización; no se puede cambiar en este PC.",
   "Allowed. Click to block it instead.": "Permitido. Haz clic para bloquearlo.",
   "Blocked. Click to allow it instead.": "Bloqueado. Haz clic para permitirlo.",
-  "Kernel-mode traffic: file sharing, NetBIOS, ICMP…": "Tráfico del kernel: uso compartido de archivos, NetBIOS, ICMP…",
   "Windows services (svchost.exe)": "Servicios de Windows (svchost.exe)",
   "(unknown program)": "(programa desconocido)",
   "No program rule matches the filters.": "Ninguna regla de programa coincide con los filtros.",
@@ -1003,5 +1002,11 @@
   "Unknown location": "Ubicación desconocida",
   "{0} stopped": "{0} detenidas",
   "{0} failed sign-ins": "{0} inicios de sesión fallidos",
-  "addresses blocked: {0}": "direcciones bloqueadas: {0}"
+  "addresses blocked: {0}": "direcciones bloqueadas: {0}",
+  "Windows itself: websites (IIS), file sharing, NetBIOS, ICMP…": "El propio Windows: sitios web (IIS), uso compartido de archivos, NetBIOS, ICMP…",
+  "Block Windows for everyone": "Bloquear Windows para todos",
+  "Block only {0}": "Bloquear solo {0}",
+  "Block only these {0} addresses": "Bloquear solo estas {0} direcciones",
+  "Block incoming connections to Windows itself?": "¿Bloquear las conexiones entrantes al propio Windows?",
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "En un servidor, nadie podría acceder ya a sus sitios web (IIS) ni a sus carpetas compartidas, desde ninguna dirección.\n\nPara detener a un visitante, bloquee solo la dirección. Si su sitio web está detrás de un servicio como Cloudflare, la dirección es de ese servicio y no del visitante: no la bloquee."
 }

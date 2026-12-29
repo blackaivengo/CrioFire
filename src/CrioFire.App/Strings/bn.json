@@ -508,7 +508,6 @@
   "Set by your organization; it cannot be changed on this PC.": "আপনার প্রতিষ্ঠানের নির্ধারিত; এই PC-তে বদলানো যায় না।",
   "Allowed. Click to block it instead.": "অনুমতিপ্রাপ্ত। বরং ব্লক করতে ক্লিক করুন।",
   "Blocked. Click to allow it instead.": "ব্লক করা। বরং অনুমতি দিতে ক্লিক করুন।",
-  "Kernel-mode traffic: file sharing, NetBIOS, ICMP…": "কার্নেল ট্রাফিক: ফাইল শেয়ারিং, NetBIOS, ICMP…",
   "Windows services (svchost.exe)": "Windows সেবা (svchost.exe)",
   "(unknown program)": "(অজানা প্রোগ্রাম)",
   "No program rule matches the filters.": "কোনো প্রোগ্রাম নিয়ম ফিল্টারের সঙ্গে মেলে না।",
@@ -1003,5 +1002,11 @@
   "Unknown location": "অজানা অবস্থান",
   "{0} stopped": "{0}টি থামানো",
   "{0} failed sign-ins": "{0}টি ব্যর্থ সাইন-ইন",
-  "addresses blocked: {0}": "ব্লক করা ঠিকানা: {0}"
+  "addresses blocked: {0}": "ব্লক করা ঠিকানা: {0}",
+  "Windows itself: websites (IIS), file sharing, NetBIOS, ICMP…": "Windows নিজে: ওয়েবসাইট (IIS), ফাইল শেয়ারিং, NetBIOS, ICMP…",
+  "Block Windows for everyone": "সবার জন্য Windows ব্লক করুন",
+  "Block only {0}": "শুধু {0} ব্লক করুন",
+  "Block only these {0} addresses": "শুধু এই {0}টি ঠিকানা ব্লক করুন",
+  "Block incoming connections to Windows itself?": "Windows-এর নিজের দিকে আসা সংযোগ ব্লক করবেন?",
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "সার্ভারে কেউ আর কোনো ঠিকানা থেকেই এর ওয়েবসাইট (IIS) বা শেয়ার করা ফোল্ডারে পৌঁছাতে পারবে না।\n\nএকজন দর্শনার্থীকে থামাতে শুধু ঠিকানাটি ব্লক করুন। আপনার ওয়েবসাইট Cloudflare-এর মতো কোনো পরিষেবার পেছনে থাকলে ঠিকানাটি সেই পরিষেবার, দর্শনার্থীর নয়: সেটি ব্লক করবেন না।"
 }

@@ -508,7 +508,6 @@
   "Set by your organization; it cannot be changed on this PC.": "Do tổ chức của bạn đặt; không thể thay đổi trên máy này.",
   "Allowed. Click to block it instead.": "Được cho phép. Nhấp để chặn.",
   "Blocked. Click to allow it instead.": "Bị chặn. Nhấp để cho phép.",
-  "Kernel-mode traffic: file sharing, NetBIOS, ICMP…": "Lưu lượng nhân: chia sẻ tệp, NetBIOS, ICMP…",
   "Windows services (svchost.exe)": "Dịch vụ Windows (svchost.exe)",
   "(unknown program)": "(chương trình không rõ)",
   "No program rule matches the filters.": "Không có quy tắc chương trình nào khớp với bộ lọc.",
@@ -1003,5 +1002,11 @@
   "Unknown location": "Vị trí không xác định",
   "{0} stopped": "{0} đã chặn lại",
   "{0} failed sign-ins": "{0} lần đăng nhập thất bại",
-  "addresses blocked: {0}": "địa chỉ bị chặn: {0}"
+  "addresses blocked: {0}": "địa chỉ bị chặn: {0}",
+  "Windows itself: websites (IIS), file sharing, NetBIOS, ICMP…": "Bản thân Windows: trang web (IIS), chia sẻ tệp, NetBIOS, ICMP…",
+  "Block Windows for everyone": "Chặn Windows với mọi người",
+  "Block only {0}": "Chỉ chặn {0}",
+  "Block only these {0} addresses": "Chỉ chặn {0} địa chỉ này",
+  "Block incoming connections to Windows itself?": "Chặn kết nối đến chính Windows?",
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "Trên máy chủ, sẽ không ai truy cập được trang web (IIS) hay thư mục chia sẻ nữa, từ bất kỳ địa chỉ nào.\n\nĐể ngăn một người truy cập, chỉ chặn địa chỉ đó. Nếu trang web của bạn nằm sau một dịch vụ như Cloudflare, địa chỉ đó là của dịch vụ, không phải của người truy cập: đừng chặn."
 }

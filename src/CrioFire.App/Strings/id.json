@@ -508,7 +508,6 @@
   "Set by your organization; it cannot be changed on this PC.": "Ditetapkan oleh organisasi Anda; tidak dapat diubah di PC ini.",
   "Allowed. Click to block it instead.": "Diizinkan. Klik untuk memblokirnya.",
   "Blocked. Click to allow it instead.": "Diblokir. Klik untuk mengizinkannya.",
-  "Kernel-mode traffic: file sharing, NetBIOS, ICMP…": "Lalu lintas kernel: berbagi file, NetBIOS, ICMP…",
   "Windows services (svchost.exe)": "Layanan Windows (svchost.exe)",
   "(unknown program)": "(program tidak dikenal)",
   "No program rule matches the filters.": "Tidak ada aturan program yang cocok dengan filter.",
@@ -1003,5 +1002,11 @@
   "Unknown location": "Lokasi tidak diketahui",
   "{0} stopped": "{0} dihentikan",
   "{0} failed sign-ins": "{0} upaya masuk gagal",
-  "addresses blocked: {0}": "alamat diblokir: {0}"
+  "addresses blocked: {0}": "alamat diblokir: {0}",
+  "Windows itself: websites (IIS), file sharing, NetBIOS, ICMP…": "Windows sendiri: situs web (IIS), berbagi file, NetBIOS, ICMP…",
+  "Block Windows for everyone": "Blokir Windows untuk semua orang",
+  "Block only {0}": "Blokir hanya {0}",
+  "Block only these {0} addresses": "Blokir hanya {0} alamat ini",
+  "Block incoming connections to Windows itself?": "Blokir koneksi masuk ke Windows sendiri?",
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "Di server, tidak ada lagi yang dapat membuka situs web (IIS) atau folder bersama, dari alamat mana pun.\n\nUntuk menghentikan satu pengunjung, blokir alamatnya saja. Jika situs web Anda berada di belakang layanan seperti Cloudflare, alamat itu milik layanan tersebut, bukan pengunjung: jangan diblokir."
 }

@@ -508,7 +508,6 @@
   "Set by your organization; it cannot be changed on this PC.": "由你的组织设置；无法在此电脑上更改。",
   "Allowed. Click to block it instead.": "已允许。单击改为阻止。",
   "Blocked. Click to allow it instead.": "已阻止。单击改为允许。",
-  "Kernel-mode traffic: file sharing, NetBIOS, ICMP…": "内核流量：文件共享、NetBIOS、ICMP…",
   "Windows services (svchost.exe)": "Windows 服务（svchost.exe）",
   "(unknown program)": "（未知程序）",
   "No program rule matches the filters.": "没有符合筛选条件的程序规则。",
@@ -1003,5 +1002,11 @@
   "Unknown location": "未知位置",
   "{0} stopped": "已阻止 {0} 次",
   "{0} failed sign-ins": "失败登录 {0} 次",
-  "addresses blocked: {0}": "已封锁的地址：{0}"
+  "addresses blocked: {0}": "已封锁的地址：{0}",
+  "Windows itself: websites (IIS), file sharing, NetBIOS, ICMP…": "Windows 自身：网站 (IIS)、文件共享、NetBIOS、ICMP…",
+  "Block Windows for everyone": "对所有人阻止 Windows",
+  "Block only {0}": "仅阻止 {0}",
+  "Block only these {0} addresses": "仅阻止这 {0} 个地址",
+  "Block incoming connections to Windows itself?": "要阻止到 Windows 自身的传入连接吗？",
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "在服务器上，任何人从任何地址都将无法再访问其网站 (IIS) 或共享文件夹。\n\n要阻止某个访问者，请仅阻止该地址。如果您的网站位于 Cloudflare 之类的服务之后，该地址属于该服务而不是访问者：请不要阻止它。"
 }
