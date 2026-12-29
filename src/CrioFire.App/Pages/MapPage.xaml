@@ -127,7 +127,7 @@
                   <GridViewColumn Header="DETAILS" Width="184">
                     <GridViewColumn.CellTemplate>
                       <DataTemplate>
-                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />
+                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" ToolTip="{Binding Detail}" />
                       </DataTemplate>
                     </GridViewColumn.CellTemplate>
                   </GridViewColumn>
