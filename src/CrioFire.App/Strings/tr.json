@@ -998,8 +998,10 @@
   "{0} open connections with {1} countries. Updates every 5 seconds.": "{1} ülkeyle {0} açık bağlantı. 5 saniyede bir güncellenir.",
   "{0} connections with {1} countries {2}.": "{1} ülkeyle {0} bağlantı, {2}.",
   "{0} hostile connections and failed sign-ins from {1} countries {2}.": "{1} ülkeden {0} düşmanca bağlantı ve başarısız oturum açma, {2}.",
-  "{0} stopped, {1} failed sign-ins, {2} addresses blocked": "{0} durduruldu, {1} başarısız oturum açma, {2} adres engellendi",
   "{0} open now": "{0} şu an açık",
   "{0} in, {1} out": "{0} gelen, {1} giden",
-  "Unknown location": "Bilinmeyen konum"
+  "Unknown location": "Bilinmeyen konum",
+  "{0} stopped": "{0} durduruldu",
+  "{0} failed sign-ins": "{0} başarısız oturum açma",
+  "addresses blocked: {0}": "engellenen adres: {0}"
 }

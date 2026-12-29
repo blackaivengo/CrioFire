@@ -998,8 +998,10 @@
   "{0} open connections with {1} countries. Updates every 5 seconds.": "{0} kết nối đang mở với {1} quốc gia. Cập nhật mỗi 5 giây.",
   "{0} connections with {1} countries {2}.": "{0} kết nối với {1} quốc gia {2}.",
   "{0} hostile connections and failed sign-ins from {1} countries {2}.": "{0} kết nối thù địch và lần đăng nhập thất bại từ {1} quốc gia {2}.",
-  "{0} stopped, {1} failed sign-ins, {2} addresses blocked": "{0} đã chặn lại, {1} lần đăng nhập thất bại, {2} địa chỉ bị chặn",
   "{0} open now": "{0} đang mở",
   "{0} in, {1} out": "{0} đến, {1} đi",
-  "Unknown location": "Vị trí không xác định"
+  "Unknown location": "Vị trí không xác định",
+  "{0} stopped": "{0} đã chặn lại",
+  "{0} failed sign-ins": "{0} lần đăng nhập thất bại",
+  "addresses blocked: {0}": "địa chỉ bị chặn: {0}"
 }

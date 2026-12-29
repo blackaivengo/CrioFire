@@ -1002,8 +1002,10 @@
   "{0} open connections with {1} countries. Updates every 5 seconds.": "{0} connexions ouvertes avec {1} pays. Mise à jour toutes les 5 secondes.",
   "{0} connections with {1} countries {2}.": "{0} connexions avec {1} pays {2}.",
   "{0} hostile connections and failed sign-ins from {1} countries {2}.": "{0} connexions hostiles et échecs de connexion à un compte depuis {1} pays {2}.",
-  "{0} stopped, {1} failed sign-ins, {2} addresses blocked": "{0} arrêtées, {1} échecs de connexion à un compte, {2} adresses bloquées",
   "{0} open now": "{0} ouvertes maintenant",
   "{0} in, {1} out": "{0} entrantes, {1} sortantes",
-  "Unknown location": "Emplacement inconnu"
+  "Unknown location": "Emplacement inconnu",
+  "{0} stopped": "{0} arrêtées",
+  "{0} failed sign-ins": "{0} échecs de connexion à un compte",
+  "addresses blocked: {0}": "adresses bloquées : {0}"
 }

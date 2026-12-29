@@ -998,8 +998,10 @@
   "{0} open connections with {1} countries. Updates every 5 seconds.": "{1} ممالک کے ساتھ {0} کھلے کنکشن۔ ہر 5 سیکنڈ میں اپ ڈیٹ ہوتا ہے۔",
   "{0} connections with {1} countries {2}.": "{2} {1} ممالک کے ساتھ {0} کنکشن۔",
   "{0} hostile connections and failed sign-ins from {1} countries {2}.": "{2} {1} ممالک سے {0} مخالفانہ کنکشن اور ناکام سائن اِن۔",
-  "{0} stopped, {1} failed sign-ins, {2} addresses blocked": "{0} روکے گئے، {1} ناکام سائن اِن، {2} پتے بلاک",
   "{0} open now": "{0} ابھی کھلے",
   "{0} in, {1} out": "{0} آنے والے، {1} جانے والے",
-  "Unknown location": "نامعلوم مقام"
+  "Unknown location": "نامعلوم مقام",
+  "{0} stopped": "{0} روکے گئے",
+  "{0} failed sign-ins": "{0} ناکام سائن اِن",
+  "addresses blocked: {0}": "بلاک شدہ پتے: {0}"
 }

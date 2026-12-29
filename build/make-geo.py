@@ -25,7 +25,7 @@ OUT = pathlib.Path(__file__).resolve().parent.parent / 'src' / 'CrioFire.Core' /
 PLACES = {'GF': (4.0, -53.1), 'GP': (16.2, -61.5), 'MQ': (14.65, -61.0), 'RE': (-21.1, 55.5), 'YT': (-12.8, 45.15), 'BQ': (12.2, -68.3),
           'BV': (-54.4, 3.4), 'CC': (-12.2, 96.8), 'CX': (-10.5, 105.6), 'SJ': (78.0, 16.0), 'TK': (-9.2, -171.8), 'GI': (36.14, -5.35),
           'UM': (19.3, 166.6), 'TV': (-8.5, 179.2), 'AQ': (-80.0, 0.0), 'US': (39.5, -98.5), 'NO': (61.5, 9.0), 'CA': (57.0, -106.0),
-          'RU': (60.0, 95.0), 'FR': (46.6, 2.5), 'NZ': (-41.5, 173.0), 'MY': (4.0, 102.2), 'ID': (-2.5, 118.0), 'FJ': (-17.8, 178.0), 'KI': (1.4, 173.0)}
+          'RU': (60.0, 95.0), 'FR': (46.6, 2.5), 'NZ': (-41.5, 173.0), 'MY': (4.0, 102.2), 'ID': (-2.5, 118.0), 'FJ': (-17.8, 178.0), 'KI': (1.4, 173.0), 'MA': (31.8, -6.5)}
 BY_NAME = {'Kosovo': 'XK', 'N. Cyprus': 'CY', 'Somaliland': 'SO', 'Indian Ocean Ter.': None, 'Siachen Glacier': None}
 SHORT = {'XK': 'Kosovo', 'RU': 'Russia', 'IR': 'Iran', 'KR': 'South Korea', 'KP': 'North Korea', 'TW': 'Taiwan', 'VN': 'Vietnam', 'SY': 'Syria', 'LA': 'Laos',
          'MD': 'Moldova', 'TZ': 'Tanzania', 'VE': 'Venezuela', 'BO': 'Bolivia', 'CD': 'Congo (DRC)', 'CG': 'Congo', 'BN': 'Brunei', 'PS': 'Palestine',

@@ -998,8 +998,10 @@
   "{0} open connections with {1} countries. Updates every 5 seconds.": "{1} か国と {0} 件の接続が開いています。5 秒ごとに更新します。",
   "{0} connections with {1} countries {2}.": "{2}: {1} か国と {0} 件の接続。",
   "{0} hostile connections and failed sign-ins from {1} countries {2}.": "{2}: {1} か国から {0} 件の悪意のある接続と失敗したサインイン。",
-  "{0} stopped, {1} failed sign-ins, {2} addresses blocked": "停止 {0} 件、失敗したサインイン {1} 件、ブロックしたアドレス {2} 件",
   "{0} open now": "現在 {0} 件が開いています",
   "{0} in, {1} out": "受信 {0} 件、送信 {1} 件",
-  "Unknown location": "不明な場所"
+  "Unknown location": "不明な場所",
+  "{0} stopped": "停止 {0} 件",
+  "{0} failed sign-ins": "失敗したサインイン {0} 件",
+  "addresses blocked: {0}": "ブロックしたアドレス: {0}"
 }

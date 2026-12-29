@@ -998,8 +998,10 @@
   "{0} open connections with {1} countries. Updates every 5 seconds.": "{0} conexões abertas com {1} países. Atualiza a cada 5 segundos.",
   "{0} connections with {1} countries {2}.": "{0} conexões com {1} países {2}.",
   "{0} hostile connections and failed sign-ins from {1} countries {2}.": "{0} conexões hostis e falhas de login de {1} países {2}.",
-  "{0} stopped, {1} failed sign-ins, {2} addresses blocked": "{0} interrompidas, {1} falhas de login, {2} endereços bloqueados",
   "{0} open now": "{0} abertas agora",
   "{0} in, {1} out": "{0} de entrada, {1} de saída",
-  "Unknown location": "Local desconhecido"
+  "Unknown location": "Local desconhecido",
+  "{0} stopped": "{0} interrompidas",
+  "{0} failed sign-ins": "{0} falhas de login",
+  "addresses blocked: {0}": "endereços bloqueados: {0}"
 }

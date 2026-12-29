@@ -998,8 +998,10 @@
   "{0} open connections with {1} countries. Updates every 5 seconds.": "الاتصالات المفتوحة: {0}، البلدان: {1}. يُحدَّث كل 5 ثوانٍ.",
   "{0} connections with {1} countries {2}.": "الاتصالات: {0}، البلدان: {1}، {2}.",
   "{0} hostile connections and failed sign-ins from {1} countries {2}.": "الاتصالات العدائية ومحاولات الدخول الفاشلة: {0}، البلدان: {1}، {2}.",
-  "{0} stopped, {1} failed sign-ins, {2} addresses blocked": "أُوقف: {0}، محاولات دخول فاشلة: {1}، عناوين محظورة: {2}",
   "{0} open now": "مفتوحة الآن: {0}",
   "{0} in, {1} out": "واردة: {0}، صادرة: {1}",
-  "Unknown location": "موقع غير معروف"
+  "Unknown location": "موقع غير معروف",
+  "{0} stopped": "أُوقف: {0}",
+  "{0} failed sign-ins": "محاولات دخول فاشلة: {0}",
+  "addresses blocked: {0}": "عناوين محظورة: {0}"
 }

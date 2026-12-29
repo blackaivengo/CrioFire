@@ -1002,8 +1002,10 @@
   "{0} open connections with {1} countries. Updates every 5 seconds.": "Открытых соединений: {0}, стран: {1}. Обновляется каждые 5 секунд.",
   "{0} connections with {1} countries {2}.": "Соединений: {0}, стран: {1}, {2}.",
   "{0} hostile connections and failed sign-ins from {1} countries {2}.": "Враждебных соединений и неудачных попыток входа: {0}, стран: {1}, {2}.",
-  "{0} stopped, {1} failed sign-ins, {2} addresses blocked": "Остановлено: {0}, неудачных попыток входа: {1}, заблокировано адресов: {2}",
   "{0} open now": "Открыто сейчас: {0}",
   "{0} in, {1} out": "Входящих: {0}, исходящих: {1}",
-  "Unknown location": "Неизвестное место"
+  "Unknown location": "Неизвестное место",
+  "{0} stopped": "остановлено: {0}",
+  "{0} failed sign-ins": "неудачных попыток входа: {0}",
+  "addresses blocked: {0}": "заблокировано адресов: {0}"
 }

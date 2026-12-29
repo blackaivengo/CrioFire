@@ -175,9 +175,31 @@ public partial class MapPage : UserControl, IPage
         : c.AllowedIn + c.AllowedOut;
 
     private string Tip(CountryTraffic c) =>
-        ShowAttacks.IsChecked == true ? L.T($"{Number(c.BlockedIn + c.Threats)} stopped, {Number(c.Failures)} failed sign-ins, {Number(c.Attackers)} addresses blocked")
+        ShowAttacks.IsChecked == true ? Attacks(c)
         : ShowLive.IsChecked == true ? L.T($"{Number(c.AllowedOut)} open now")
         : L.T($"{Number(c.AllowedIn)} in, {Number(c.AllowedOut)} out");
+
+    /// <summary>Only what there was: "77 stopped, 12 failed sign-ins".</summary>
+    private static string Attacks(CountryTraffic c)
+    {
+        var parts = new List<string>();
+        if (c.BlockedIn + c.Threats > 0)
+        {
+            parts.Add(L.T($"{Number(c.BlockedIn + c.Threats)} stopped"));
+        }
+
+        if (c.Failures > 0)
+        {
+            parts.Add(L.T($"{Number(c.Failures)} failed sign-ins"));
+        }
+
+        if (c.Attackers > 0)
+        {
+            parts.Add(L.T($"addresses blocked: {Number(c.Attackers)}"));
+        }
+
+        return string.Join(" · ", parts);
+    }
 
     private string Detail(CountryTraffic a, Dictionary<string, string> programs)
     {
@@ -225,6 +247,7 @@ public partial class MapPage : UserControl, IPage
         }
 
         _country = code;
+        Globe.Select(code);   // at once; the addresses follow
         if (turn)
         {
             Globe.TurnTo(code);

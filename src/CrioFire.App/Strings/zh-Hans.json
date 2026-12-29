@@ -998,8 +998,10 @@
   "{0} open connections with {1} countries. Updates every 5 seconds.": "与 {1} 个国家/地区有 {0} 个打开的连接。每 5 秒更新一次。",
   "{0} connections with {1} countries {2}.": "{2}与 {1} 个国家/地区有 {0} 个连接。",
   "{0} hostile connections and failed sign-ins from {1} countries {2}.": "{2}来自 {1} 个国家/地区的 {0} 次恶意连接和失败登录。",
-  "{0} stopped, {1} failed sign-ins, {2} addresses blocked": "已阻止 {0} 次，失败登录 {1} 次，已封锁 {2} 个地址",
   "{0} open now": "当前打开 {0} 个",
   "{0} in, {1} out": "传入 {0}，传出 {1}",
-  "Unknown location": "未知位置"
+  "Unknown location": "未知位置",
+  "{0} stopped": "已阻止 {0} 次",
+  "{0} failed sign-ins": "失败登录 {0} 次",
+  "addresses blocked: {0}": "已封锁的地址：{0}"
 }

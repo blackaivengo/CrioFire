@@ -48,6 +48,13 @@ public static unsafe class GeoIp
 
         Span<byte> bytes = stackalloc byte[16];
         address.TryWriteBytes(bytes, out _);
+        if (address.AddressFamily == AddressFamily.InterNetwork
+            ? bytes[0] is 0 or >= 224 || (bytes[0] == 198 && bytes[1] is 18 or 19)
+            : (bytes[0] & 0xE0) != 0x20)
+        {
+            return null;   // not used on the internet: no address yet (0.0.0.0, ::), test networks (some VPN programs use them), reserved
+        }
+
         return address.AddressFamily == AddressFamily.InterNetwork
             ? Names[Codes4[Find(Starts4, Count4, 4, BinaryPrimitives.ReadUInt32BigEndian(bytes))]]
             : Names[Codes6[Find(Starts6, Count6, 8, BinaryPrimitives.ReadUInt64BigEndian(bytes))]];

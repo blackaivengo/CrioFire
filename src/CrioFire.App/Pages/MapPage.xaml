@@ -44,7 +44,7 @@
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="18" />
-        <ColumnDefinition Width="390" />
+        <ColumnDefinition Width="430" />
       </Grid.ColumnDefinitions>
 
       <ContentControl Style="{StaticResource Card}" Padding="12">
@@ -77,7 +77,7 @@
             <ListView x:Name="Countries" SelectionMode="Single" SelectionChanged="OnCountrySelected" AutomationProperties.Name="Countries">
               <ListView.View>
                 <GridView>
-                  <GridViewColumn Header="COUNTRY" Width="150">
+                  <GridViewColumn Header="COUNTRY" Width="180">
                     <GridViewColumn.CellTemplate>
                       <DataTemplate>
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Tip}" />
@@ -116,15 +116,15 @@
             <ListView x:Name="Addresses" SelectionMode="Single" AutomationProperties.Name="Addresses">
               <ListView.View>
                 <GridView>
-                  <GridViewColumn Header="ADDRESS" Width="150">
+                  <GridViewColumn Header="ADDRESS" Width="136">
                     <GridViewColumn.CellTemplate>
                       <DataTemplate>
                         <TextBlock Text="{Binding Address}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Address}" />
                       </DataTemplate>
                     </GridViewColumn.CellTemplate>
                   </GridViewColumn>
-                  <GridViewColumn Header="COUNT" Width="70" DisplayMemberBinding="{Binding CountText}" />
-                  <GridViewColumn Header="DETAILS" Width="190">
+                  <GridViewColumn Header="COUNT" Width="60" DisplayMemberBinding="{Binding CountText}" />
+                  <GridViewColumn Header="DETAILS" Width="184">
                     <GridViewColumn.CellTemplate>
                       <DataTemplate>
                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />

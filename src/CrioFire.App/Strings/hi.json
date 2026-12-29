@@ -998,8 +998,10 @@
   "{0} open connections with {1} countries. Updates every 5 seconds.": "{1} देशों के साथ {0} खुले कनेक्शन। हर 5 सेकंड में अपडेट होता है।",
   "{0} connections with {1} countries {2}.": "{2} {1} देशों के साथ {0} कनेक्शन।",
   "{0} hostile connections and failed sign-ins from {1} countries {2}.": "{2} {1} देशों से {0} शत्रुतापूर्ण कनेक्शन और विफल साइन-इन।",
-  "{0} stopped, {1} failed sign-ins, {2} addresses blocked": "{0} रोके गए, {1} विफल साइन-इन, {2} पते ब्लॉक किए गए",
   "{0} open now": "{0} अभी खुले",
   "{0} in, {1} out": "{0} आने वाले, {1} जाने वाले",
-  "Unknown location": "अज्ञात स्थान"
+  "Unknown location": "अज्ञात स्थान",
+  "{0} stopped": "{0} रोके गए",
+  "{0} failed sign-ins": "{0} विफल साइन-इन",
+  "addresses blocked: {0}": "ब्लॉक किए गए पते: {0}"
 }

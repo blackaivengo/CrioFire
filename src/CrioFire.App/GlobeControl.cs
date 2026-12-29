@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using CrioFire.Core.Geo;
 
 namespace CrioFire.App;
@@ -27,14 +28,33 @@ internal sealed class GlobeControl : FrameworkElement
     private Point? _pressed;
     private bool _dragging;
     private (MapView From, MapPlace To, DateTime Start)? _turn;
+    private readonly DispatcherTimer _rest = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private bool _moving;
+
+    /// <summary>On top of the map, so that it can come and go without drawing the map again.</summary>
+    private readonly DrawingVisual _labelLayer = new();
 
     public GlobeControl()
     {
+        AddVisualChild(_labelLayer);
         Focusable = true;
         ClipToBounds = true;
         FlowDirection = FlowDirection.LeftToRight;   // east stays on the right in Arabic and Urdu too
         SetResourceReference(FocusVisualStyleProperty, "FocusRing");
-        Unloaded += (_, _) => StopTurning();
+        Unloaded += (_, _) =>
+        {
+            StopTurning();
+            _rest.Stop();
+            _moving = false;
+            RenderOptions.SetEdgeMode(this, EdgeMode.Unspecified);
+        };
+        _rest.Tick += (_, _) =>
+        {
+            _rest.Stop();
+            _moving = false;
+            RenderOptions.SetEdgeMode(this, EdgeMode.Unspecified);
+            InvalidateVisual();
+        };
     }
 
     /// <summary>A country was clicked; null for the sea and the space around the globe.</summary>
@@ -58,6 +78,12 @@ internal sealed class GlobeControl : FrameworkElement
         InvalidateVisual();
     }
 
+    public void Select(string? code)
+    {
+        _selected = code;
+        InvalidateVisual();
+    }
+
     public void Zoom(double factor) => Show(_view.Zoomed(factor));
 
     /// <summary>Turns a country to the middle.</summary>
@@ -69,7 +95,7 @@ internal sealed class GlobeControl : FrameworkElement
         }
 
         StopTurning();
-        if (SystemParameters.ClientAreaAnimation && IsVisible)
+        if (SystemParameters.ClientAreaAnimation && ThemeManager.HasGlow && IsVisible)
         {
             _turn = (_view, place, DateTime.UtcNow);
             CompositionTarget.Rendering += OnTurning;
@@ -111,8 +137,22 @@ internal sealed class GlobeControl : FrameworkElement
     {
         StopTurning();
         _view = view;
+        if (!ThemeManager.HasGlow)
+        {
+            // Windows draws on the processor (no graphics card, Remote Desktop): while the map moves, only what is quick
+            // to draw and to send; all of it once it rests.
+            _moving = true;
+            RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
+            _rest.Stop();
+            _rest.Start();
+        }
+
         InvalidateVisual();
     }
+
+    protected override int VisualChildrenCount => 1;
+
+    protected override Visual GetVisualChild(int index) => _labelLayer;
 
     protected override AutomationPeer OnCreateAutomationPeer() => new FrameworkElementAutomationPeer(this);
 
@@ -156,6 +196,7 @@ internal sealed class GlobeControl : FrameworkElement
             if (_dragging)
             {
                 (_hover, Cursor) = (null, Cursors.SizeAll);
+                ShowLabel();
                 Show(_view.Dragged(now.X - _mouse.X, now.Y - _mouse.Y));
                 _mouse = now;
             }
@@ -169,7 +210,7 @@ internal sealed class GlobeControl : FrameworkElement
         if (hover != _hover)   // the label stays where it came up: drawing the map for every step of the mouse is work
         {
             (_hover, _label) = (hover, now);
-            InvalidateVisual();
+            ShowLabel();
         }
     }
 
@@ -198,7 +239,7 @@ internal sealed class GlobeControl : FrameworkElement
         if (_hover is not null)
         {
             _hover = null;
-            InvalidateVisual();
+            ShowLabel();
         }
     }
 
@@ -261,6 +302,12 @@ internal sealed class GlobeControl : FrameworkElement
             return;
         }
 
+        if (_moving)
+        {
+            DrawMoving(dc);
+            return;
+        }
+
         var contrast = SystemParameters.HighContrast;
         var ice = Color("IceBrush");
         var text = Color("TextBrush");
@@ -307,11 +354,43 @@ internal sealed class GlobeControl : FrameworkElement
             dc.DrawEllipse(Fill(text), null, home, 2.4, 2.4);
         }
 
-        if (_hover is { } hover && Describe is { } describe)
+        ShowLabel();
+    }
+
+    /// <summary>The map in plain, solid areas: no borders, lines, see-through colors or smooth edges.</summary>
+    private void DrawMoving(DrawingContext dc)
+    {
+        var ground = Color("CardSolidBrush");
+        var (ice, strong) = (Color("IceBrush"), Color(_fire ? "FireBrush" : "IceBrush"));
+        if (!_view.Flat)
         {
-            DrawLabel(dc, describe(hover), text);
+            dc.DrawEllipse(Fill(Mixed(ground, ice, 0.10)), null, new Point(_view.Center.X, _view.Center.Y), _view.Radius, _view.Radius);
+        }
+
+        dc.DrawGeometry(Fill(Mixed(ground, ice, 0.30)), null, Land(World.Places.Values));
+
+        // A few shades, each drawn in one go.
+        foreach (var shade in _marks.Where(m => m.Key != GeoIp.Unknown && World.Places.ContainsKey(m.Key)).GroupBy(m => (int)(m.Value * 4)))
+        {
+            dc.DrawGeometry(Fill(Mixed(ground, strong, 0.35 + (shade.Key * 0.12))), null, Land(shade.Select(m => World.Places[m.Key])));
+        }
+
+        foreach (var (code, share) in _marks)
+        {
+            if (Where(code) is { } mark)
+            {
+                dc.DrawEllipse(Fill(strong), null, mark, Size(share), Size(share));
+            }
+        }
+
+        if (_home is not null && Where(_home) is { } home)
+        {
+            dc.DrawEllipse(Fill(Color("TextBrush")), null, home, 5, 5);
         }
     }
+
+    private static Color Mixed(Color ground, Color color, double part) => System.Windows.Media.Color.FromRgb(
+        (byte)(ground.R + ((color.R - ground.R) * part)), (byte)(ground.G + ((color.G - ground.G) * part)), (byte)(ground.B + ((color.B - ground.B) * part)));
 
     private void DrawLines(DrawingContext dc, Color color)
     {
@@ -327,6 +406,15 @@ internal sealed class GlobeControl : FrameworkElement
                 var chosen = _selected is null || _selected == code;
                 dc.DrawGeometry(null, Line(WithAlpha(color, chosen ? (byte)(0x60 + (share * 0x80)) : (byte)0x26), 0.8 + (share * 1.8)), Lines(_view.Connection(place, home)));
             }
+        }
+    }
+
+    private void ShowLabel()
+    {
+        using var dc = _labelLayer.RenderOpen();
+        if (_hover is { } hover && Describe is { } describe)
+        {
+            DrawLabel(dc, describe(hover), Color("TextBrush"));
         }
     }
 

@@ -14,7 +14,12 @@ public sealed class GeoTests
     [InlineData("193.0.6.139", "NL")]            // RIPE NCC
     [InlineData("2001:67c:2e8:22::c100:68b", "NL")]
     [InlineData("202.12.29.205", "AU")]          // APNIC
-    [InlineData("240.0.0.1", GeoIp.Unknown)]
+    [InlineData("0.0.0.0", null)]
+    [InlineData("::", null)]
+    [InlineData("198.18.0.1", null)]
+    [InlineData("240.0.0.1", null)]
+    [InlineData("239.255.255.250", null)]
+    [InlineData("100.100.100.100", null)]
     [InlineData("192.168.1.10", null)]
     [InlineData("127.0.0.1", null)]
     [InlineData("fe80::1", null)]

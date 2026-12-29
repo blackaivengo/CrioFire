@@ -998,8 +998,10 @@
   "{0} open connections with {1} countries. Updates every 5 seconds.": "{0} koneksi terbuka dengan {1} negara. Diperbarui setiap 5 detik.",
   "{0} connections with {1} countries {2}.": "{0} koneksi dengan {1} negara {2}.",
   "{0} hostile connections and failed sign-ins from {1} countries {2}.": "{0} koneksi berbahaya dan upaya masuk yang gagal dari {1} negara {2}.",
-  "{0} stopped, {1} failed sign-ins, {2} addresses blocked": "{0} dihentikan, {1} upaya masuk gagal, {2} alamat diblokir",
   "{0} open now": "{0} terbuka sekarang",
   "{0} in, {1} out": "{0} masuk, {1} keluar",
-  "Unknown location": "Lokasi tidak diketahui"
+  "Unknown location": "Lokasi tidak diketahui",
+  "{0} stopped": "{0} dihentikan",
+  "{0} failed sign-ins": "{0} upaya masuk gagal",
+  "addresses blocked: {0}": "alamat diblokir: {0}"
 }
