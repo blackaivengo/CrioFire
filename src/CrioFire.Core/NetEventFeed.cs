@@ -29,6 +29,36 @@ public sealed class NetEventFeed
     private readonly Queue<BlockedConnection> _recent = new();
     private long _received;
     private long _allowedReceived;
+    private long _lastEvent = Environment.TickCount64;
+    private long _lastRound = Environment.TickCount64;
+
+    /// <summary>
+    /// A PC is never this quiet: its own programs talk to each other all the time. No event for so
+    /// long means that Windows stopped delivering them, not that nothing connected.
+    /// </summary>
+    public static readonly TimeSpan TooQuiet = TimeSpan.FromMinutes(2);
+
+    /// <summary>How long ago the last event came (or delivery was started again).</summary>
+    public TimeSpan Silence => TimeSpan.FromMilliseconds(Environment.TickCount64 - Interlocked.Read(ref _lastEvent));
+
+    /// <summary>How long ago the service began its last round; it begins one every two seconds.</summary>
+    public TimeSpan SinceRound => TimeSpan.FromMilliseconds(Environment.TickCount64 - Interlocked.Read(ref _lastRound));
+
+    /// <summary>How often delivery was started again because no events came.</summary>
+    public int Restarts { get; private set; }
+
+    public void BeginRound() => Interlocked.Exchange(ref _lastRound, Environment.TickCount64);
+
+    /// <summary>Delivery was started again: the silence is counted anew.</summary>
+    public void Restarted()
+    {
+        Restarts++;
+        Interlocked.Exchange(ref _lastEvent, Environment.TickCount64);
+    }
+
+    /// <summary>In words, for "criofire diagnostics".</summary>
+    public string Health() => string.Create(System.Globalization.CultureInfo.InvariantCulture,
+        $"last event {Silence.TotalSeconds:0} s ago, last round {SinceRound.TotalSeconds:0} s ago, started again {Restarts} times");
 
     /// <summary>True while Windows delivers events here. False: the service asks for them each round instead (the old way).</summary>
     public bool Active { get; set; }
@@ -66,6 +96,7 @@ public sealed class NetEventFeed
     public void Add(BlockedConnection connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
+        Interlocked.Exchange(ref _lastEvent, Environment.TickCount64);
         lock (_gate)
         {
             _received++;
@@ -87,6 +118,7 @@ public sealed class NetEventFeed
     public void Add(AllowedConnection connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
+        Interlocked.Exchange(ref _lastEvent, Environment.TickCount64);
         RemoteDesktop.Default.Connected(connection);   // also while allowed connections are not recorded
         lock (_gate)
         {

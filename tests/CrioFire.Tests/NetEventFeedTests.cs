@@ -30,6 +30,25 @@ public class NetEventFeedTests
     }
 
     [Fact]
+    public async Task SilenceIsCountedFromTheLastEventOrRestart()
+    {
+        var feed = new NetEventFeed();
+        await Task.Delay(120, TestContext.Current.CancellationToken);
+        var before = feed.Silence;
+        Assert.True(before >= TimeSpan.FromMilliseconds(80));
+        feed.Add(Allowed(1));
+        Assert.True(feed.Silence < before);
+
+        await Task.Delay(120, TestContext.Current.CancellationToken);
+        before = feed.Silence;
+        feed.Restarted();
+        Assert.True(feed.Silence < before);
+        Assert.Equal(1, feed.Restarts);
+        Assert.Equal(1, feed.Received);   // starting again is no event
+        Assert.Contains("started again 1 times", feed.Health(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void NothingGrowsWithoutLimitWhenNobodyCollects()
     {
         var feed = new NetEventFeed();

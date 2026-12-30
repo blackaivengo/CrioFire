@@ -26,6 +26,11 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
     private static readonly TimeSpan LogSettingsInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan TrimInterval = TimeSpan.FromHours(1);
 
+    /// <summary>A round takes milliseconds. After this long (of a PC that is awake) it is stuck for good.</summary>
+    private static readonly TimeSpan StuckAfter = TimeSpan.FromMinutes(15);
+
+    private static readonly TimeSpan StuckCheck = TimeSpan.FromSeconds(30);
+
     /// <summary>How often the rules are compared with the last backup (a new backup only when they changed).</summary>
     private static readonly TimeSpan BackupInterval = TimeSpan.FromMinutes(5);
 
@@ -132,9 +137,27 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
             var nextTrim = DateTime.UtcNow + TimeSpan.FromMinutes(1);
 
             var gaveUp = false;
+            var nextRestart = DateTime.MinValue;
+            var restartWait = NetEventFeed.TooQuiet;
+            var receivedAtRestart = -1L;
+
+            // A round that never ends would stop the history, the alerts and the watch over the rules, while
+            // the service still looks healthy. Windows starts the service again after this. Counted in
+            // checks, not by the clock, so that a PC that slept is not taken for a stuck one.
+            var checksWithoutRound = 0;
+            using var stuck = new Timer(_ =>
+            {
+                if (Interlocked.Increment(ref checksWithoutRound) >= StuckAfter / StuckCheck && !stoppingToken.IsCancellationRequested)
+                {
+                    LogStuck(logger, (int)StuckAfter.TotalMinutes);
+                    Environment.FailFast("CrioFire: the service's main loop is stuck.");
+                }
+            }, null, StuckCheck, StuckCheck);
             using var timer = new PeriodicTimer(PollInterval);
             while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
             {
+                Interlocked.Exchange(ref checksWithoutRound, 0);
+                feed.BeginRound();
                 try
                 {
                     // Re-read a short overlap each time, because the engine can record an event a
@@ -146,6 +169,11 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                     if (now >= nextLogCheck)
                     {
                         nextLogCheck = now + LogSettingsInterval;
+                        if (engine.KeepNetEventCollection())
+                        {
+                            LogCollectionWasOff(logger);
+                        }
+
                         var current = logSettingsStore.Load();
                         if (current != logSettings)
                         {
@@ -163,6 +191,41 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                         {
                             LogTrimmed(logger, removed, logSettings.KeepDays);
                         }
+                    }
+
+                    // Windows can stop delivering without a word (its filtering engine was started again, say).
+                    if (feed.Active && feed.Silence >= NetEventFeed.TooQuiet && now >= nextRestart)
+                    {
+                        var minutes = (int)feed.Silence.TotalMinutes;
+                        var (oldSubscription, oldEngine) = (subscription, eventsEngine);
+                        (subscription, eventsEngine) = (null, null);
+                        var opened = WfpEngine.Open();
+                        try
+                        {
+                            subscription = opened.SubscribeNetEvents(feed.Add, feed.Add);
+                            eventsEngine = opened;
+                        }
+                        finally
+                        {
+                            if (eventsEngine is null)
+                            {
+                                opened.Dispose();
+                            }
+
+                            // Not on this thread: ending a dead subscription may wait for Windows.
+                            _ = Task.Run(() =>
+                            {
+                                oldSubscription?.Dispose();
+                                oldEngine?.Dispose();
+                            }, CancellationToken.None);
+                            // Nothing came since the last time either: perhaps this PC really is quiet.
+                            restartWait = feed.Received == receivedAtRestart ? TimeSpan.FromMinutes(Math.Min(30, restartWait.TotalMinutes * 2)) : NetEventFeed.TooQuiet;
+                            receivedAtRestart = feed.Received;
+                            nextRestart = now + restartWait;
+                        }
+
+                        feed.Restarted();
+                        LogDeliveryRestarted(logger, minutes);
                     }
 
                     // One listing of the filters per round, shared by everything below: it reads every
@@ -560,6 +623,15 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{App} changed since it was allowed (publisher {Was} -> {Now}); blocked: {Blocked}.")]
     private static partial void LogProgramChanged(ILogger logger, string app, string was, string now, bool blocked);
+
+    [LoggerMessage(Level = LogLevel.Critical, Message = "The service's main loop has not moved for {Minutes} minutes. The service ends, so that Windows starts it again.")]
+    private static partial void LogStuck(ILogger logger, int minutes);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Another program had turned off the recording of connections in Windows. It is on again.")]
+    private static partial void LogCollectionWasOff(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Windows delivered no connections for {Minutes} minutes. Delivery was started again.")]
+    private static partial void LogDeliveryRestarted(ILogger logger, int minutes);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Reading blocked connections failed; will retry.")]
     private static partial void LogPollError(ILogger logger, Exception exception);

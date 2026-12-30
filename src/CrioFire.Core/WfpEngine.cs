@@ -228,6 +228,42 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
     }
 
     /// <summary>
+    /// The same, for calling now and then: another program can turn these machine-wide settings off, and
+    /// then no connection is reported any more. Returns true when something had to be turned on again.
+    /// </summary>
+    public bool KeepNetEventCollection()
+    {
+        ThrowIfDisposed();
+        var collecting = Option(FWPM_ENGINE_OPTION.FWPM_ENGINE_COLLECT_NET_EVENTS);
+        var keywords = Option(FWPM_ENGINE_OPTION.FWPM_ENGINE_NET_EVENT_MATCH_ANY_KEYWORDS);
+        if (collecting != 0 && (keywords is null || (keywords & FwpmNetEventKeywords.CLASSIFY_ALLOW) != 0))
+        {
+            return false;   // on, or Windows will not say
+        }
+
+        EnableNetEventCollection();
+        return true;
+    }
+
+    private uint? Option(FWPM_ENGINE_OPTION option)
+    {
+        FWP_VALUE0* current = null;
+        if (Fwpuclnt.FwpmEngineGetOption0(_handle, option, &current) != FwpErrors.ERROR_SUCCESS || current == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return current->type == FWP_DATA_TYPE.FWP_UINT32 ? current->value.uint32 : 0;
+        }
+        finally
+        {
+            Fwpuclnt.FwpmFreeMemory0((void**)&current);
+        }
+    }
+
+    /// <summary>
     /// Turns recording of allowed connections (net event keyword CLASSIFY_ALLOW) on or off, keeping
     /// any other keywords set by other software. Machine-wide; Uninstall turns it off again.
     /// Returns false when this Windows version refuses it (blocking still works without it).

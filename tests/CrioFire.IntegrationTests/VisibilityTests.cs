@@ -102,6 +102,33 @@ public sealed class VisibilityTests : IDisposable
     }
 
     [Fact]
+    public async Task RecordingThatAnotherProgramTurnedOffComesBack()
+    {
+        var engine = Engine();
+        Assert.True(engine.SetAllowedEventCollection(true), "Windows refused to record allowed connections.");
+        Assert.False(engine.KeepNetEventCollection());   // nothing to do
+
+        Assert.True(engine.SetAllowedEventCollection(false));
+        Assert.True(engine.KeepNetEventCollection());
+        Assert.False(engine.KeepNetEventCollection());
+
+        // A second subscription, as the service makes one when the first went silent, delivers too.
+        var feed = new NetEventFeed();
+        using var listener = new LocalListener(IPAddress.Loopback);
+        engine.SubscribeNetEvents(feed.Add, feed.Add).Dispose();
+        using (engine.SubscribeNetEvents(feed.Add, feed.Add))
+        {
+            for (var attempt = 0; attempt < 40 && feed.AllowedReceived == 0; attempt++)
+            {
+                _ = await Peer.ConnectAsync(IPAddress.Loopback, listener.Port);
+                await Task.Delay(250, TestContext.Current.CancellationToken);
+            }
+        }
+
+        Assert.True(feed.AllowedReceived > 0);
+    }
+
+    [Fact]
     public async Task WindowsDeliversAllowedConnectionsAsTheyHappen()
     {
         // Needs the newest version of the subscription (Windows 10 1809 and later): the first one delivers blocked connections only.
