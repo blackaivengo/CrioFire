@@ -136,7 +136,7 @@ public sealed class ReportTests : IDisposable
         var last = r.Buckets[^1];
         Assert.Equal(2, last.Addresses);
         Assert.Equal(5, last.TopAddresses![0].Count);
-        Assert.Equal(new[] { "198.51.100.7", "198.51.100.8" }, r.Buckets[^3].TopAddresses!.Select(a => a.Address).ToArray());
+        Assert.Equal("198.51.100.7 198.51.100.8", string.Join(' ', r.Buckets[^3].TopAddresses!.Select(a => a.Address)));
         Assert.Empty(r.Buckets[0].TopAddresses!);
     }
 
