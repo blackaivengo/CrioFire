@@ -525,7 +525,7 @@ public sealed class BlocklistKeeper(BlocklistStore store, Func<string, Cancellat
                 {
                     if (Load(source) is { } loaded)
                     {
-                        ranges = BlocklistParser.ToBlock(loaded, exceptions);
+                        ranges = BlocklistParser.ToBlock(loaded, [.. exceptions, .. SharedAddresses.Cloudflare]);
                     }
                     else
                     {

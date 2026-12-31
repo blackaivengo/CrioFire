@@ -95,7 +95,7 @@ internal sealed partial class OffenderService(ILogger<OffenderService> logger, S
                             var allowed = exceptions.Exceptions();
                             var log = new TrafficLog(TrafficLog.DefaultPath);
                             store.AddFromHistory(() => TrafficHistory.Read(log, DateTime.UtcNow.AddDays(-365)),
-                                a => AddressRange.TryParse(a, out var r) && allowed.Any(x => BlocklistParser.Overlap(x, r!)), DateTime.UtcNow);
+                                a => SharedAddresses.Contain(a) || (AddressRange.TryParse(a, out var r) && allowed.Any(x => BlocklistParser.Overlap(x, r!))), DateTime.UtcNow);
                             lookedBack = true;
                         }
 

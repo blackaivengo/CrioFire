@@ -504,7 +504,7 @@ public sealed class OffenderStore(string folder)
             foreach (var range in ranges)
             {
                 Put(Find(range.Text) is { } known
-                    ? known with { UntilUtc = null }
+                    ? known with { UntilUtc = null, Source = SharedAddresses.Contain(range) ? Offender.Manual : known.Source }   // see DropShared
                     : new Offender(range.Text, nowUtc, null, Offender.ManualReason, 0, FirstUtc: nowUtc, Source: Offender.Manual), nowUtc);
             }
 
@@ -512,6 +512,27 @@ public sealed class OffenderStore(string folder)
         }
 
         return ranges.Count;
+    }
+
+    /// <summary>
+    /// Takes addresses off that many people share and that were not blocked by hand: versions up to
+    /// 0.1.0-rc.11 could block them. Returns how many.
+    /// </summary>
+    internal int DropShared()
+    {
+        lock (_gate)
+        {
+            var list = List();
+            List<string> shared = [.. list.Values.Where(o => o.Source != Offender.Manual && SharedAddresses.Contain(o.Address)).Select(o => o.Address)];
+            shared.ForEach(a => list.Remove(a));
+            if (shared.Count > 0)
+            {
+                Version++;
+                _unsaved = true;
+            }
+
+            return shared.Count;
+        }
     }
 
     public void Clear()
@@ -702,6 +723,7 @@ public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<Addre
     private readonly Dictionary<string, DateTime> _signedIn = new(StringComparer.Ordinal);
     private string? _judged;
     private string? _applied;
+    private bool _started;
     private DateTime _nextEnd = DateTime.MaxValue;
 
     /// <summary>Someone signed in to Remote Desktop from this address.</summary>
@@ -751,8 +773,15 @@ public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<Addre
         var settings = store.Settings();
         var allowed = exceptions();
         bool Allowed(string address) => AddressRange.TryParse(address, out var r) && allowed.Any(x => BlocklistParser.Overlap(x, r!));
+        bool Spared(string address) => SharedAddresses.Contain(address) || Allowed(address);   // never by itself
+        if (!_started)
+        {
+            store.DropShared();
+            _started = true;
+        }
+
         var added = new List<Offender>();
-        store.TakeSeen(settings.KeepThreats, Allowed, nowUtc);
+        store.TakeSeen(settings.KeepThreats, Spared, nowUtc);
         if (settings.Enabled)
         {
             foreach (var failure in failures)
@@ -760,7 +789,7 @@ public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<Addre
                 if (Defense.All.FirstOrDefault(d => d.Name == failure.Target) is { } defense && settings.For(defense) is { On: true } setting
                     && OffenderTracker.Subject(failure.Address) is { } subject
                     && !(failure.AtUtc is { } at && at <= store.SettledUtc(subject.Text))   // read again after a restart: led to a block already, or was forgiven
-                    && _tracker.Observe(subject.Text, failure.Target, _targeted.Observe(subject.Text, failure, nowUtc) && settings.Accounts ? setting with { Failures = 1 } : setting, nowUtc, failure.AtUtc) is { } count && !Allowed(subject.Text))
+                    && _tracker.Observe(subject.Text, failure.Target, _targeted.Observe(subject.Text, failure, nowUtc) && settings.Accounts ? setting with { Failures = 1 } : setting, nowUtc, failure.AtUtc) is { } count && !Spared(subject.Text))
                 {
                     var known = store.Find(subject.Text);
                     if (known?.BlockedAt(nowUtc) == true)
@@ -773,7 +802,7 @@ public sealed class OffenderKeeper(OffenderStore store, Func<IReadOnlyList<Addre
                         times, known?.FirstUtc ?? known?.SinceUtc ?? nowUtc, Offender.SignIn, known?.Attempts ?? 0, known?.LastUtc);
                     store.Put(offender, nowUtc);
                     added.Add(offender);
-                    if (settings.Networks && BlockNetwork(offender, settings, Allowed, nowUtc) is { } network)
+                    if (settings.Networks && BlockNetwork(offender, settings, Spared, nowUtc) is { } network)
                     {
                         added.Add(network);
                     }

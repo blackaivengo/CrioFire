@@ -255,6 +255,41 @@ public sealed class OffenderTests : IDisposable
     }
 
     [Fact]
+    public void CloudflareIsOnlyBlockedByHand()
+    {
+        Assert.Equal(22, SharedAddresses.Cloudflare.Count);
+        Assert.True(SharedAddresses.Contain("172.71.151.137") && SharedAddresses.Contain("104.23.0.0/24") && SharedAddresses.Contain("2606:4700:1:2::/64"));
+        Assert.False(SharedAddresses.Contain("172.72.0.0") || SharedAddresses.Contain("104.28.0.0") || SharedAddresses.Contain("2606:4701::/64"));
+
+        // Blocked by an earlier version: comes off when the service starts.
+        var (store, keeper, applied, _) = Start(new OffenderSettings(true, Failures: 3));
+        store.Put(new Offender("104.23.1.1", Now, null, Offender.SignInReason, 3), Now);
+        store.Put(new Offender("104.23.1.2", Now, null, Offender.ThreatReason, 0, Source: Offender.Threat), Now);
+        store.Put(new Offender("203.0.113.9", Now, null, Offender.SignInReason, 3), Now);
+        Assert.Empty(keeper.Tick([], Now));
+        Assert.Equal("203.0.113.9", Assert.Single(store.All()).Address);
+        Assert.Equal((1, 0), applied[^1]);
+
+        // Failing to sign in, five of a network, and named by a threat blocklist: nothing.
+        for (var i = 1; i <= 6; i++)
+        {
+            Assert.Empty(keeper.Tick(Attack($"172.71.151.{i}"), Now));
+        }
+
+        store.Seen(IPAddress.Parse("172.71.151.137"), threat: true);
+        Assert.Empty(keeper.Tick([], Now));
+        Assert.Single(store.All());
+
+        // By hand it works, and stays after a restart.
+        store.Block("172.71.151.137", Now);
+        keeper.Tick([], Now);
+        Assert.Equal((1, 1), applied[^1]);
+        var again = new List<int>();
+        new OffenderKeeper(new OffenderStore(_dir), () => [], (_, b) => again.Add(b.Count)).Tick([], Now);
+        Assert.Equal(1, Assert.Single(again));
+    }
+
+    [Fact]
     public void EachBlockIsLongerAndTheFourthStays()
     {
         var (store, keeper, applied, _) = Start(new OffenderSettings(true, Failures: 3));

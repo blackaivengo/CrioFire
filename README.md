@@ -284,6 +284,9 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
     the log does not say whether the password was right. **Leave it off behind a proxy or a CDN** such as
     Cloudflare: all visitors then have its addresses.
 
+  Cloudflare's own addresses are never blocked automatically, neither here nor by a threat blocklist:
+  one of them stands for many visitors, or many websites. You can still block one by hand.
+
   Botnets try each password from another address. Two things help against that: when 5 addresses of one
   network (IPv4 /24, IPv6 /48) were blocked within a week, the whole network is, for a day and then until you
   unblock it, unless someone signed in to Remote Desktop from there or it holds an exception

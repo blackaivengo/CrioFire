@@ -38,7 +38,9 @@ has not had an independent security audit. Keep Windows Firewall and your antivi
 - **Changed programs** are noticed by looking at their files every 2 seconds, not at the moment of the change.
 - **Attack protection** reads failed sign-ins from Windows' and the servers' logs, so an attacker always gets
   a few tries first. Blocking an address, or the network it is in, can also shut out somebody who shares it.
-  Website sign-ins behind a proxy or CDN must be left out.
+  Website sign-ins behind a proxy or CDN must be left out. Cloudflare's addresses are never blocked
+  automatically, so an attacker who comes through Cloudflare has to be stopped there. The list of its
+  addresses is as old as the release.
 
 ## What is off until you turn it on
 

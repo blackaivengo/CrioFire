@@ -172,6 +172,18 @@ public sealed class ThreatBlocklistTests : IDisposable
     }
 
     [Fact]
+    public async Task CloudflareIsCutOutOfAList()
+    {
+        var store = new BlocklistStore(_dir);
+        store.SetEnabled("drop", true);
+        List<AddressRange> applied = [];
+        await new BlocklistKeeper(store, (url, _) => Task.FromResult(url.Contains("v4", StringComparison.Ordinal) ? List("172.64.0.0/12", "104.16.5.0/24") : List(V6)),
+            l => applied = [.. l.SelectMany(x => x.Ranges)]).TickAsync(Now, CancellationToken.None);
+        Assert.Contains(applied, r => r.Text == "172.72.0.0-172.79.255.255");
+        Assert.DoesNotContain(applied, SharedAddresses.Contain);
+    }
+
+    [Fact]
     public async Task ADamagedListIsNotAppliedAndIsFetchedAgain()
     {
         var store = new BlocklistStore(_dir);
