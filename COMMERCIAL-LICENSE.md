@@ -1,6 +1,6 @@
 # CrioSoft Commercial License Agreement
 
-**CrioFire Private Firewall** · Version 1.0 · Effective December 28, 2026
+**CrioFire Private Firewall** · Version 1.1 · Effective December 31, 2026
 
 ## Who needs this license
 
@@ -13,8 +13,8 @@ CrioFire protects, bought for a year at a time.
 
 | Computers | Price per computer per year | Pilot price, first year |
 | --- | --- | --- |
-| 1 – 99 | US$5.50 | US$3.30 |
-| 100 – 499 | US$5.00 | US$3.00 |
+| 1 – 99 | US$8.99 | US$5.39 |
+| 100 – 499 | US$8.49 | US$5.09 |
 | 500 or more | Contact CrioSoft | Contact CrioSoft |
 
 The price for all of Customer's computers is the one for the tier their total falls in. Prices are
