@@ -1008,5 +1008,11 @@
   "Block only {0}": "{0} だけをブロック",
   "Block only these {0} addresses": "この {0} 件のアドレスだけをブロック",
   "Block incoming connections to Windows itself?": "Windows 自体への受信接続をブロックしますか?",
-  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "サーバーでは、どのアドレスからも、誰も Web サイト (IIS) や共有フォルダーにアクセスできなくなります。\n\n特定の訪問者を止めるには、そのアドレスだけをブロックしてください。Web サイトが Cloudflare などのサービスを経由している場合、アドレスは訪問者ではなくそのサービスのものです。ブロックしないでください。"
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "サーバーでは、どのアドレスからも、誰も Web サイト (IIS) や共有フォルダーにアクセスできなくなります。\n\n特定の訪問者を止めるには、そのアドレスだけをブロックしてください。Web サイトが Cloudflare などのサービスを経由している場合、アドレスは訪問者ではなくそのサービスのものです。ブロックしないでください。",
+  "Click an hour to see who was blocked.": "時間帯をクリックすると、ブロックされた相手が表示されます。",
+  "See its blocked connections": "ブロックされた接続を表示",
+  "{0}: {1} blocked · addresses: {2}": "{0}: ブロック {1} 件 · アドレス: {2}",
+  "Most from or to: {0} ({1})": "最も多い相手: {0} ({1})",
+  "port {0}": "ポート {0}",
+  "No address to show for this hour.": "この時間帯に表示するアドレスはありません。"
 }

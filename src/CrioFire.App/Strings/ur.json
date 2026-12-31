@@ -1008,5 +1008,11 @@
   "Block only {0}": "صرف {0} کو بلاک کریں",
   "Block only these {0} addresses": "صرف یہ {0} پتے بلاک کریں",
   "Block incoming connections to Windows itself?": "خود Windows کی طرف آنے والے کنکشن بلاک کریں؟",
-  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "سرور پر کوئی بھی، کسی بھی پتے سے، اس کی ویب سائٹس (IIS) یا مشترکہ فولڈرز تک نہیں پہنچ سکے گا۔\n\nکسی ایک وزیٹر کو روکنے کے لیے صرف پتہ بلاک کریں۔ اگر آپ کی ویب سائٹ Cloudflare جیسی سروس کے پیچھے ہے تو پتہ اس سروس کا ہے، وزیٹر کا نہیں: اسے بلاک نہ کریں۔"
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "سرور پر کوئی بھی، کسی بھی پتے سے، اس کی ویب سائٹس (IIS) یا مشترکہ فولڈرز تک نہیں پہنچ سکے گا۔\n\nکسی ایک وزیٹر کو روکنے کے لیے صرف پتہ بلاک کریں۔ اگر آپ کی ویب سائٹ Cloudflare جیسی سروس کے پیچھے ہے تو پتہ اس سروس کا ہے، وزیٹر کا نہیں: اسے بلاک نہ کریں۔",
+  "Click an hour to see who was blocked.": "کسے بلاک کیا گیا، یہ دیکھنے کے لیے کسی گھنٹے پر کلک کریں۔",
+  "See its blocked connections": "اس کے بلاک شدہ کنکشن دیکھیں",
+  "{0}: {1} blocked · addresses: {2}": "{0}: {1} بلاک کیے گئے · پتے: {2}",
+  "Most from or to: {0} ({1})": "سب سے زیادہ جس سے یا جس کی طرف: {0} ({1})",
+  "port {0}": "پورٹ {0}",
+  "No address to show for this hour.": "اس گھنٹے کے لیے دکھانے کو کوئی پتہ نہیں۔"
 }

@@ -257,6 +257,7 @@ internal static class RowMenu
         TrafficRow r => new MenuTarget(r.Item.App, r.Item.Service, r.Item.Remote, r.Item.Port, r.Item),
         LiveRow l => FromLive(l),
         AllowedRow a => new MenuTarget(a.App, a.Service),
+        AddressShareRow a => new MenuTarget(null, null, a.Address),
         ShareRow s when !string.IsNullOrEmpty(s.App) => new MenuTarget(s.App),
         ProgramRow p when !string.IsNullOrEmpty(p.App) => new MenuTarget(p.App),
         UsageRow u when u.App == KnownApps.Kernel || System.IO.Path.IsPathRooted(u.App) => new MenuTarget(u.App),

@@ -1008,5 +1008,11 @@
   "Block only {0}": "Yalnızca {0} adresini engelle",
   "Block only these {0} addresses": "Yalnızca bu {0} adresi engelle",
   "Block incoming connections to Windows itself?": "Windows’un kendisine gelen bağlantılar engellensin mi?",
-  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "Bir sunucuda, hiç kimse hiçbir adresten web sitelerine (IIS) veya paylaşılan klasörlere artık ulaşamaz.\n\nTek bir ziyaretçiyi durdurmak için yalnızca adresi engelleyin. Web siteniz Cloudflare gibi bir hizmetin arkasındaysa adres ziyaretçiye değil o hizmete aittir: engellemeyin."
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "Bir sunucuda, hiç kimse hiçbir adresten web sitelerine (IIS) veya paylaşılan klasörlere artık ulaşamaz.\n\nTek bir ziyaretçiyi durdurmak için yalnızca adresi engelleyin. Web siteniz Cloudflare gibi bir hizmetin arkasındaysa adres ziyaretçiye değil o hizmete aittir: engellemeyin.",
+  "Click an hour to see who was blocked.": "Kimin engellendiğini görmek için bir saate tıklayın.",
+  "See its blocked connections": "Engellenen bağlantılarını göster",
+  "{0}: {1} blocked · addresses: {2}": "{0}: {1} engellendi · adresler: {2}",
+  "Most from or to: {0} ({1})": "En çok şu adresle: {0} ({1})",
+  "port {0}": "bağlantı noktası {0}",
+  "No address to show for this hour.": "Bu saat için gösterilecek adres yok."
 }

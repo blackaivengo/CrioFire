@@ -15,7 +15,49 @@ internal static class RowText
 }
 
 /// <summary>One stacked bar: "your rules" (fire) under "no rule yet" (ice). Heights in pixels.</summary>
-public sealed record ChartBar(double RuleHeight, double ModeHeight, string Tip, string Label, string TotalText);
+public sealed record ChartBar(double RuleHeight, double ModeHeight, string Tip, string Label, string TotalText)
+{
+    public DateTime StartUtc { get; init; }
+
+    /// <summary>Shown while this bar is the one looked into.</summary>
+    public Visibility Chosen { get; init; } = Visibility.Collapsed;
+}
+
+/// <summary>An address and its share of the blocked connections.</summary>
+public sealed record AddressShareRow(string Address, string Detail, string CountText, double Share)
+{
+    public GridLength Fill => new(Math.Max(Share, 0.001), GridUnitType.Star);
+
+    public GridLength Rest => new(Math.Max(1 - Share, 0.001), GridUnitType.Star);
+
+    public string Spoken => RowText.Join(Address, Detail, CountText);
+
+    public override string ToString() => Spoken;
+
+    internal static List<AddressShareRow> From(IReadOnlyList<ReportAddress>? addresses, int count)
+    {
+        var top = (addresses ?? []).Take(count).ToList();
+        return [.. top.Select(a => new AddressShareRow(a.Address, DetailOf(a), Fmt.Count(a.Count), (double)a.Count / Math.Max(1, top[0].Count)))];
+    }
+
+    private static string DetailOf(ReportAddress a)
+    {
+        var parts = new List<string>();
+        if (CrioFire.Core.Geo.GeoIp.Country(a.Address) is { } country)
+        {
+            parts.Add(CountryNames.Of(country));
+        }
+
+        if (a.Port > 0)
+        {
+            parts.Add(L.T($"port {a.Port}"));
+        }
+
+        parts.Add(Fmt.Ago(a.LastUtc));
+        return string.Join(" · ", parts);
+    }
+}
+
 
 /// <summary>A row with a proportional bar, e.g. a program and its share of blocked connections.</summary>
 public sealed record ShareRow(string Name, string App, string CountText, double Share)

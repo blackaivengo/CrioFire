@@ -7,10 +7,35 @@
       <UniformGrid Rows="1" />
     </ItemsPanelTemplate>
     <DataTemplate x:Key="BarTemplate">
-      <StackPanel VerticalAlignment="Bottom" Margin="3,0" Background="Transparent" ToolTip="{Binding Tip}">
-        <Border Height="{Binding ModeHeight}" CornerRadius="3,3,1,1" Background="{DynamicResource IceBrush}" />
-        <Border Height="{Binding RuleHeight}" CornerRadius="3,3,1,1" Background="{DynamicResource FireGradientBrush}" Margin="0,2,0,0" />
-      </StackPanel>
+      <!-- The whole height can be clicked: a quiet hour's bar is a few pixels. -->
+      <app:ClickableCard Tag="{Binding StartUtc}" Click="OnHour" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
+        <Grid Background="Transparent">
+          <Border CornerRadius="5" Background="{DynamicResource TrackBrush}" Visibility="{Binding Chosen}" />
+          <StackPanel VerticalAlignment="Bottom" Margin="3,0">
+            <Border Height="{Binding ModeHeight}" CornerRadius="3,3,1,1" Background="{DynamicResource IceBrush}" />
+            <Border Height="{Binding RuleHeight}" CornerRadius="3,3,1,1" Background="{DynamicResource FireGradientBrush}" Margin="0,2,0,0" />
+          </StackPanel>
+        </Grid>
+      </app:ClickableCard>
+    </DataTemplate>
+    <DataTemplate x:Key="AddressTemplate">
+      <app:ClickableCard Margin="0,0,0,10" ToolTip="See its blocked connections" Tag="{Binding Address}" AutomationProperties.Name="{Binding Spoken}" Click="OnAddressClick">
+        <StackPanel Background="Transparent">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" FontSize="13" Foreground="{DynamicResource FireTextBrush}" />
+            <TextBlock Text="{Binding Address}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+          </DockPanel>
+          <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+          <Grid Height="6" Margin="0,5,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="{Binding Fill}" />
+              <ColumnDefinition Width="{Binding Rest}" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.ColumnSpan="2" CornerRadius="3" Background="{DynamicResource TrackBrush}" />
+            <Border CornerRadius="3" Background="{DynamicResource FireGradientBrush}" />
+          </Grid>
+        </StackPanel>
+      </app:ClickableCard>
     </DataTemplate>
   </UserControl.Resources>
 
@@ -180,7 +205,8 @@
           </DockPanel>
           <Grid Height="200" Margin="0,20,0,0">
             <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" />
-            <ItemsControl x:Name="HourBars" ItemsPanel="{StaticResource BarsPanel}" ItemTemplate="{StaticResource BarTemplate}" Margin="0,0,0,1" />
+            <ItemsControl x:Name="HourBars" ItemsPanel="{StaticResource BarsPanel}" ItemTemplate="{StaticResource BarTemplate}" Margin="0,0,0,1"
+                          KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained" />
             <!-- What the bars show, for screen readers. -->
             <app:SpokenText x:Name="ChartSpoken" HorizontalAlignment="Left" VerticalAlignment="Top" />
             <TextBlock x:Name="ChartEmpty" Text="Nothing blocked in the last 24 hours." Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
@@ -190,12 +216,27 @@
             <TextBlock x:Name="AxisMid" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
             <TextBlock Text="Now" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
           </Grid>
+          <TextBlock Text="Click an hour to see who was blocked." Style="{StaticResource Caption}" Margin="0,8,0,0" />
+          <StackPanel x:Name="HourDetail" Margin="0,16,0,0" Visibility="Collapsed">
+            <DockPanel Margin="0,0,0,12">
+              <Button DockPanel.Dock="Right" Content="Close" Style="{StaticResource GhostButton}" Foreground="{DynamicResource IceTextBrush}" Padding="0" MinHeight="24" Click="OnCloseHour" />
+              <TextBlock x:Name="HourTitle" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </DockPanel>
+            <ItemsControl x:Name="HourAddresses" ItemTemplate="{StaticResource AddressTemplate}" />
+            <TextBlock x:Name="HourEmpty" Text="No address to show for this hour." Style="{StaticResource Muted}" Visibility="Collapsed" />
+          </StackPanel>
         </StackPanel>
       </app:ClickableCard>
 
       <app:ClickableCard Grid.Column="1" Style="{StaticResource Card}" Margin="10,0,0,0" Tag="blocked-most" Click="OnPanel" ToolTip="See every blocked connection, most first">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="Blocked most" Style="{StaticResource H2}" Margin="0,0,0,14" />
+          <TextBlock DockPanel.Dock="Top" Text="Blocked most" Style="{StaticResource H2}" Margin="0,0,0,12" />
+          <Border DockPanel.Dock="Top" Style="{StaticResource SegGroup}" HorizontalAlignment="Left" Margin="0,0,0,16">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="TopByAddress" Content="Addresses" GroupName="TopBy" Style="{StaticResource SegItem}" MinHeight="30" Padding="12,0" Click="OnTopBy" />
+              <RadioButton x:Name="TopByProgram" Content="Programs" GroupName="TopBy" Style="{StaticResource SegItem}" MinHeight="30" Padding="12,0" Click="OnTopBy" IsChecked="True" />
+            </StackPanel>
+          </Border>
           <Button DockPanel.Dock="Bottom" Content="Open reports →" Style="{StaticResource GhostButton}" Foreground="{DynamicResource IceTextBrush}"
                   HorizontalAlignment="Left" Padding="0" Click="OnOpenReports" />
           <Grid>
@@ -221,6 +262,7 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <ItemsControl x:Name="TopAddresses" ItemTemplate="{StaticResource AddressTemplate}" Visibility="Collapsed" />
             <TextBlock x:Name="TopAppsEmpty" Text="Nothing blocked yet." Style="{StaticResource Muted}" Visibility="Collapsed" />
           </Grid>
         </DockPanel>

@@ -1008,5 +1008,11 @@
   "Block only {0}": "Chỉ chặn {0}",
   "Block only these {0} addresses": "Chỉ chặn {0} địa chỉ này",
   "Block incoming connections to Windows itself?": "Chặn kết nối đến chính Windows?",
-  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "Trên máy chủ, sẽ không ai truy cập được trang web (IIS) hay thư mục chia sẻ nữa, từ bất kỳ địa chỉ nào.\n\nĐể ngăn một người truy cập, chỉ chặn địa chỉ đó. Nếu trang web của bạn nằm sau một dịch vụ như Cloudflare, địa chỉ đó là của dịch vụ, không phải của người truy cập: đừng chặn."
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "Trên máy chủ, sẽ không ai truy cập được trang web (IIS) hay thư mục chia sẻ nữa, từ bất kỳ địa chỉ nào.\n\nĐể ngăn một người truy cập, chỉ chặn địa chỉ đó. Nếu trang web của bạn nằm sau một dịch vụ như Cloudflare, địa chỉ đó là của dịch vụ, không phải của người truy cập: đừng chặn.",
+  "Click an hour to see who was blocked.": "Nhấp vào một giờ để xem ai đã bị chặn.",
+  "See its blocked connections": "Xem các kết nối bị chặn của địa chỉ này",
+  "{0}: {1} blocked · addresses: {2}": "{0}: đã chặn {1} · địa chỉ: {2}",
+  "Most from or to: {0} ({1})": "Nhiều nhất từ hoặc đến: {0} ({1})",
+  "port {0}": "cổng {0}",
+  "No address to show for this hour.": "Không có địa chỉ nào cho giờ này."
 }

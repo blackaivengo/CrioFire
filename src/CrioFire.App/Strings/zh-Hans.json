@@ -1008,5 +1008,11 @@
   "Block only {0}": "仅阻止 {0}",
   "Block only these {0} addresses": "仅阻止这 {0} 个地址",
   "Block incoming connections to Windows itself?": "要阻止到 Windows 自身的传入连接吗？",
-  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "在服务器上，任何人从任何地址都将无法再访问其网站 (IIS) 或共享文件夹。\n\n要阻止某个访问者，请仅阻止该地址。如果您的网站位于 Cloudflare 之类的服务之后，该地址属于该服务而不是访问者：请不要阻止它。"
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "在服务器上，任何人从任何地址都将无法再访问其网站 (IIS) 或共享文件夹。\n\n要阻止某个访问者，请仅阻止该地址。如果您的网站位于 Cloudflare 之类的服务之后，该地址属于该服务而不是访问者：请不要阻止它。",
+  "Click an hour to see who was blocked.": "点击某个小时可查看谁被阻止。",
+  "See its blocked connections": "查看其被阻止的连接",
+  "{0}: {1} blocked · addresses: {2}": "{0}：已阻止 {1} 次 · 地址：{2}",
+  "Most from or to: {0} ({1})": "最多的对方地址：{0}（{1}）",
+  "port {0}": "端口 {0}",
+  "No address to show for this hour.": "这个小时没有可显示的地址。"
 }

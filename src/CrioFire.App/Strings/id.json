@@ -1008,5 +1008,11 @@
   "Block only {0}": "Blokir hanya {0}",
   "Block only these {0} addresses": "Blokir hanya {0} alamat ini",
   "Block incoming connections to Windows itself?": "Blokir koneksi masuk ke Windows sendiri?",
-  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "Di server, tidak ada lagi yang dapat membuka situs web (IIS) atau folder bersama, dari alamat mana pun.\n\nUntuk menghentikan satu pengunjung, blokir alamatnya saja. Jika situs web Anda berada di belakang layanan seperti Cloudflare, alamat itu milik layanan tersebut, bukan pengunjung: jangan diblokir."
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "Di server, tidak ada lagi yang dapat membuka situs web (IIS) atau folder bersama, dari alamat mana pun.\n\nUntuk menghentikan satu pengunjung, blokir alamatnya saja. Jika situs web Anda berada di belakang layanan seperti Cloudflare, alamat itu milik layanan tersebut, bukan pengunjung: jangan diblokir.",
+  "Click an hour to see who was blocked.": "Klik satu jam untuk melihat siapa yang diblokir.",
+  "See its blocked connections": "Lihat koneksinya yang diblokir",
+  "{0}: {1} blocked · addresses: {2}": "{0}: {1} diblokir · alamat: {2}",
+  "Most from or to: {0} ({1})": "Terbanyak dari atau ke: {0} ({1})",
+  "port {0}": "port {0}",
+  "No address to show for this hour.": "Tidak ada alamat untuk jam ini."
 }

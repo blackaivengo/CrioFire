@@ -406,8 +406,14 @@ public static class TrafficHistory
     }
 }
 
+/// <summary>An address on the other side of blocked connections.</summary>
+/// <param name="Port">The port most of them went to: this PC's for incoming ones, the other side's for outgoing ones; 0 when there is none.</param>
+public sealed record ReportAddress(string Address, int Port, int Count, DateTime LastUtc);
+
 /// <param name="Allowed">Allowed connections in the bucket (not part of <see cref="Total"/>, which counts blocked ones).</param>
-public sealed record ReportBucket(DateTime StartUtc, int ByRule, int ByMode, int Allowed = 0)
+/// <param name="Addresses">How many addresses the blocked connections were with.</param>
+/// <param name="TopAddresses">The ones with the most.</param>
+public sealed record ReportBucket(DateTime StartUtc, int ByRule, int ByMode, int Allowed = 0, int Addresses = 0, List<ReportAddress>? TopAddresses = null)
 {
     public int Total => ByRule + ByMode;
 }
@@ -446,7 +452,8 @@ public sealed record ReportInfo(
     int AllowedProgramCount = 0,
     List<ReportReason>? AllowedReasons = null,
     List<ReportAllowedProgram>? TopAllowedPrograms = null,
-    List<ReportDestination>? TopAllowedDestinations = null);
+    List<ReportDestination>? TopAllowedDestinations = null,
+    List<ReportAddress>? TopAddresses = null);
 
 /// <summary>Builds a <see cref="ReportInfo"/> from logged events. Pure logic, unit-tested.</summary>
 public static class ReportBuilder
@@ -455,6 +462,9 @@ public static class ReportBuilder
     public const string Week = "7d";
     public const string Month = "30d";
     public const int TopCount = 10;
+
+    /// <summary>Addresses kept for each hour or day.</summary>
+    public const int TopInBucket = 5;
 
     /// <summary>Allowed programs get a longer list: the point is to see every one of them.</summary>
     public const int TopAllowedCount = 50;
@@ -511,6 +521,7 @@ public static class ReportBuilder
         int allowedTotal = 0, allowedAutomatic = 0, allowedPrevious = 0;
         var programs = new Dictionary<string, (int Count, int ByRule, DateTime Last)>(StringComparer.OrdinalIgnoreCase);
         var destinations = new Dictionary<(string, int), int>();
+        var addresses = starts.Select(_ => new Dictionary<(string Address, int Port), (int Count, DateTime Last)>()).ToArray();
         int total = 0, rule = 0, mode = 0, outbound = 0, inbound = 0, previous = 0;
 
         foreach (var e in events)
@@ -591,13 +602,16 @@ public static class ReportBuilder
             if (e.Remote is not null && Endpoint(e) is { } end)
             {
                 destinations[end] = destinations.GetValueOrDefault(end) + 1;
+                var with = (end.Item1, e.Direction == "in" ? OwnPort(e) : end.Item2);
+                var known = addresses[index].GetValueOrDefault(with);
+                addresses[index][with] = (known.Count + 1, time > known.Last ? time : known.Last);
             }
         }
 
         return new ReportInfo(
             period, fromUtc, toUtc, total, rule, mode, outbound, inbound, previous,
             programs.Count, destinations.Count,
-            starts.Select((s, i) => new ReportBucket(s, byRule[i], byMode[i], allowedBuckets[i])).ToList(),
+            starts.Select((s, i) => new ReportBucket(s, byRule[i], byMode[i], allowedBuckets[i], addresses[i].Keys.DistinctBy(k => k.Address).Count(), Most(addresses[i], TopInBucket))).ToList(),
             programs.OrderByDescending(kv => kv.Value.Count).ThenBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase).Take(TopCount)
                 .Select(kv => new ReportProgram(kv.Key, kv.Value.Count, kv.Value.ByRule, kv.Value.Last)).ToList(),
             destinations.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key.Item1, StringComparer.Ordinal).Take(TopCount)
@@ -614,8 +628,20 @@ public static class ReportBuilder
                     kv.Key.App, kv.Key.Service.Length == 0 ? null : kv.Key.Service, kv.Value.Count, kv.Value.Automatic,
                     kv.Value.TopReason, kv.Value.DirectionText, kv.Value.Last)).ToList(),
             allowedDestinations.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key.Item1, StringComparer.Ordinal).Take(TopCount)
-                .Select(kv => new ReportDestination(kv.Key.Item1, kv.Key.Item2, kv.Value)).ToList());
+                .Select(kv => new ReportDestination(kv.Key.Item1, kv.Key.Item2, kv.Value)).ToList(),
+            Most(addresses.SelectMany(a => a), TopCount));
     }
+
+    /// <summary>The addresses with the most connections, each once, with the port most of them went to.</summary>
+    private static List<ReportAddress> Most(IEnumerable<KeyValuePair<(string Address, int Port), (int Count, DateTime Last)>> counts, int most) =>
+        [.. counts.GroupBy(c => c.Key.Address, StringComparer.Ordinal)
+            .Select(g => new ReportAddress(g.Key,
+                g.GroupBy(c => c.Key.Port).OrderByDescending(p => p.Sum(c => c.Value.Count)).ThenBy(p => p.Key).First().Key,
+                g.Sum(c => c.Value.Count), g.Max(c => c.Value.Last)))
+            .OrderByDescending(a => a.Count).ThenBy(a => a.Address, StringComparer.Ordinal).Take(most)];
+
+    private static int OwnPort(LoggedEvent e) =>
+        e.LocalPort ?? (e.Local is not null && IPEndPoint.TryParse(e.Local, out var local) ? local.Port : 0);
 
     /// <summary>The report as CSV (summary, time series, programs, destinations), for spreadsheets.</summary>
     public static string ToCsv(ReportInfo report, TimeZoneInfo? zone = null)

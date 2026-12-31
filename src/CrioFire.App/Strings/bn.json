@@ -1008,5 +1008,11 @@
   "Block only {0}": "শুধু {0} ব্লক করুন",
   "Block only these {0} addresses": "শুধু এই {0}টি ঠিকানা ব্লক করুন",
   "Block incoming connections to Windows itself?": "Windows-এর নিজের দিকে আসা সংযোগ ব্লক করবেন?",
-  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "সার্ভারে কেউ আর কোনো ঠিকানা থেকেই এর ওয়েবসাইট (IIS) বা শেয়ার করা ফোল্ডারে পৌঁছাতে পারবে না।\n\nএকজন দর্শনার্থীকে থামাতে শুধু ঠিকানাটি ব্লক করুন। আপনার ওয়েবসাইট Cloudflare-এর মতো কোনো পরিষেবার পেছনে থাকলে ঠিকানাটি সেই পরিষেবার, দর্শনার্থীর নয়: সেটি ব্লক করবেন না।"
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "সার্ভারে কেউ আর কোনো ঠিকানা থেকেই এর ওয়েবসাইট (IIS) বা শেয়ার করা ফোল্ডারে পৌঁছাতে পারবে না।\n\nএকজন দর্শনার্থীকে থামাতে শুধু ঠিকানাটি ব্লক করুন। আপনার ওয়েবসাইট Cloudflare-এর মতো কোনো পরিষেবার পেছনে থাকলে ঠিকানাটি সেই পরিষেবার, দর্শনার্থীর নয়: সেটি ব্লক করবেন না।",
+  "Click an hour to see who was blocked.": "কাকে ব্লক করা হয়েছে দেখতে কোনো ঘণ্টায় ক্লিক করুন।",
+  "See its blocked connections": "এর ব্লক করা সংযোগ দেখুন",
+  "{0}: {1} blocked · addresses: {2}": "{0}: {1}টি ব্লক করা · ঠিকানা: {2}",
+  "Most from or to: {0} ({1})": "সবচেয়ে বেশি যার সঙ্গে: {0} ({1})",
+  "port {0}": "পোর্ট {0}",
+  "No address to show for this hour.": "এই ঘণ্টার জন্য দেখানোর মতো ঠিকানা নেই।"
 }

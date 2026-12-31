@@ -378,10 +378,11 @@ contrast theme replaces the app's colors with its own. Ctrl+1 to Ctrl+8 open the
 reloads, Ctrl+F searches. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
 - **Dashboard**: the protection ring and mode (Learning / Ask / Allow-list), blocked connections
-  over the last 24 hours, the programs blocked most, programs waiting for your decision, and live
+  over the last 24 hours, the addresses or programs blocked most, programs waiting for your decision, and live
   connections. Switching to Ask or Allow-list offers to allow everything running now, then asks you
   to confirm within 60 seconds that your network still works. Click any panel, or a program in one,
-  to open its full list in Activity.
+  to open its full list in Activity. Click an hour in the chart to see which addresses were behind
+  it: a quiet night is then easy to tell from a firewall that stopped working.
 - **Activity**: every blocked and allowed connection the service recorded, grouped by program or
   service, destination, port and reason. Filter by blocked / allowed, the last hour to 30 days,
   direction, reason (your rules, no rule, automatic, local only, panic) and search text, 100 rows a

@@ -13,12 +13,15 @@ public partial class DashboardPage : UserControl, IPage
     private readonly AppModel _model;
     private DashboardData? _loaded;
     private bool _allIncidents;
+    private ReportInfo? _report;
+    private DateTime? _hour;           // the bar looked into
+    private bool _topChosen;           // someone chose programs or addresses: no guessing any more
 
     internal DashboardPage(AppModel model)
     {
         _model = model;
         InitializeComponent();
-        foreach (var list in new FrameworkElement[] { TopApps, AllowedList, PendingList, LiveList })
+        foreach (var list in new FrameworkElement[] { TopApps, TopAddresses, HourAddresses, AllowedList, PendingList, LiveList })
         {
             RowMenu.Attach(list, model, RowMenu.From);
         }
@@ -82,14 +85,16 @@ public partial class DashboardPage : UserControl, IPage
             .ToList();
 
         var report = data.Report;
+        _report = report;
         UpdateAllowed(report);
+        ShowHour();
         if (report is null)
         {
             KpiBlocked.Text = "–";
             KpiBlockedNote.Text = L.T("Reports need the CrioFire service.");
             HourBars.ItemsSource = null;
             ChartSpoken.ClearValue(System.Windows.Automation.AutomationProperties.NameProperty);
-            TopApps.ItemsSource = null;
+            TopApps.ItemsSource = TopAddresses.ItemsSource = null;
             ChartEmpty.Visibility = Visibility.Visible;
             TopAppsEmpty.Visibility = Visibility.Visible;
             return;
@@ -97,8 +102,7 @@ public partial class DashboardPage : UserControl, IPage
 
         KpiBlocked.Text = Fmt.Count(report.Total);
         KpiBlockedNote.Text = L.T($"{Fmt.Count(report.ByRule)} by your rules · {Fmt.Count(report.ByMode)} with no rule");
-        var bars = Bars.From(report.Buckets, ChartHeight, _ => string.Empty, b => $"{Fmt.Time(b.StartUtc)}–{Fmt.Time(b.StartUtc.AddHours(1))}");
-        HourBars.ItemsSource = bars;
+        var bars = ShowBars(report);
         System.Windows.Automation.AutomationProperties.SetName(ChartSpoken, Bars.Spoken(bars));
         ChartEmpty.Visibility = report.Total == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (report.Buckets.Count > 12)
@@ -110,7 +114,87 @@ public partial class DashboardPage : UserControl, IPage
         var top = report.TopPrograms.Take(5).ToList();
         var max = Math.Max(1, top.Count == 0 ? 1 : top.Max(p => p.Count));
         TopApps.ItemsSource = top.Select(p => new ShareRow(Bars.Name(p.App), p.App, Fmt.Count(p.Count), (double)p.Count / max)).ToList();
+        TopAddresses.ItemsSource = AddressShareRow.From(report.TopAddresses, 5);
         TopAppsEmpty.Visibility = top.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (!_topChosen)
+        {
+            // On a server it is about who comes in; on a PC about which program goes out.
+            (report.Inbound > report.Outbound ? TopByAddress : TopByProgram).IsChecked = true;
+        }
+
+        ShowTop();
+    }
+
+    private List<ChartBar> ShowBars(ReportInfo report)
+    {
+        var bars = Bars.From(report.Buckets, ChartHeight, _ => string.Empty, Hours)
+            .Zip(report.Buckets, (bar, b) => bar with
+            {
+                StartUtc = b.StartUtc,
+                Chosen = b.StartUtc == _hour ? Visibility.Visible : Visibility.Collapsed,
+                Tip = b.TopAddresses is [var first, ..] ? bar.Tip + "\n" + L.T($"Most from or to: {first.Address} ({Fmt.Count(first.Count)})") : bar.Tip,
+            }).ToList();
+        HourBars.ItemsSource = bars;
+        return bars;
+    }
+
+    private static string Hours(ReportBucket b) => $"{Fmt.Time(b.StartUtc)}–{Fmt.Time(b.StartUtc.AddHours(1))}";
+
+    /// <summary>Who was behind the chosen bar.</summary>
+    private void ShowHour()
+    {
+        if (_hour is null || _report?.Buckets.FirstOrDefault(b => b.StartUtc == _hour) is not { } hour)
+        {
+            _hour = null;
+            HourDetail.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        HourTitle.Text = L.T($"{Hours(hour)}: {Fmt.Count(hour.Total)} blocked · addresses: {Fmt.Count(hour.Addresses)}");
+        HourAddresses.ItemsSource = AddressShareRow.From(hour.TopAddresses, ReportBuilder.TopInBucket);
+        HourEmpty.Visibility = hour.TopAddresses is { Count: > 0 } ? Visibility.Collapsed : Visibility.Visible;
+        HourDetail.Visibility = Visibility.Visible;
+    }
+
+    private void OnHour(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is DateTime start && _report is { } report)
+        {
+            _hour = _hour == start ? null : start;
+            ShowBars(report);
+            ShowHour();
+        }
+    }
+
+    private void OnCloseHour(object sender, RoutedEventArgs e)
+    {
+        _hour = null;
+        ShowHour();
+        if (_report is { } report)
+        {
+            ShowBars(report);
+        }
+    }
+
+    private void OnTopBy(object sender, RoutedEventArgs e)
+    {
+        _topChosen = true;
+        ShowTop();
+    }
+
+    private void ShowTop()
+    {
+        var byAddress = TopByAddress.IsChecked == true;
+        TopAddresses.Visibility = byAddress ? Visibility.Visible : Visibility.Collapsed;
+        TopApps.Visibility = byAddress ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnAddressClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is string address)
+        {
+            _model.OpenActivity(new ActivityQuery("blocked", Search: address));
+        }
     }
 
     private void ShowIncidents(IReadOnlyList<Incident> incidents)

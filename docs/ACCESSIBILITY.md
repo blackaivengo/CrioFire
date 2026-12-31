@@ -24,6 +24,8 @@ the other durations. Alerts do not take the focus away from what you are doing; 
 ## Screen readers
 
 - Buttons, switches and fields have names; icon buttons are named after their tooltip.
+- The Dashboard's chart is one Tab stop: the arrow keys move from hour to hour, Enter shows who was
+  blocked in that hour.
 - The Dashboard's panels and rows that open something are buttons named after their tooltip or
   the program they show, and say what is inside them.
 - Table rows read as their main cells ("Chat.exe, Blocked, Outbound, 203.0.113.5, 14:02"), and the

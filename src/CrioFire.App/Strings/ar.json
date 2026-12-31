@@ -1008,5 +1008,11 @@
   "Block only {0}": "حظر {0} فقط",
   "Block only these {0} addresses": "حظر هذه العناوين فقط ({0})",
   "Block incoming connections to Windows itself?": "هل تريد حظر الاتصالات الواردة إلى Windows نفسه؟",
-  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "على الخادم، لن يتمكن أحد من الوصول إلى مواقع الويب (IIS) أو المجلدات المشتركة من أي عنوان.\n\nلإيقاف زائر واحد، احظر العنوان فقط. إذا كان موقعك خلف خدمة مثل Cloudflare، فالعنوان يخص تلك الخدمة لا الزائر: لا تحظره."
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "على الخادم، لن يتمكن أحد من الوصول إلى مواقع الويب (IIS) أو المجلدات المشتركة من أي عنوان.\n\nلإيقاف زائر واحد، احظر العنوان فقط. إذا كان موقعك خلف خدمة مثل Cloudflare، فالعنوان يخص تلك الخدمة لا الزائر: لا تحظره.",
+  "Click an hour to see who was blocked.": "انقر على ساعة لمعرفة من تم حظره.",
+  "See its blocked connections": "عرض اتصالاته المحظورة",
+  "{0}: {1} blocked · addresses: {2}": "{0}: المحظور {1} · العناوين: {2}",
+  "Most from or to: {0} ({1})": "الأكثر من أو إلى: {0} ({1})",
+  "port {0}": "المنفذ {0}",
+  "No address to show for this hour.": "لا يوجد عنوان لعرضه لهذه الساعة."
 }

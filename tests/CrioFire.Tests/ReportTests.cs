@@ -113,6 +113,34 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public void SaysWhichAddressesWereBehindEachHour()
+    {
+        LoggedEvent In(DateTime t, string from, int port) => new(t, "System", "TCP", from, "in", "NetRule") { RemotePort = 50000 + t.Second, LocalPort = port };
+        var events = new List<LoggedEvent>();
+        for (var i = 0; i < 4; i++)
+        {
+            events.Add(In(Now.AddSeconds(-i), "203.0.113.5", 3389));
+        }
+
+        events.Add(In(Now.AddSeconds(-9), "203.0.113.5", 25));
+        events.Add(In(Now.AddSeconds(-10), "198.51.100.7", 25));
+        events.Add(In(Now.AddHours(-2), "198.51.100.7", 25));
+        events.Add(new LoggedEvent(Now.AddHours(-2), "System", "TCP", "198.51.100.8:4000", "in", "NetRule", Local: "192.0.2.1:443"));   // as the file has it
+
+        var r = ReportBuilder.Build(events, ReportBuilder.Day, Now, Utc);
+
+        // Every connection has another port on the other side: the address counts once, with this PC's port.
+        Assert.Equal(new ReportAddress("203.0.113.5", 3389, 5, Now), r.TopAddresses![0]);
+        Assert.Equal(new ReportAddress("198.51.100.7", 25, 2, Now.AddSeconds(-10)), r.TopAddresses[1]);
+        Assert.Equal(443, r.TopAddresses[2].Port);
+        var last = r.Buckets[^1];
+        Assert.Equal(2, last.Addresses);
+        Assert.Equal(5, last.TopAddresses![0].Count);
+        Assert.Equal(new[] { "198.51.100.7", "198.51.100.8" }, r.Buckets[^3].TopAddresses!.Select(a => a.Address).ToArray());
+        Assert.Empty(r.Buckets[0].TopAddresses!);
+    }
+
+    [Fact]
     public void EmptyHistoryGivesAnEmptyReport()
     {
         var r = ReportBuilder.Build([], ReportBuilder.Month, Now, Utc);

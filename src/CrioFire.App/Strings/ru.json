@@ -1012,5 +1012,11 @@
   "Block only {0}": "Заблокировать только {0}",
   "Block only these {0} addresses": "Заблокировать только эти адреса ({0})",
   "Block incoming connections to Windows itself?": "Заблокировать входящие соединения с самой Windows?",
-  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "На сервере никто и ни с какого адреса больше не сможет открыть его веб-сайты (IIS) и общие папки.\n\nЧтобы остановить одного посетителя, заблокируйте только адрес. Если ваш сайт работает через службу вроде Cloudflare, адрес принадлежит этой службе, а не посетителю: не блокируйте его."
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "На сервере никто и ни с какого адреса больше не сможет открыть его веб-сайты (IIS) и общие папки.\n\nЧтобы остановить одного посетителя, заблокируйте только адрес. Если ваш сайт работает через службу вроде Cloudflare, адрес принадлежит этой службе, а не посетителю: не блокируйте его.",
+  "Click an hour to see who was blocked.": "Нажмите на час, чтобы увидеть, кто был заблокирован.",
+  "See its blocked connections": "Показать заблокированные соединения этого адреса",
+  "{0}: {1} blocked · addresses: {2}": "{0}: заблокировано: {1} · адресов: {2}",
+  "Most from or to: {0} ({1})": "Больше всего с адресом: {0} ({1})",
+  "port {0}": "порт {0}",
+  "No address to show for this hour.": "За этот час нет адресов."
 }

@@ -1008,5 +1008,11 @@
   "Block only {0}": "Nur {0} blockieren",
   "Block only these {0} addresses": "Nur diese {0} Adressen blockieren",
   "Block incoming connections to Windows itself?": "Eingehende Verbindungen zu Windows selbst blockieren?",
-  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "Auf einem Server könnte niemand mehr seine Websites (IIS) oder freigegebenen Ordner erreichen, von keiner Adresse aus.\n\nUm einen einzelnen Besucher aufzuhalten, blockieren Sie nur die Adresse. Liegt Ihre Website hinter einem Dienst wie Cloudflare, gehört die Adresse diesem Dienst und nicht dem Besucher: Blockieren Sie sie dann nicht."
+  "On a server, nobody could reach its websites (IIS) or shared folders any more, from any address.\n\nTo stop one visitor, block only the address. If your website is behind a service such as Cloudflare, the address belongs to that service and not to the visitor: do not block it.": "Auf einem Server könnte niemand mehr seine Websites (IIS) oder freigegebenen Ordner erreichen, von keiner Adresse aus.\n\nUm einen einzelnen Besucher aufzuhalten, blockieren Sie nur die Adresse. Liegt Ihre Website hinter einem Dienst wie Cloudflare, gehört die Adresse diesem Dienst und nicht dem Besucher: Blockieren Sie sie dann nicht.",
+  "Click an hour to see who was blocked.": "Klicken Sie auf eine Stunde, um zu sehen, wer blockiert wurde.",
+  "See its blocked connections": "Blockierte Verbindungen dieser Adresse anzeigen",
+  "{0}: {1} blocked · addresses: {2}": "{0}: {1} blockiert · Adressen: {2}",
+  "Most from or to: {0} ({1})": "Die meisten von oder zu: {0} ({1})",
+  "port {0}": "Port {0}",
+  "No address to show for this hour.": "Für diese Stunde gibt es keine Adresse."
 }
