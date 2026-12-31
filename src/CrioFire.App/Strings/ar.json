@@ -1014,5 +1014,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0}: المحظور {1} · العناوين: {2}",
   "Most from or to: {0} ({1})": "الأكثر من أو إلى: {0} ({1})",
   "port {0}": "المنفذ {0}",
-  "No address to show for this hour.": "لا يوجد عنوان لعرضه لهذه الساعة."
+  "No address to show for this hour.": "لا يوجد عنوان لعرضه لهذه الساعة.",
+  "Stay connected": "البقاء متصلاً",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "يمكن لمن يغيّر CrioFire عبر سطح المكتب البعيد أو SSH أن يتصل دائمًا من جديد من العنوان نفسه، حتى إذا حظرت قاعدة أو قائمة حظر أو وضع الذعر الجميع. وهكذا لا يمكن لأحد أن يحرم نفسه من الوصول إلى الخادم.",
+  "Keep the administrator's own connection open": "إبقاء اتصال المسؤول نفسه مفتوحًا",
+  "Blocks then apply to this address again": "سيُطبَّق الحظر على هذا العنوان من جديد",
+  "Saved.": "تم الحفظ.",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "أنت متصل من {0}. يبقى هذا الاتصال مفتوحًا مهما حُظر.",
+  "Careful: you are connected from another computer, and this can cut you off.": "انتبه: أنت متصل من جهاز كمبيوتر آخر، وقد يقطع هذا اتصالك.",
+  "Off: whoever blocks everything from another computer locks themselves out.": "متوقف: من يحظر كل شيء من جهاز كمبيوتر آخر يحرم نفسه من الوصول.",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "أنت متصل من جهاز كمبيوتر آخر، لكن Windows لا يذكر من أين. لا يمكن إبقاء اتصالك مفتوحًا.",
+  "You are at this PC itself.": "أنت تعمل على هذا الكمبيوتر مباشرةً."
 }

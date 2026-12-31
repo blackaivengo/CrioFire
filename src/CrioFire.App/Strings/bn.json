@@ -1014,5 +1014,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0}: {1}টি ব্লক করা · ঠিকানা: {2}",
   "Most from or to: {0} ({1})": "সবচেয়ে বেশি যার সঙ্গে: {0} ({1})",
   "port {0}": "পোর্ট {0}",
-  "No address to show for this hour.": "এই ঘণ্টার জন্য দেখানোর মতো ঠিকানা নেই।"
+  "No address to show for this hour.": "এই ঘণ্টার জন্য দেখানোর মতো ঠিকানা নেই।",
+  "Stay connected": "সংযুক্ত থাকুন",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "যিনি রিমোট ডেস্কটপ বা SSH দিয়ে CrioFire পরিবর্তন করেন, তিনি একই ঠিকানা থেকে সবসময় আবার সংযোগ করতে পারেন, এমনকি কোনো নিয়ম, ব্লকলিস্ট বা প্যানিক সবাইকে ব্লক করলেও। তাই কেউ নিজেকে সার্ভারের বাইরে আটকে ফেলতে পারেন না।",
+  "Keep the administrator's own connection open": "প্রশাসকের নিজের সংযোগ খোলা রাখুন",
+  "Blocks then apply to this address again": "এই ঠিকানায় ব্লক আবার প্রযোজ্য হবে",
+  "Saved.": "সংরক্ষিত হয়েছে।",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "আপনি {0} থেকে সংযুক্ত। যা-ই ব্লক করা হোক, এই সংযোগ খোলা থাকে।",
+  "Careful: you are connected from another computer, and this can cut you off.": "সাবধান: আপনি অন্য কম্পিউটার থেকে সংযুক্ত, এবং এতে আপনার সংযোগ বিচ্ছিন্ন হতে পারে।",
+  "Off: whoever blocks everything from another computer locks themselves out.": "বন্ধ: যিনি অন্য কম্পিউটার থেকে সবকিছু ব্লক করেন, তিনি নিজেকেই বাইরে আটকে ফেলেন।",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "আপনি অন্য কম্পিউটার থেকে সংযুক্ত, কিন্তু Windows জানায় না কোথা থেকে। আপনার সংযোগ খোলা রাখা যাচ্ছে না।",
+  "You are at this PC itself.": "আপনি সরাসরি এই PC-তেই আছেন।"
 }

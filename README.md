@@ -259,6 +259,12 @@ Nothing that reaches the network is hidden, including what CrioFire or Windows a
   for 2 minutes and undone unless you keep it, so you can't lock yourself out. `criofire incoming` lists
   the ports used in the last 7 days. If something removes these blocks, CrioFire puts them back within a
   minute. It works on IP addresses: it cannot stop tricks below that, such as ARP spoofing.
+- **Stay connected** (on by default; Settings, or `criofire connected`): whoever changes CrioFire through
+  Remote Desktop or SSH can always connect again from the same address and to the same port, even when
+  their own rule, closed ports, a blocklist or panic blocks everyone. The exception is made before the
+  change takes effect. If they come through Tailscale, its service stays online too. The last 5 addresses
+  are kept; one on the internet is given up when it was not connected for 30 days. Blocking such an address
+  on purpose, from another one, ends it at once: an intruder cannot use it to stay.
 - **Attack protection for servers** (off by default; Settings, or `criofire offenders on`): blocks
   incoming connections from an address that keeps failing to sign in, whatever user names and
   passwords it tries. The first time for 5 minutes, then for 30 minutes, then for 24 hours, and after
@@ -496,7 +502,7 @@ button in the app, or `criofire panic`) offers three ways out:
 | Choice | What happens | Your rules |
 | --- | --- | --- |
 | Allow everything (`panic`, `panic allow`) | Every connection in and out is allowed | Kept, paused |
-| Block all network traffic (`panic block`) | No new connection in or out; traffic that stays on this PC still works; connections already open are not cut | Kept, overridden |
+| Block all network traffic (`panic block`) | No new connection in or out; traffic that stays on this PC still works; connections already open are not cut. Whoever did it through Remote Desktop or SSH can connect again (see *Stay connected*) | Kept, overridden |
 | Remove all rules (`panic remove`) | Every CrioFire filter is deleted, mode back to Learning | Deleted, cannot be undone |
 
 The first two add one filter per layer above every rule and change nothing else, so **Resume**

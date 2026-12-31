@@ -43,6 +43,8 @@ builder.Services.AddHostedService<UpdateService>();
 builder.Services.AddHostedService<BlocklistService>();
 builder.Services.AddHostedService<OffenderService>();
 builder.Services.AddHostedService<IncomingService>();
+builder.Services.AddSingleton(new StayConnectedKeeper(new StayConnectedStore(StayConnectedStore.DefaultFolder), RemoteSessions.Find));
+builder.Services.AddHostedService<StayConnectedService>();
 builder.Services.AddHostedService<LogExportService>();
 
 var host = builder.Build();

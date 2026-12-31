@@ -1014,5 +1014,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0}: {1} diblokir · alamat: {2}",
   "Most from or to: {0} ({1})": "Terbanyak dari atau ke: {0} ({1})",
   "port {0}": "port {0}",
-  "No address to show for this hour.": "Tidak ada alamat untuk jam ini."
+  "No address to show for this hour.": "Tidak ada alamat untuk jam ini.",
+  "Stay connected": "Tetap terhubung",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "Siapa pun yang mengubah CrioFire lewat Desktop Jarak Jauh atau SSH selalu dapat terhubung lagi dari alamat yang sama, meskipun aturan, daftar blokir, atau panik memblokir semua orang. Jadi tidak ada yang bisa mengunci dirinya sendiri dari server.",
+  "Keep the administrator's own connection open": "Jaga koneksi administrator sendiri tetap terbuka",
+  "Blocks then apply to this address again": "Pemblokiran akan berlaku lagi untuk alamat ini",
+  "Saved.": "Tersimpan.",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "Anda terhubung dari {0}. Koneksi ini tetap terbuka, apa pun yang diblokir.",
+  "Careful: you are connected from another computer, and this can cut you off.": "Hati-hati: Anda terhubung dari komputer lain, dan ini dapat memutus koneksi Anda.",
+  "Off: whoever blocks everything from another computer locks themselves out.": "Nonaktif: siapa pun yang memblokir semuanya dari komputer lain akan mengunci dirinya sendiri.",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "Anda terhubung dari komputer lain, tetapi Windows tidak menyebutkan dari mana. Koneksi Anda tidak dapat dijaga tetap terbuka.",
+  "You are at this PC itself.": "Anda berada langsung di PC ini."
 }

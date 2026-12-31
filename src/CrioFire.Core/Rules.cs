@@ -62,6 +62,9 @@ public enum FilterKind
 
     /// <summary>Ports that are closed for incoming connections: see <see cref="IncomingPlan"/>.</summary>
     Incoming,
+
+    /// <summary>Keeps an administrator connected who changes CrioFire from afar: above everything, panic too. See <see cref="StayConnectedKeeper"/>.</summary>
+    StayConnected,
 }
 
 /// <summary>
@@ -94,6 +97,8 @@ public static class FilterDescriptions
     public static string Offender => $"{RuleDescription.Prefix}|offender|in";
 
     public static string Incoming => $"{RuleDescription.Prefix}|incoming|closed";
+
+    public static string StayConnected => $"{RuleDescription.Prefix}|connected|keep";
 
     public static string PanicText(PanicState state) => state switch
     {
@@ -172,6 +177,11 @@ public static class FilterDescriptions
             if (parts[1] == "incoming")
             {
                 return (FilterKind.Incoming, null);
+            }
+
+            if (parts[1] == "connected")
+            {
+                return (FilterKind.StayConnected, null);
             }
 
             if (PanicOf(description) is not null)

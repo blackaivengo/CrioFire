@@ -566,6 +566,25 @@ public static partial class UserSession
         return OperatingSystem.IsWindows() && Query(session, userName) is { Length: > 0 } user ? $"{Query(session, domainName)}\\{user}" : null;
     }
 
+    /// <summary>Whether a session is shown on another computer by Remote Desktop.</summary>
+    internal static bool IsRemoteDesktop(uint session)
+    {
+        const int clientProtocol = 16;
+        if (!OperatingSystem.IsWindows() || !WTSQuerySessionInformation(0, session, clientProtocol, out var data, out var bytes))
+        {
+            return false;
+        }
+
+        try
+        {
+            return bytes >= 2 && Marshal.ReadInt16(data) == 2;
+        }
+        finally
+        {
+            WTSFreeMemory(data);
+        }
+    }
+
     private static string? Query(uint session, int what)
     {
         if (!WTSQuerySessionInformation(0, session, what, out var text, out _))

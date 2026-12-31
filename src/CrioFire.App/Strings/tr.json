@@ -1014,5 +1014,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0}: {1} engellendi · adresler: {2}",
   "Most from or to: {0} ({1})": "En çok şu adresle: {0} ({1})",
   "port {0}": "bağlantı noktası {0}",
-  "No address to show for this hour.": "Bu saat için gösterilecek adres yok."
+  "No address to show for this hour.": "Bu saat için gösterilecek adres yok.",
+  "Stay connected": "Bağlı kal",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "CrioFire'ı Uzak Masaüstü veya SSH üzerinden değiştiren kişi, bir kural, engel listesi veya panik herkesi engellese bile aynı adresten her zaman yeniden bağlanabilir. Böylece kimse kendini sunucunun dışında bırakamaz.",
+  "Keep the administrator's own connection open": "Yöneticinin kendi bağlantısını açık tut",
+  "Blocks then apply to this address again": "Engeller bu adres için yeniden geçerli olur",
+  "Saved.": "Kaydedildi.",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "{0} adresinden bağlısınız. Ne engellenirse engellensin bu bağlantı açık kalır.",
+  "Careful: you are connected from another computer, and this can cut you off.": "Dikkat: başka bir bilgisayardan bağlısınız ve bu bağlantınızı kesebilir.",
+  "Off: whoever blocks everything from another computer locks themselves out.": "Kapalı: başka bir bilgisayardan her şeyi engelleyen kişi kendini dışarıda bırakır.",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "Başka bir bilgisayardan bağlısınız, ancak Windows nereden olduğunu bildirmiyor. Bağlantınız açık tutulamıyor.",
+  "You are at this PC itself.": "Doğrudan bu bilgisayarın başındasınız."
 }

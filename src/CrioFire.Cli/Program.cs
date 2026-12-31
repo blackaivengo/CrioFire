@@ -494,6 +494,32 @@ static int Run(Backend api, Command command)
             return 0;
         }
 
+        case CommandKind.StayConnected:
+        {
+            var info = api.Call(command.UpdateAction switch
+            {
+                "on" or "off" => new ApiRequest { Op = ApiOps.SetStayConnected, Enabled = command.UpdateAction == "on" },
+                "forget" => new ApiRequest { Op = ApiOps.SetStayConnected, Addresses = command.IncomingFrom },
+                _ => new ApiRequest { Op = ApiOps.StayConnected },
+            }).StayConnected;
+            if (info is null)
+            {
+                return 0;
+            }
+
+            Console.WriteLine(info.On
+                ? "Whoever changes CrioFire from another computer stays connected, whatever is blocked."
+                : "OFF: whoever blocks everything from another computer locks themselves out. Turn it on: criofire connected on");
+            Console.WriteLine(info.You is not null ? $"You are connected from {info.You}." : info.Unknown
+                ? "WARNING: you are connected from another computer, but Windows does not say from where. Your connection cannot be kept open." : "You are not connected through Remote Desktop or SSH.");
+            foreach (var k in info.Kept)
+            {
+                Console.WriteLine($"  {k.Address,-24} {k.How}, port {k.Ports}, last {k.LastUtc.ToLocalTime():g}  {k.User}");
+            }
+
+            return 0;
+        }
+
         case CommandKind.Incoming:
         {
             var action = command.UpdateAction;
@@ -1251,6 +1277,7 @@ internal sealed class Backend : IDisposable
             Offenders = OffenderStore.Default,
             Changed = LastChange.Default,
             Incoming = new IncomingStore(IncomingStore.DefaultFolder),
+            StayConnected = new StayConnectedKeeper(new StayConnectedStore(StayConnectedStore.DefaultFolder), RemoteSessions.Find),
             Journal = new ChangeJournal(ChangeJournal.DefaultPath),
             LogExport = new LogExportStore(LogExportStore.DefaultFolder),
         };

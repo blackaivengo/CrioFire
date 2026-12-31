@@ -156,6 +156,38 @@ public sealed class FirewallTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Loopbacks))]
+    public async Task WhoStaysConnectedGetsInWhateverIsBlocked(string loopback)
+    {
+        var engine = Engine;
+        var address = IPAddress.Parse(loopback);
+        SkipIfNoIPv6(address);
+        using var remoteDesktop = new LocalListener(address);
+        using var other = new LocalListener(address);
+        KeptAccess[] keep = [new(address.ToString(), remoteDesktop.Port.ToString(System.Globalization.CultureInfo.InvariantCulture), "Remote Desktop", DateTime.UtcNow)];
+        engine.SetIncoming(IncomingPlan.Build(new IncomingSettings(IncomingSettings.Everyone), Surroundings.From([])));
+        engine.AddNetRule(NetRule.Create(RuleAction.Block, TrafficDirection.Inbound, NetProtocol.Tcp, keep[0].Ports, null, null, out _)!);
+        engine.SetAppRule(Environment.ProcessPath!, RuleAction.Block, TrafficDirection.Inbound);
+        var before = await Peer.ConnectAsync(address, remoteDesktop.Port);
+        Assert.True(before.ExitCode != 0, $"The port should be blocked: {before.Output}");
+
+        engine.SetStayConnected(keep, _ => null);
+        var ids = engine.ListFilters().Where(f => f.Kind == FilterKind.StayConnected).Select(f => f.FilterId).ToList();
+        Assert.Single(ids);
+        engine.SetStayConnected(keep, _ => null);   // there already
+        Assert.Equal(ids, engine.ListFilters().Where(f => f.Kind == FilterKind.StayConnected).Select(f => f.FilterId));
+
+        var kept = await Peer.ConnectAsync(address, remoteDesktop.Port);
+        Assert.True(kept.ExitCode == 0, $"The administrator should get in: {kept.Output}");
+        var elsewhere = await Peer.ConnectAsync(address, other.Port);
+        Assert.True(elsewhere.ExitCode != 0, $"But only on that port: {elsewhere.Output}");
+
+        engine.SetStayConnected([], _ => null);
+        Assert.DoesNotContain(engine.ListFilters(), f => f.Kind == FilterKind.StayConnected);
+        engine.SetIncoming([]);
+    }
+
+    [Theory]
+    [MemberData(nameof(Loopbacks))]
     public async Task AClosedPortStaysClosedForAnAllowedProgramButNotForAPortRule(string loopback)
     {
         var engine = Engine;

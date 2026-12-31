@@ -1018,5 +1018,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0}: заблокировано: {1} · адресов: {2}",
   "Most from or to: {0} ({1})": "Больше всего с адресом: {0} ({1})",
   "port {0}": "порт {0}",
-  "No address to show for this hour.": "За этот час нет адресов."
+  "No address to show for this hour.": "За этот час нет адресов.",
+  "Stay connected": "Оставаться на связи",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "Тот, кто меняет CrioFire через удалённый рабочий стол или SSH, всегда может снова подключиться с того же адреса, даже если правило, список блокировки или паника блокирует всех. Так никто не закроет самому себе доступ к серверу.",
+  "Keep the administrator's own connection open": "Держать открытым подключение самого администратора",
+  "Blocks then apply to this address again": "Блокировки снова будут действовать на этот адрес",
+  "Saved.": "Сохранено.",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "Вы подключены с адреса {0}. Это подключение останется открытым, что бы ни блокировалось.",
+  "Careful: you are connected from another computer, and this can cut you off.": "Осторожно: вы подключены с другого компьютера, и это может оборвать вашу связь.",
+  "Off: whoever blocks everything from another computer locks themselves out.": "Выключено: тот, кто заблокирует всё с другого компьютера, закроет доступ и себе.",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "Вы подключены с другого компьютера, но Windows не сообщает, откуда. Ваше подключение нельзя оставить открытым.",
+  "You are at this PC itself.": "Вы работаете прямо за этим ПК."
 }

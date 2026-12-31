@@ -1014,5 +1014,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0}: ブロック {1} 件 · アドレス: {2}",
   "Most from or to: {0} ({1})": "最も多い相手: {0} ({1})",
   "port {0}": "ポート {0}",
-  "No address to show for this hour.": "この時間帯に表示するアドレスはありません。"
+  "No address to show for this hour.": "この時間帯に表示するアドレスはありません。",
+  "Stay connected": "接続を維持",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "リモート デスクトップまたは SSH 経由で CrioFire を変更した人は、ルール、ブロックリスト、パニックが全員をブロックしていても、同じアドレスからいつでも再接続できます。そのため、自分自身をサーバーから締め出すことはありません。",
+  "Keep the administrator's own connection open": "管理者自身の接続を開いたままにする",
+  "Blocks then apply to this address again": "このアドレスに再びブロックが適用されます",
+  "Saved.": "保存しました。",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "{0} から接続しています。何をブロックしても、この接続は開いたままです。",
+  "Careful: you are connected from another computer, and this can cut you off.": "注意: 別のコンピューターから接続しているため、この操作で接続が切れる可能性があります。",
+  "Off: whoever blocks everything from another computer locks themselves out.": "オフ: 別のコンピューターからすべてをブロックすると、自分自身も締め出されます。",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "別のコンピューターから接続していますが、Windows は接続元を示していません。接続を開いたままにできません。",
+  "You are at this PC itself.": "この PC を直接操作しています。"
 }

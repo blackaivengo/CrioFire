@@ -152,6 +152,9 @@ public sealed record Surroundings(IReadOnlyList<AddressRange> Local, IReadOnlyLi
         return new Surroundings(local, vpn, [.. subnets]);
     }
 
+    /// <summary>Whether an address is one Tailscale gives out.</summary>
+    internal static bool InTailscale(AddressRange address) => Tailscale.Any(t => t.Contains(address.Low) && t.Contains(address.High));
+
     public bool IsVpn(IPAddress address) => Vpn.Any(r => r.Contains(address));
 
     public bool IsLocal(IPAddress address) => !IsVpn(address) && Local.Any(r => r.Contains(address));

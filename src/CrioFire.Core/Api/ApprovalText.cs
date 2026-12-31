@@ -63,6 +63,12 @@ public static class ApprovalText
                 "remove" => $"Block {Clip(request.Addresses)} again if a threat blocklist names it.",
                 _ => $"Allow {Clip(request.Addresses)} although a threat blocklist may name it, or it kept failing to sign in.",
             },
+            ApiOps.SetStayConnected => request.Enabled switch
+            {
+                true => "Keep whoever changes CrioFire from another computer connected, whatever is blocked.",
+                false => "STOP keeping administrators connected: whoever blocks everything from another computer locks themselves out.",
+                _ => $"No longer keep {Clip(request.Addresses)} connected whatever is blocked.",
+            },
             ApiOps.SetIncoming => request.IncomingSettings is { Scope: not IncomingSettings.Off } s
                 ? $"Close this PC to {(s.Scope == IncomingSettings.LocalNetwork ? "the local network" : "all incoming connections")}, except ports {string.Join(", ", new[] { (s.Anyone, "open to everyone"), (s.Vpn, "open to the VPN"), (s.Local, "open to the local network"), (s.AddressPorts, $"open to {Clip(s.Addresses)}") }.Where(o => !string.IsNullOrWhiteSpace(o.Item1)).Select(o => $"{Clip(o.Item1)} ({o.Item2})").DefaultIfEmpty("none"))}."
                 : "OPEN every port again: incoming connections are left to Windows Firewall.",

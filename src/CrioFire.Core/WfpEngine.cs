@@ -62,7 +62,10 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
     /// The panic filters' weight, a full 64-bit value above every other filter in the sublayer
     /// (rules use 4-bit weights, which the engine places in the top bits of their 64-bit weight).
     /// </summary>
-    private const ulong PanicWeight = ulong.MaxValue;
+    private const ulong PanicWeight = ulong.MaxValue - 1;
+
+    /// <summary>Above everything, so that an administrator who blocks everything from afar can connect again.</summary>
+    private const ulong StayConnectedWeight = ulong.MaxValue;
 
     private IntPtr _handle;
 
@@ -1174,14 +1177,21 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
     /// works), both above every rule; rules, mode and automatic rules are left as they are, so
     /// <see cref="PanicState.Off"/> brings everything back. Kept across restarts like any rule.
     /// </summary>
+    /// <param name="keep">Who stays connected all the same.</param>
     /// <returns>How many panic filters were added (0 for Off).</returns>
-    public int SetPanic(PanicState state)
+    public int SetPanic(PanicState state, IReadOnlyList<KeptAccess>? keep = null)
     {
         ThrowIfDisposed();
         using var tx = BeginTransaction();
-        foreach (var filter in ListFilters().Where(f => f.Kind == FilterKind.Panic))
+        foreach (var filter in ListFilters().Where(f => f.Kind == FilterKind.Panic || (f.Kind == FilterKind.StayConnected && f.Managed)))
         {
             DeleteFilter(filter.FilterId, ignoreMissing: true);
+        }
+
+        if (state == PanicState.BlockAll && keep is { Count: > 0 })
+        {
+            EnsureManagedSublayer();
+            AddStayConnected(keep, StayConnectedKeeper.VpnProgram, managed: true);
         }
 
         var added = 0;
@@ -1232,6 +1242,81 @@ public sealed unsafe class WfpEngine : IDisposable, IDomainFilters
         ReplaceBootFilters(2, state != PanicState.BlockAll ? [] : [.. FilterLayers.All.Select(layer => (Action)(() => AddPanicBlock(layer)))]);
         tx.Commit();
         return added;
+    }
+
+    /// <summary>Replaces the filters that keep administrators connected; does nothing when they are there already.</summary>
+    /// <param name="program">The program an address is reached through (a VPN's), or null.</param>
+    public void SetStayConnected(IReadOnlyList<KeptAccess> keep, Func<AddressRange, string?> program)
+    {
+        ArgumentNullException.ThrowIfNull(keep);
+        ArgumentNullException.ThrowIfNull(program);
+        ThrowIfDisposed();
+        var all = ListFilters();
+        var old = all.Where(f => f.Kind == FilterKind.StayConnected).ToList();
+
+        // Panic blocks above the organization's rules too: there it needs the same exception.
+        var twice = all.Any(f => f is { Kind: FilterKind.Panic, Panic: PanicState.BlockAll });
+        var wanted = StayConnectedNames(keep, program);
+        if (old.Where(f => !f.Managed).Select(f => f.Name).Order(StringComparer.Ordinal).SequenceEqual(wanted)
+            && old.Where(f => f.Managed).Select(f => f.Name).Order(StringComparer.Ordinal).SequenceEqual(twice ? wanted : []))
+        {
+            return;
+        }
+
+        using var tx = BeginTransaction();
+        foreach (var filter in old)
+        {
+            DeleteFilter(filter.FilterId, ignoreMissing: true);
+        }
+
+        AddStayConnected(keep, program, managed: false);
+        if (twice && keep.Count > 0)
+        {
+            EnsureManagedSublayer();
+            AddStayConnected(keep, program, managed: true);
+        }
+
+        tx.Commit();
+    }
+
+    private static string VpnName(string program) => $"CrioFire: keeps the VPN online ({Path.GetFileName(program)})";
+
+    private static List<string> StayConnectedNames(IReadOnlyList<KeptAccess> keep, Func<AddressRange, string?> program) =>
+        [.. keep.Select(k => k.Name).Concat(VpnPrograms(keep, program).SelectMany(p => Enumerable.Repeat(VpnName(p), FilterLayers.All.Count))).Order(StringComparer.Ordinal)];
+
+    private static IEnumerable<string> VpnPrograms(IReadOnlyList<KeptAccess> keep, Func<AddressRange, string?> program) =>
+        keep.Select(k => AddressRange.TryParse(k.Address, out var r) ? program(r!) : null).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase);
+
+    private void AddStayConnected(IReadOnlyList<KeptAccess> keep, Func<AddressRange, string?> program, bool managed)
+    {
+        _managed = managed;
+        try
+        {
+            foreach (var k in keep)
+            {
+                if (AddressRange.TryParse(k.Address, out var range) && StayConnected.PortsOf(k) is { Count: > 0 } ports)
+                {
+                    var layer = range!.Family == System.Net.Sockets.AddressFamily.InterNetworkV6 ? FilterLayers.RecvAcceptV6 : FilterLayers.RecvAcceptV4;
+                    var rule = new NetRule(RuleAction.Allow, TrafficDirection.Inbound, NetProtocol.Any, string.Empty, string.Empty, null);
+                    AddNetFilter(layer, rule, [range], null, k.Name, FilterDescriptions.StayConnected, FwpActionType.FWP_ACTION_PERMIT, exactly: StayConnectedWeight,
+                        exactPorts: [.. ports.Select(p => new PortRange((ushort)p, (ushort)p))]);
+                }
+            }
+
+            foreach (var vpn in VpnPrograms(keep, program))
+            {
+                using var app = AppId.FromFile(vpn);
+                foreach (var layer in FilterLayers.All)
+                {
+                    AddNetFilter(layer, new NetRule(RuleAction.Allow, layer.Direction, NetProtocol.Any, string.Empty, string.Empty, vpn), [], app, VpnName(vpn), FilterDescriptions.StayConnected,
+                        FwpActionType.FWP_ACTION_PERMIT, exactly: StayConnectedWeight);
+                }
+            }
+        }
+        finally
+        {
+            _managed = false;
+        }
     }
 
     private void AddPanicBlock(FilterLayer layer)

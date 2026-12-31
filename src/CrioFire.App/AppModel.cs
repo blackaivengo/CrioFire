@@ -854,6 +854,18 @@ internal sealed class AppModel
     /// <summary>Closed ports; null when the service is not running (or too old).</summary>
     public static IncomingInfo? Incoming() => Service.Call(new ApiRequest { Op = ApiOps.Incoming }, out _)?.Incoming;
 
+    /// <summary>Who stays connected whatever is blocked; null when the service is not running (or too old).</summary>
+    public static StayConnectedInfo? StayConnected() => Service.Call(new ApiRequest { Op = ApiOps.StayConnected }, out _)?.StayConnected;
+
+    /// <param name="forget">An address to give up; then <paramref name="on"/> does not count.</param>
+    public Task<bool> ChangeStayConnectedAsync(bool on, string? forget = null) =>
+        ChangeAsync(new ApiRequest { Op = ApiOps.SetStayConnected, Enabled = forget is null ? on : null, Addresses = forget }, L.T("Saved."));
+
+    /// <summary>For questions before everything is blocked: what it means for someone who works from another computer. Empty at the PC itself.</summary>
+    public static string FromAfar() => !SystemParameters.IsRemoteSession ? string.Empty
+        : "\n\n" + (StayConnected() is { On: true, You: { } you } ? L.T($"You are connected from {you}. This connection stays open, whatever is blocked.")
+            : L.T("Careful: you are connected from another computer, and this can cut you off."));
+
     /// <summary>The ports others used lately, and which of them these settings would close.</summary>
     public static List<IncomingUse> IncomingUse(IncomingSettings settings) =>
         Service.Call(new ApiRequest { Op = ApiOps.IncomingUse, IncomingSettings = settings }, out _)?.IncomingUse ?? [];

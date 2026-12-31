@@ -37,6 +37,9 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     /// <summary>Closed ports; null where not used (tests).</summary>
     public IncomingStore? Incoming { get; init; }
 
+    /// <summary>Whoever changes something from afar stays connected; null: not (tests).</summary>
+    public StayConnectedKeeper? StayConnected { get; init; }
+
     /// <summary>What is around this PC; tests say it themselves.</summary>
     public Func<Surroundings> Around { get; init; } = Surroundings.Read;
 
@@ -169,6 +172,23 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             Changed!.Note();   // a long one: from its end
         }
 
+        if (response.Ok && StayConnected is not null
+            && ((request.Op == ApiOps.SetOffenders && string.Equals(request.Action, "block", StringComparison.OrdinalIgnoreCase))
+                || (request.Op == ApiOps.AddNetRule && string.Equals(request.Action, "block", StringComparison.OrdinalIgnoreCase))))
+        {
+            try
+            {
+                lock (_gate)
+                {
+                    StayConnected.Blocked(engine, request.Addresses, _session);
+                }
+            }
+            catch (Exception ex) when (ex is WfpException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+            {
+                return ApiResponse.Failure($"Blocked, but the address may still connect, because it was kept connected: {ex.Message} Try: criofire connected forget <address>");
+            }
+        }
+
         if (response.Ok && Journal is not null
             && ChangeJournal.For(request, UserName(_session), _session is null ? "command line" : rights == ClientRights.Administrator ? "administrator" : "app", DateTime.UtcNow) is { } change)
         {
@@ -214,6 +234,28 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             if (policy?.Load() is { } managed && ManagedRefusal(request, managed) is { } refusal)
             {
                 return ApiResponse.Failure(refusal);
+            }
+
+            if (StayConnected is not null && request.Op != ApiOps.SetStayConnected)
+            {
+                string? why = null;
+                try
+                {
+                    lock (_gate)
+                    {
+                        why = StayConnected.BeforeChange(engine, _session, UserName(_session), DateTime.UtcNow) ? null : "Windows does not say where you are connected from";
+                    }
+                }
+                catch (Exception ex) when (ex is WfpException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or ArgumentException)
+                {
+                    why = ex.Message.TrimEnd('.');
+                }
+
+                // Pulling the plug without knowing that one can come back is what this is there to prevent.
+                if (why is not null && BlocksEveryone(request))
+                {
+                    return ApiResponse.Failure($"Not done: this blocks everyone, and your own connection could not be kept open ({why}). To do it all the same: criofire connected off");
+                }
             }
         }
 
@@ -345,6 +387,27 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
                 return request.Op is ApiOps.Offenders or ApiOps.Addresses or ApiOps.SetOffenders ? ChangeOffenders(request) : ChangeBlocklist(request, rights);
             }
             catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                return ApiResponse.Failure(ex.Message);
+            }
+        }
+
+        if (request.Op is ApiOps.StayConnected or ApiOps.SetStayConnected)
+        {
+            try
+            {
+                var keeper = StayConnected ?? throw new InvalidOperationException("Staying connected needs the criofire service.");
+                if (request.Op == ApiOps.SetStayConnected)
+                {
+                    lock (_gate)
+                    {
+                        keeper.Change(engine, request.Enabled, request.Addresses);
+                    }
+                }
+
+                return new ApiResponse { Ok = true, StayConnected = keeper.Info(_session) };
+            }
+            catch (Exception ex) when (ex is WfpException or IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or ArgumentException)
             {
                 return ApiResponse.Failure(ex.Message);
             }
@@ -1215,7 +1278,7 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
             return new ApiResponse { Ok = true, Count = 0, Panic = FilterDescriptions.PanicText(PanicState.Off) };
         }
 
-        return new ApiResponse { Ok = true, Count = engine.SetPanic(state), Panic = FilterDescriptions.PanicText(state) };
+        return new ApiResponse { Ok = true, Count = engine.SetPanic(state, StayConnected?.Wanted()), Panic = FilterDescriptions.PanicText(state) };
     }
 
     private ApiResponse List()
@@ -1245,6 +1308,26 @@ public sealed class ApiHandler(WfpEngine engine, TemporaryRuleStore? temporaryRu
     {
         var removed = engine.RemoveFilter(request.FilterId ?? throw new ArgumentException("filterId is required."));
         return new ApiResponse { Ok = true, Count = removed };
+    }
+
+    /// <summary>Whether this could cut off someone who works on this PC from another one.</summary>
+    internal static bool BlocksEveryone(ApiRequest request)
+    {
+        if (request.Op == ApiOps.Panic)
+        {
+            return FilterDescriptions.TryParsePanic(request.Action, out var panic) && panic == PanicState.BlockAll;
+        }
+
+        if (request.Op is not (ApiOps.AddNetRule or ApiOps.SetOffenders) || !string.Equals(request.Action, "block", StringComparison.OrdinalIgnoreCase)
+            || !AddressRange.TryParseList(request.Addresses, out var addresses, out _) || (addresses.Count > 0 && addresses.All(Core.StayConnected.IsAimed)))
+        {
+            return false;
+        }
+
+        return request.Op == ApiOps.SetOffenders ? addresses.Count > 0
+            : string.IsNullOrWhiteSpace(request.App) && request.Direction?.ToLowerInvariant() is "in" or "both"
+                && PortRange.TryParseList(request.Ports, out var ports, out _)
+                && (ports.Count == 0 || ports.Any(p => p.Low <= RemoteDesktop.UsualPort && p.High >= RemoteDesktop.UsualPort || RemoteDesktop.PortInUse() is { } used && p.Low <= used && p.High >= used));
     }
 
     private ApiResponse AddNetRule(ApiRequest request)

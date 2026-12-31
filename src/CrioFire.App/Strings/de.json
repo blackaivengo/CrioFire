@@ -1014,5 +1014,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0}: {1} blockiert · Adressen: {2}",
   "Most from or to: {0} ({1})": "Die meisten von oder zu: {0} ({1})",
   "port {0}": "Port {0}",
-  "No address to show for this hour.": "Für diese Stunde gibt es keine Adresse."
+  "No address to show for this hour.": "Für diese Stunde gibt es keine Adresse.",
+  "Stay connected": "Verbunden bleiben",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "Wer CrioFire über Remotedesktop oder SSH ändert, kann sich von derselben Adresse immer wieder verbinden, auch wenn eine Regel, eine Sperrliste oder Panik alle blockiert. So kann sich niemand aus einem Server aussperren.",
+  "Keep the administrator's own connection open": "Die eigene Verbindung des Administrators offen halten",
+  "Blocks then apply to this address again": "Blockierungen gelten dann wieder für diese Adresse",
+  "Saved.": "Gespeichert.",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "Sie sind von {0} aus verbunden. Diese Verbindung bleibt offen, egal was blockiert wird.",
+  "Careful: you are connected from another computer, and this can cut you off.": "Vorsicht: Sie sind von einem anderen Computer aus verbunden, und dies kann Ihre Verbindung trennen.",
+  "Off: whoever blocks everything from another computer locks themselves out.": "Aus: Wer von einem anderen Computer aus alles blockiert, sperrt sich selbst aus.",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "Sie sind von einem anderen Computer aus verbunden, aber Windows gibt nicht an, von wo. Ihre Verbindung kann nicht offen gehalten werden.",
+  "You are at this PC itself.": "Sie sitzen direkt an diesem PC."
 }

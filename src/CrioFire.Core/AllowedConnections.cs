@@ -35,6 +35,9 @@ public enum AllowReason
 
     /// <summary>CrioFire's automatic permit for the local network (home and work networks, when turned on).</summary>
     LocalNetwork,
+
+    /// <summary>The connection of an administrator who changes CrioFire from afar.</summary>
+    StayConnected,
 }
 
 public static class AllowReasons
@@ -57,6 +60,8 @@ public static class AllowReasons
                     return AllowReason.NetRule;
                 case FilterKind.ServiceRule:
                     return AllowReason.ServiceRule;
+                case FilterKind.StayConnected:
+                    return AllowReason.StayConnected;
                 case FilterKind.Panic:
                     return AllowReason.Paused;
                 case FilterKind.BuiltInAllow:
@@ -115,6 +120,7 @@ public static class AllowReasons
         FilterKind.ServiceRule when f.Service is { Action: RuleAction.Allow } s && (ignoreMatch || HasService(c.Service, s.ServiceName)) => 11,
         FilterKind.NetRule when f.Net is { Action: RuleAction.Allow } n && (ignoreMatch || Matches(n, c)) => n.Weight,
         FilterKind.Panic when f.Panic == PanicState.AllowAll => int.MaxValue,   // matches everything, above every rule
+        FilterKind.StayConnected when ignoreMatch => int.MaxValue,
         FilterKind.BuiltInAllow when ignoreMatch || BuiltInCovers(f.BuiltIn, c) => 5,
         _ => -1,
     };
@@ -184,6 +190,7 @@ public static class AllowReasons
         nameof(AllowReason.NoRule) when direction == "in" => "No rule: Windows Firewall decides",
         nameof(AllowReason.NoRule) => "No rule: Learning mode",
         nameof(AllowReason.Paused) => "Panic: rules paused",
+        nameof(AllowReason.StayConnected) => "Stays connected",
         _ => reason ?? "Unknown",
     };
 }

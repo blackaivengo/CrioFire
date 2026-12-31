@@ -227,6 +227,28 @@
 
     <ContentControl Style="{StaticResource Card}" Margin="0,0,0,22">
       <StackPanel>
+        <TextBlock Text="Stay connected" Style="{StaticResource H2}" />
+        <TextBlock x:Name="ConnectedText" Margin="0,6,0,6" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,14" FontSize="13" LineHeight="20" TextWrapping="Wrap"
+                   Text="Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server." />
+        <CheckBox x:Name="ConnectedSwitch" Style="{StaticResource Switch}" Click="OnConnected">
+          <TextBlock Text="Keep the administrator's own connection open" />
+        </CheckBox>
+        <ItemsControl x:Name="ConnectedList" Margin="0,14,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <DockPanel Margin="0,0,0,6">
+                <Button DockPanel.Dock="Right" Content="Remove" Tag="{Binding Address}" Style="{StaticResource GhostButton}" MinHeight="28" Click="OnForgetConnected" ToolTip="Blocks then apply to this address again" />
+                <TextBlock Text="{Binding Text}" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap" />
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ContentControl>
+
+    <ContentControl Style="{StaticResource Card}" Margin="0,0,0,22">
+      <StackPanel>
         <TextBlock Text="Attack protection for servers" Style="{StaticResource H2}" />
         <TextBlock x:Name="OffendersText" Margin="0,6,0,6" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,14" FontSize="13" LineHeight="20" TextWrapping="Wrap"

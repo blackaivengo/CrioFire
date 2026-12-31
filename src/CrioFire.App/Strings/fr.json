@@ -1018,5 +1018,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0} : {1} bloquées · adresses : {2}",
   "Most from or to: {0} ({1})": "La plupart depuis ou vers : {0} ({1})",
   "port {0}": "port {0}",
-  "No address to show for this hour.": "Aucune adresse à afficher pour cette heure."
+  "No address to show for this hour.": "Aucune adresse à afficher pour cette heure.",
+  "Stay connected": "Rester connecté",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "Quiconque modifie CrioFire via le Bureau à distance ou SSH peut toujours se reconnecter depuis la même adresse, même si une règle, une liste de blocage ou la panique bloque tout le monde. Ainsi, personne ne peut s'enfermer hors d'un serveur.",
+  "Keep the administrator's own connection open": "Garder ouverte la connexion de l'administrateur",
+  "Blocks then apply to this address again": "Les blocages s'appliqueront de nouveau à cette adresse",
+  "Saved.": "Enregistré.",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "Vous êtes connecté depuis {0}. Cette connexion reste ouverte, quoi que l'on bloque.",
+  "Careful: you are connected from another computer, and this can cut you off.": "Attention : vous êtes connecté depuis un autre ordinateur, et ceci peut couper votre connexion.",
+  "Off: whoever blocks everything from another computer locks themselves out.": "Désactivé : quiconque bloque tout depuis un autre ordinateur perd lui-même l'accès.",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "Vous êtes connecté depuis un autre ordinateur, mais Windows n'indique pas d'où. Votre connexion ne peut pas être gardée ouverte.",
+  "You are at this PC itself.": "Vous êtes sur ce PC même."
 }

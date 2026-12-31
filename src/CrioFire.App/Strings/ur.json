@@ -1014,5 +1014,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0}: {1} بلاک کیے گئے · پتے: {2}",
   "Most from or to: {0} ({1})": "سب سے زیادہ جس سے یا جس کی طرف: {0} ({1})",
   "port {0}": "پورٹ {0}",
-  "No address to show for this hour.": "اس گھنٹے کے لیے دکھانے کو کوئی پتہ نہیں۔"
+  "No address to show for this hour.": "اس گھنٹے کے لیے دکھانے کو کوئی پتہ نہیں۔",
+  "Stay connected": "منسلک رہیں",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "جو بھی ریموٹ ڈیسک ٹاپ یا SSH کے ذریعے CrioFire کو تبدیل کرے، وہ اسی پتے سے ہمیشہ دوبارہ منسلک ہو سکتا ہے، چاہے کوئی اصول، بلاک لسٹ یا پینک سب کو بلاک کر دے۔ اس لیے کوئی بھی خود کو سرور سے باہر نہیں کر سکتا۔",
+  "Keep the administrator's own connection open": "منتظم کا اپنا کنکشن کھلا رکھیں",
+  "Blocks then apply to this address again": "اس پتے پر بلاک دوبارہ لاگو ہوں گے",
+  "Saved.": "محفوظ ہو گیا۔",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "آپ {0} سے منسلک ہیں۔ کچھ بھی بلاک ہو، یہ کنکشن کھلا رہتا ہے۔",
+  "Careful: you are connected from another computer, and this can cut you off.": "احتیاط: آپ دوسرے کمپیوٹر سے منسلک ہیں، اور اس سے آپ کا رابطہ کٹ سکتا ہے۔",
+  "Off: whoever blocks everything from another computer locks themselves out.": "بند: جو دوسرے کمپیوٹر سے سب کچھ بلاک کرے، وہ خود کو باہر کر لیتا ہے۔",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "آپ دوسرے کمپیوٹر سے منسلک ہیں، لیکن Windows نہیں بتاتا کہ کہاں سے۔ آپ کا کنکشن کھلا نہیں رکھا جا سکتا۔",
+  "You are at this PC itself.": "آپ براہ راست اسی PC پر ہیں۔"
 }

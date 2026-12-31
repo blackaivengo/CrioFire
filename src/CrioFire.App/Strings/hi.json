@@ -1014,5 +1014,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0}: {1} ब्लॉक किए गए · पते: {2}",
   "Most from or to: {0} ({1})": "सबसे अधिक इससे या इस पर: {0} ({1})",
   "port {0}": "पोर्ट {0}",
-  "No address to show for this hour.": "इस घंटे के लिए दिखाने को कोई पता नहीं है।"
+  "No address to show for this hour.": "इस घंटे के लिए दिखाने को कोई पता नहीं है।",
+  "Stay connected": "कनेक्टेड रहें",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "जो भी रिमोट डेस्कटॉप या SSH से CrioFire बदलता है, वह उसी पते से हमेशा दोबारा कनेक्ट कर सकता है, भले ही कोई नियम, ब्लॉकलिस्ट या पैनिक सबको ब्लॉक कर दे। इसलिए कोई भी खुद को सर्वर से बाहर नहीं कर सकता।",
+  "Keep the administrator's own connection open": "व्यवस्थापक का अपना कनेक्शन खुला रखें",
+  "Blocks then apply to this address again": "इस पते पर ब्लॉक फिर से लागू होंगे",
+  "Saved.": "सहेजा गया।",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "आप {0} से कनेक्टेड हैं। चाहे कुछ भी ब्लॉक हो, यह कनेक्शन खुला रहता है।",
+  "Careful: you are connected from another computer, and this can cut you off.": "सावधान: आप दूसरे कंप्यूटर से कनेक्टेड हैं, और इससे आपका कनेक्शन कट सकता है।",
+  "Off: whoever blocks everything from another computer locks themselves out.": "बंद: जो दूसरे कंप्यूटर से सब कुछ ब्लॉक करता है, वह खुद को बाहर कर लेता है।",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "आप दूसरे कंप्यूटर से कनेक्टेड हैं, लेकिन Windows नहीं बताता कि कहाँ से। आपका कनेक्शन खुला नहीं रखा जा सकता।",
+  "You are at this PC itself.": "आप सीधे इसी PC पर हैं।"
 }

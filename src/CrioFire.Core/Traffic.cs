@@ -177,7 +177,7 @@ public static class TrafficQuery
             ("mine", true) => item.Why is nameof(AllowReason.Rule) or nameof(AllowReason.NetRule) or nameof(AllowReason.ServiceRule),
             ("norule", false) => item.Why == nameof(FilterKind.DefaultBlock),
             ("norule", true) => item.Why == nameof(AllowReason.NoRule),
-            ("automatic", true) => item.Why is nameof(AllowReason.WindowsServices) or nameof(AllowReason.WindowsKernel) or nameof(AllowReason.LocalNetwork),
+            ("automatic", true) => item.Why is nameof(AllowReason.WindowsServices) or nameof(AllowReason.WindowsKernel) or nameof(AllowReason.LocalNetwork) or nameof(AllowReason.StayConnected),
             ("loopback", true) => item.Why == nameof(AllowReason.Loopback),
             ("panic", false) => item.Why == nameof(FilterKind.Panic),
             ("threats", false) => item.Why is nameof(FilterKind.Blocklist) or nameof(FilterKind.Offender),

@@ -1014,5 +1014,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0}：已阻止 {1} 次 · 地址：{2}",
   "Most from or to: {0} ({1})": "最多的对方地址：{0}（{1}）",
   "port {0}": "端口 {0}",
-  "No address to show for this hour.": "这个小时没有可显示的地址。"
+  "No address to show for this hour.": "这个小时没有可显示的地址。",
+  "Stay connected": "保持连接",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "通过远程桌面或 SSH 更改 CrioFire 的人始终可以从同一地址重新连接，即使规则、阻止列表或紧急模式阻止了所有人。这样就没有人会把自己锁在服务器之外。",
+  "Keep the administrator's own connection open": "保持管理员自己的连接畅通",
+  "Blocks then apply to this address again": "阻止将再次对此地址生效",
+  "Saved.": "已保存。",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "您正从 {0} 连接。无论阻止什么，此连接都保持畅通。",
+  "Careful: you are connected from another computer, and this can cut you off.": "注意：您正从另一台计算机连接，此操作可能会断开您的连接。",
+  "Off: whoever blocks everything from another computer locks themselves out.": "已关闭：从另一台计算机阻止一切的人会把自己锁在外面。",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "您正从另一台计算机连接，但 Windows 没有说明来自哪里。无法保持您的连接畅通。",
+  "You are at this PC itself.": "您正直接使用这台电脑。"
 }

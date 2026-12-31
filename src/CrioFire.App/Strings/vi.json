@@ -1014,5 +1014,15 @@
   "{0}: {1} blocked · addresses: {2}": "{0}: đã chặn {1} · địa chỉ: {2}",
   "Most from or to: {0} ({1})": "Nhiều nhất từ hoặc đến: {0} ({1})",
   "port {0}": "cổng {0}",
-  "No address to show for this hour.": "Không có địa chỉ nào cho giờ này."
+  "No address to show for this hour.": "Không có địa chỉ nào cho giờ này.",
+  "Stay connected": "Giữ kết nối",
+  "Whoever changes CrioFire through Remote Desktop or SSH can always connect again from the same address, even if a rule, a blocklist or panic blocks everyone. So nobody can lock themselves out of a server.": "Người thay đổi CrioFire qua Remote Desktop hoặc SSH luôn có thể kết nối lại từ cùng địa chỉ, kể cả khi một quy tắc, danh sách chặn hoặc chế độ khẩn cấp chặn tất cả mọi người. Nhờ vậy không ai tự khóa mình khỏi máy chủ.",
+  "Keep the administrator's own connection open": "Giữ kết nối của chính quản trị viên luôn mở",
+  "Blocks then apply to this address again": "Các lệnh chặn sẽ lại áp dụng cho địa chỉ này",
+  "Saved.": "Đã lưu.",
+  "You are connected from {0}. This connection stays open, whatever is blocked.": "Bạn đang kết nối từ {0}. Kết nối này vẫn mở, dù chặn bất cứ thứ gì.",
+  "Careful: you are connected from another computer, and this can cut you off.": "Cẩn thận: bạn đang kết nối từ máy tính khác và việc này có thể ngắt kết nối của bạn.",
+  "Off: whoever blocks everything from another computer locks themselves out.": "Tắt: người chặn mọi thứ từ máy tính khác sẽ tự khóa mình ở ngoài.",
+  "You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open.": "Bạn đang kết nối từ máy tính khác, nhưng Windows không cho biết từ đâu. Không thể giữ kết nối của bạn mở.",
+  "You are at this PC itself.": "Bạn đang ngồi ngay tại PC này."
 }

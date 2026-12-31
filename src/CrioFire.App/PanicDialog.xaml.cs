@@ -38,7 +38,7 @@ public partial class PanicDialog : Window
         if (current != "block")
         {
             Add("block", L.T("Block all network traffic"),
-                L.T("Like pulling the network cable: no new connection in or out, whatever the rules say. Programs on this PC can still talk to each other. Your rules are kept."),
+                L.T("Like pulling the network cable: no new connection in or out, whatever the rules say. Programs on this PC can still talk to each other. Your rules are kept.") + AppModel.FromAfar(),
                 "OutlineFireButton");
         }
 

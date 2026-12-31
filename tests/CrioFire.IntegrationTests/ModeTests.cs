@@ -359,6 +359,37 @@ public sealed class ModeTests : IDisposable
         Assert.Empty(engine.ListFilters());
     }
 
+    [Fact]
+    public async Task PanicSparesWhoStaysConnectedAndTheirVpn()
+    {
+        var engine = Engine;
+        var target = await InternetTargetAsync();
+        KeptAccess[] keep = [new("100.96.1.2", "3389", "Remote Desktop", DateTime.UtcNow)];
+        try
+        {
+            engine.SetPanic(PanicState.BlockAll, keep);
+            var vpn = engine.ListFilters().Where(f => f.Kind == FilterKind.StayConnected).ToList();
+            Assert.All(vpn, f => Assert.True(f.Managed));   // panic blocks above the organization's rules too
+            Assert.NotEmpty(vpn);
+
+            var blocked = await Peer.ConnectAsync(target, 443);
+            Assert.True(blocked.ExitCode != 0, $"Panic should block: {blocked.Output}");
+            engine.SetStayConnected(keep, _ => Peer.ExePath);   // as if it were the VPN's program
+            Assert.Equal(2 * (1 + 4), engine.ListFilters().Count(f => f.Kind == FilterKind.StayConnected));
+            var online = await Peer.ConnectAsync(target, 443);
+            Assert.True(online.ExitCode == 0, $"The VPN should stay online: {online.Output}");
+
+            engine.SetPanic(PanicState.Off);
+            engine.SetStayConnected(keep, _ => null);
+            Assert.False(Assert.Single(engine.ListFilters(), f => f.Kind == FilterKind.StayConnected).Managed);
+        }
+        finally
+        {
+            engine.SetPanic(PanicState.Off);
+            engine.SetStayConnected([], _ => null);
+        }
+    }
+
     private static async Task<IPAddress> InternetTargetAsync()
     {
         var addresses = await Dns.GetHostAddressesAsync("github.com", TestContext.Current.CancellationToken);

@@ -37,12 +37,13 @@ public partial class SettingsPage : UserControl, IPage
     private OffenderInfo? _offenders;
     private LogExportInfo? _export;
     private IncomingInfo? _incoming;
+    private StayConnectedInfo? _connected;
     private bool _loaded;
 
     public async Task LoadAsync()
     {
-        (_backups, _license, _management, _networks, _logs, _update, _blocklist, _offenders, _export, _incoming) = await Task.Run(() =>
-            (AppModel.Backups(), AppModel.License(), AppModel.Management(), NetworkList.Current(), AppModel.Logs(), AppModel.UpdateState(), AppModel.Blocklist(), AppModel.Offenders(), AppModel.LogExport(), AppModel.Incoming()));
+        (_backups, _license, _management, _networks, _logs, _update, _blocklist, _offenders, _export, _incoming, _connected) = await Task.Run(() =>
+            (AppModel.Backups(), AppModel.License(), AppModel.Management(), NetworkList.Current(), AppModel.Logs(), AppModel.UpdateState(), AppModel.Blocklist(), AppModel.Offenders(), AppModel.LogExport(), AppModel.Incoming(), AppModel.StayConnected()));
         _loaded = true;
     }
 
@@ -96,12 +97,14 @@ public partial class SettingsPage : UserControl, IPage
         ShowOffenders(_loaded ? _offenders : AppModel.Offenders());
         ShowExport(_loaded ? _export : AppModel.LogExport());
         ShowIncoming(_loaded ? _incoming : AppModel.Incoming());
+        ShowConnected(_loaded ? _connected : AppModel.StayConnected());
         _logs = null;
         _update = null;
         _blocklist = null;
         _offenders = null;
         _export = null;
         _incoming = null;
+        _connected = null;
         _loaded = false;
 
         // The same panic choices as the sidebar, without "remove all rules": nothing here deletes a rule.
@@ -436,6 +439,38 @@ public partial class SettingsPage : UserControl, IPage
             : (info.Networks.Count == 0 ? L.T("Local network: all private addresses.") : L.T($"Local network: all private addresses, and {string.Join(", ", info.Networks)}."))
                 + " " + (info.HasVpn ? L.T("A VPN was found.") : L.T("No VPN was found."))
                 + (s.Scope != IncomingSettings.Everyone && info.FirewallOff is { Count: > 0 } ? " " + L.T("Warning: Windows Firewall is off. Whoever is not kept out here reaches every open port.") : string.Empty);
+    }
+
+    public sealed record ConnectedRow(string Address, string Text);
+
+    private void ShowConnected(StayConnectedInfo? info)
+    {
+        ConnectedSwitch.IsEnabled = info is not null;
+        ConnectedSwitch.IsChecked = info?.On == true;
+        ConnectedText.Text = info switch
+        {
+            null => L.T("The CrioFire service is not running, or is too old for this."),
+            { On: false } => L.T("Off: whoever blocks everything from another computer locks themselves out."),
+            { You: { } you } => L.T($"You are connected from {you}. This connection stays open, whatever is blocked."),
+            { Unknown: true } => L.T("You are connected from another computer, but Windows does not say from where. Your connection cannot be kept open."),
+            _ => L.T("You are at this PC itself."),
+        };
+        ConnectedList.ItemsSource = (info?.Kept ?? []).Select(k => new ConnectedRow(k.Address, $"{k.Address} · {k.How}, {L.T($"port {k.Ports}")} · {Fmt.Ago(k.LastUtc)}{(k.User is null ? string.Empty : " · " + k.User)}")).ToList();
+    }
+
+    private async void OnConnected(object sender, RoutedEventArgs e)
+    {
+        await _model.ChangeStayConnectedAsync(ConnectedSwitch.IsChecked == true);
+        ShowConnected(await Task.Run(AppModel.StayConnected));   // not approved, or it failed: what is really in force
+    }
+
+    private async void OnForgetConnected(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is string address)
+        {
+            await _model.ChangeStayConnectedAsync(on: true, forget: address);
+            ShowConnected(await Task.Run(AppModel.StayConnected));
+        }
     }
 
     private IncomingSettings ChosenIncoming()
@@ -800,7 +835,7 @@ public partial class SettingsPage : UserControl, IPage
     private void OnBlockAll(object sender, RoutedEventArgs e) => AskThenPanic(
         "block",
         L.T("Block all network traffic?"),
-        L.T("Like pulling the network cable: no new connection in or out until you resume. Programs on this PC can still talk to each other. Your rules are kept."),
+        L.T("Like pulling the network cable: no new connection in or out until you resume. Programs on this PC can still talk to each other. Your rules are kept.") + AppModel.FromAfar(),
         L.T("Block everything"),
         danger: true);
 

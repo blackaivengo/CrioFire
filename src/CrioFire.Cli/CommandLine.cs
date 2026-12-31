@@ -8,6 +8,7 @@ public enum CommandKind
     Blocklist,
     Offenders,
     Incoming,
+    StayConnected,
     Wsl,
     Changes,
     Incidents,
@@ -192,6 +193,9 @@ internal static class CommandLine
                                               e.g. open 80,443,53/udp   open 3389 --from vpn
           criofire incoming keep|undo         After a change: keep it, or undo it now. A change nobody keeps
                                               is undone after 2 minutes (--yes keeps it at once)
+          criofire connected [on|off|forget <address>]
+                                              Whoever changes CrioFire through Remote Desktop or SSH stays
+                                              connected, whatever they block (on by default); shows who
           criofire wsl [block|allow]           Linux under Windows (WSL 2) goes past every rule; this switches
                                               Windows' own firewall for it (Windows 11 22H2 or later)
           criofire incidents [--days <n>]      Blocked connections that belong together, as a few entries
@@ -774,6 +778,10 @@ internal static class CommandLine
                 return ParseSiem(rest, out error);
             case "wsl" when rest.Length == 0 || (rest.Length == 1 && rest[0].ToLowerInvariant() is "block" or "allow"):
                 return new Command(CommandKind.Wsl, UpdateAction: rest.Length == 0 ? null : rest[0].ToLowerInvariant());
+            case "connected":
+                error = rest is [] or ["on" or "off"] or ["forget", _] ? null : "Usage: criofire connected [on|off|forget <address>]";
+                return error is not null ? new Command(CommandKind.Help)
+                    : new Command(CommandKind.StayConnected, UpdateAction: rest.Length > 0 ? rest[0] : null, IncomingFrom: rest.Length > 1 ? rest[1] : null);
             case "incoming":
                 return ParseIncoming(rest, out error);
             case "offenders":

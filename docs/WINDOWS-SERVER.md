@@ -79,7 +79,9 @@ backup or monitoring may connect over the local network; open those ports to its
 (`--from 10.0.0.5`). Ask the provider about a private VLAN as well: it also stops what no firewall on
 the server can, such as ARP spoofing.
 
-If you are locked out remotely, wait until the time is up or use the server's own console.
+You cannot lock yourself out from the address you work from: CrioFire keeps it open (`criofire connected`
+shows which). If your address changes afterwards, that does not help. A block of everyone then needs an
+exception for your VPN, or the server's own console.
 
 Mail servers: Exchange is covered by the event log. hMailServer needs *Settings → Logging → SMTP* on
 (POP3 and IMAP too, if they are open to the internet); MailEnable and SmarterMail need their SMTP
