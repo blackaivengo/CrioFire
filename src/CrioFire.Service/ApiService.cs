@@ -70,7 +70,10 @@ internal sealed partial class ApiService(ILogger<ApiService> logger, SelfProtect
         }
         catch (WfpException ex)
         {
+            // Without this the app says that the service is not running, for as long as it runs.
             LogFailed(logger, ex);
+            await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken).ConfigureAwait(false);
+            await ExecuteAsync(stoppingToken).ConfigureAwait(false);
         }
     }
 

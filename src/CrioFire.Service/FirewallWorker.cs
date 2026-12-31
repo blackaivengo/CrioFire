@@ -36,7 +36,7 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        WfpEngine engine;
+        WfpEngine? engine = null;
         try
         {
             engine = WfpEngine.Open();
@@ -65,8 +65,11 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
         }
         catch (WfpException ex)
         {
+            // Windows' filtering engine is not there yet, or the PC has no memory left: try again.
             LogWfpError(logger, ex);
-            await Task.Delay(Timeout.Infinite, stoppingToken).ConfigureAwait(false);
+            engine?.Dispose();
+            await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken).ConfigureAwait(false);
+            await ExecuteAsync(stoppingToken).ConfigureAwait(false);
             return;
         }
 
@@ -193,37 +196,39 @@ internal sealed partial class FirewallWorker(ILogger<FirewallWorker> logger, Net
                         }
                     }
 
-                    // Windows can stop delivering without a word (its filtering engine was started again, say).
+                    // Windows can stop delivering without a word (its filtering engine was started again, or the PC had no memory left).
                     if (feed.Active && feed.Silence >= NetEventFeed.TooQuiet && now >= nextRestart)
                     {
+                        // Seen when the PC ran out of memory: Windows ended the delivery, and may refuse a new
+                        // one until there is memory again. The old one goes only when the new one is there.
+                        nextRestart = now + TimeSpan.FromSeconds(30);
                         var minutes = (int)feed.Silence.TotalMinutes;
-                        var (oldSubscription, oldEngine) = (subscription, eventsEngine);
-                        (subscription, eventsEngine) = (null, null);
                         var opened = WfpEngine.Open();
+                        IDisposable delivery;
                         try
                         {
-                            subscription = opened.SubscribeNetEvents(feed.Add, feed.Add);
-                            eventsEngine = opened;
+                            delivery = opened.SubscribeNetEvents(feed.Add, feed.Add);
                         }
-                        finally
+                        catch
                         {
-                            if (eventsEngine is null)
-                            {
-                                opened.Dispose();
-                            }
-
-                            // Not on this thread: ending a dead subscription may wait for Windows.
-                            _ = Task.Run(() =>
-                            {
-                                oldSubscription?.Dispose();
-                                oldEngine?.Dispose();
-                            }, CancellationToken.None);
-                            // Nothing came since the last time either: perhaps this PC really is quiet.
-                            restartWait = feed.Received == receivedAtRestart ? TimeSpan.FromMinutes(Math.Min(30, restartWait.TotalMinutes * 2)) : NetEventFeed.TooQuiet;
-                            receivedAtRestart = feed.Received;
-                            nextRestart = now + restartWait;
+                            opened.Dispose();
+                            throw;   // logged below; the next try in half a minute
                         }
 
+                        var (oldSubscription, oldEngine) = (subscription, eventsEngine);
+                        (subscription, eventsEngine) = (delivery, opened);
+
+                        // Not on this thread: ending a dead subscription may wait for Windows.
+                        _ = Task.Run(() =>
+                        {
+                            oldSubscription?.Dispose();
+                            oldEngine?.Dispose();
+                        }, CancellationToken.None);
+
+                        // Nothing came since the last time either: perhaps this PC really is quiet.
+                        restartWait = feed.Received == receivedAtRestart ? TimeSpan.FromMinutes(Math.Min(30, restartWait.TotalMinutes * 2)) : NetEventFeed.TooQuiet;
+                        receivedAtRestart = feed.Received;
+                        nextRestart = now + restartWait;
                         feed.Restarted();
                         LogDeliveryRestarted(logger, minutes);
                     }
